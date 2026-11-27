@@ -6,10 +6,10 @@ This file is the live status board for whichever AI-assisted task is currently a
 
 - **Task ID:** TASK-001
 - **Title:** Audit Shipwright persistent save architecture for WorldState / PlayerState separation
-- **Status:** IN PROGRESS
+- **Status:** PAUSED — HANDOFF READY
 - **Assigned AI:** Claude account A or B (either may continue)
 - **Task type:** Source investigation and report only
-- **Last checkpoint:** 2026-11-27 20:44 UTC — checkpoint 2 (see Checkpoint log)
+- **Last checkpoint:** 2026-11-27 20:47 UTC — checkpoint 3 (see Checkpoint log). Resume at the "Exact next action" of checkpoint 3: the bit-level ownership audit.
 - **Task report:** [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md)
 
 ## Fixed source references
@@ -45,8 +45,8 @@ Trace the existing Anchor serialization and synchronization paths, then recommen
 
 - [x] Confirm required Shipwright branch and commit. (head of `anchor-ios-networking` == `ad4168a4…`, 2026-11-27)
 - [x] Trace SaveContext / Inventory / ShipSaveContextData definitions. (z64save.h)
-- [ ] Trace local save creation, load, and persistence calls. **PARTIAL** — SaveManager save/load/write done; C wrappers `Save_*`, `Save_InitFile` callers, `LoadBaseVersion4`, `Init`/`InitMeta`, copy/delete still open.
-- [ ] Trace SaveManager and platform storage abstractions. **PARTIAL** — `WriteFileSafely`, `GetFileName`, sections done; `Ctx_Write/ReadSaveFile` callers and other registered sections (stats, entrances, scenes, trackerData) open.
+- [x] Trace local save creation, load, and persistence calls. (`Save_*` bridge and call sites, `Init`, `LoadFile`, `SaveFile`, `LoadBaseVersion4`, copy/delete. Minor residuals, non-blocking: condition guarding `z_play.c` L2196 save; `InitMeta` L772 internals.)
+- [x] Trace SaveManager and platform storage abstractions. (`WriteFileSafely`, `GetFileName`, section registry and all section owners, `LoadData` semantics, legacy `Ctx_*` path found unused. Minor residual: `Enhancements/savestates.cpp` not inspected.)
 - [x] Trace Anchor JSON serialization/deserialization. (JsonConversions.hpp)
 - [x] Trace Anchor team-state request/update and item/dungeon/flag packets. (UpdateTeamState, RequestTeamState, UpdateDungeonItems, HookHandlers, GiveItem, SetFlag, UnsetFlag, SetCheckStatus, UpdateBeansCount, EntranceDiscovered, version check; `Network.cpp`, `PlayerUpdate`, `DummyPlayer`, UI deliberately not inspected)
 - [ ] Build the field-by-field ownership table.
@@ -79,6 +79,17 @@ Add dated entries below at meaningful milestones. For each entry, say which sour
 - Progress checklist updated: item 6 complete. Items 3 and 4 remain partial.
 - Report sections updated: header, §1, §4 (complete for Anchor), §5, §6 (evidence for hypothesis), §7, §8, §9, §10.
 - Exact next action: (a) read `LoadData`/`SaveData` templates and `InitMeta`/`StartupCheckAndInitMeta`/`Init` (`SaveManager.h`, `SaveManager.cpp` L551–825); (b) grep `AddSaveFunction(` across `soh/` to find the stats/entrances/scenes/trackerData section owners and read them; (c) find `Save_SaveFile`/`Save_LoadFile`/`Save_InitFile`/`Save_Init` definitions and callers (grep `soh/src` and `soh/soh`) and `Ctx_WriteSaveFile`/`Ctx_ReadSaveFile` callers; (d) bit-level audit of `eventChkInf`, `itemGetInf`, `infTable`, `inventory.questItems`, `inventory.dungeonItems` using the `EVENTCHKINF_*`, `ITEMGETINF_*`, `INFTABLE_*`, `QUEST_*`, `DUNGEON_*` definitions (grep `soh/include/`) and the `FLAG_*` types used by SET_FLAG; (e) finish §3 matrix with rows for stats/entrances/scenes/tracker sections, then §6 recommendation, §7, §8, executive summary; (f) final review pass for unsupported assumptions, mark COMPLETE.
+- Any source files changed: NO (must remain NO)
+
+### 2026-11-27 20:47 UTC — checkpoint 3 (PAUSED — HANDOFF READY)
+- Claude account/session label: same Claude Code session as checkpoints 1–2
+- Source commit: `ad4168a4e46be941e51965c6b9ad7ad891310030` (unchanged)
+- Areas inspected: `soh/soh/SaveManager.h` (`SaveData`/`LoadData` templates, `MaxFiles`), `SaveManager.cpp` (`Init` L551–607, `StartupCheckAndInitMeta` L615–650, C bridge L2866–2904), `OTRGlobals.cpp` L2090–2096, `gameplaystats.cpp` L975–987, grep of `AddSaveFunction(` / `Save_*` / `Ctx_*` / `SsSram_ReadWrite` callers, context of `z_play.c` L2196 and `z_kaleido_scope_PAL.c` L4686.
+- Verified findings (SAVE_SYSTEM_AUDIT.md §1, §3, §7, §10): `Save_*` bridge and all in-tree save call sites; section owners are `base`, `randomizer`, `sohStats`(+`entrances`,`scenes` subsections), `trackerData`, `itemTrackerData`, `hintTrackerData`, `speedrun`; entrance/scene discovery saves are partial-section saves that do not trigger Anchor's `UPDATE_TEAM_STATE` (only `sectionID == 0` does); `LoadData` assigns the default (zero unless given) when a key is missing; startup scan treats an unparseable file as an unreadable slot left on disk while `LoadFile` renames it to `.bak`; legacy `SsSram_ReadWrite`/`Ctx_*` path has no callers; `MaxFiles == 3`.
+- Open questions / blockers: report §9 items 1–9 (owner-level design questions, not blockers to investigation). No GitHub write problems (checkpoints 1–2 pushed as `abf9469`, `9fbcef4`).
+- Progress checklist updated: items 3 and 4 marked complete (residuals noted on each line). Items 7–11 remain.
+- Report sections updated: §1 (bridge/call sites/section owners), §3 (section rows), §7 (LoadData, startup conversion, corruption-path mismatch), §10.
+- Exact next action: **Item 7, the field-by-field bit-level ownership table.** (1) Grep `soh/include/` and `soh/src/` for the `EVENTCHKINF_*`, `ITEMGETINF_*`, `INFTABLE_*`, `RAND_INF_*`, `QUEST_*`, `DUNGEON_*`/`ITEM_KEY_*` and `FLAG_*` (flag type enum used by `OnFlagSet`) definitions; (2) classify each `eventChkInf`/`itemGetInf`/`infTable`/`questItems`/`dungeonItems` bit as World / Player / Mixed with the evidence (which Anchor handlers already treat it as shared, which are known per-player such as the swordless `infTable` row); (3) add the table as a new §3.1 (compact: one row per contiguous bit group, not per bit, where behavior is uniform); (4) then do items 8–11: mixed-field/migration-hazard list (§3.1/§7), §6 recommended boundary (section-based hypothesis in §6 is the starting point; resolve single-file vs two-file commit ordering), §8 backup/recovery design (backup before `world` replacement, no delete-then-copy), executive summary, then a final review pass for unsupported assumptions and set COMPLETE. Keep source repos read-only; clone is at `/home/claude/pcman369/shipwright` only in the previous session — re-clone with `git clone --depth 1 --branch anchor-ios-networking https://github.com/PCMan369/Shipwright` and verify `git rev-parse HEAD` equals the pinned commit.
 - Any source files changed: NO (must remain NO)
 
 ### Checkpoint template

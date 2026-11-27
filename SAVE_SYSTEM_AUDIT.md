@@ -1,7 +1,7 @@
 # Shipwright Save Architecture Audit
 
 **Task:** TASK-001  
-**Status:** IN PROGRESS (checkpoint 2, 2026-11-27) — Anchor side fully traced; SaveManager side partly traced; see CURRENT_TASK.md for what remains  
+**Status:** PAUSED — HANDOFF READY (checkpoint 3, 2026-11-27) — Anchor and SaveManager pipelines traced; bit-level ownership table, final recommendation, and review pass remain; see CURRENT_TASK.md  
 **Source:** `PCMan369/Shipwright` — `anchor-ios-networking` — `ad4168a4e46be941e51965c6b9ad7ad891310030` (head confirmed equal to pin on 2026-11-27)
 
 > Investigation only. No game source changes are authorized. Treat this report as the evidence-backed deliverable for the first save-system investigation.
@@ -50,7 +50,23 @@ Status: **partially traced.** Verified so far:
 
 Consequence: on every load while connected, a teammate answers `REQUEST_TEAM_STATE` with its full snapshot, which the loader applies into `gSaveContext` (including the whole-`Inventory` assignment) before the next save. Anchor is active only when `IsSaveLoaded()` is true: valid `gPlayState`/player, `fileNum` in 0..2, `gameMode == GAMEMODE_NORMAL` (`Anchor.cpp` L231–249).
 
-Still to trace: where `Save_SaveFile/Save_LoadFile/Save_InitFile` C wrappers live and who calls them (file select, save points, game-over, scene transitions); `SaveManager::Init` (L551), `StartupCheckAndInitMeta` (L615), `InitMeta` (L772); `LoadData` missing-key semantics (`SaveManager.h` template); registration of the `sohStats`, `entrances`, `scenes`, `trackerData` sections (not in the `SaveManager` constructor — find the `AddSaveFunction` callers); and `Enhancements/savestates.cpp` (runtime save states, believed separate from persistence **[unverified]**).
+**C-to-C++ bridge and call sites (verified, checkpoint 3).** `Save_Init`, `Save_InitFile`, `Save_SaveFile` (→ `SaveFile(gSaveContext.fileNum)`), `Save_SaveSection`, `Save_SaveGlobal`, `Save_LoadFile`, `Save_GetSaveMetaInfo`, `Save_CopyFile` are defined in `soh/SaveManager.cpp` L2866–2904. `Save_LoadFile` first rebuilds the randomizer context (L2888–2894) then calls `LoadFile`. Call sites:
+
+| Caller | Location | What it does |
+|---|---|---|
+| New file creation | `src/code/z_sram.c` L27, L40, L44, L276 | `Save_InitFile(...)`, then `Save_SaveFile()` + wait on the pool |
+| Open file | `src/code/z_sram.c` L82 | `Save_LoadFile()` |
+| Pause-menu "Save" | `src/overlays/misc/ovl_kaleido_scope/z_kaleido_scope_PAL.c` L4686 | `Play_SaveSceneFlags`, set `savedSceneNum`, `Save_SaveFile()` |
+| In-play save | `src/code/z_play.c` L2196 | `Save_SaveFile()` after temporarily restoring B-button items; the triggering condition was **not read** |
+| Entrance / scene discovery (rando) | `soh/Enhancements/randomizer/randomizer_entrance.c` L760, L802 | `Save_SaveSection(SECTION_ID_SCENES / ENTRANCES)` — partial saves (these do **not** fire the Anchor team-state send, which only reacts to `sectionID == 0`) |
+| File copy | `src/overlays/gamestates/ovl_file_choose/z_file_copy_erase.c` L394 | `Save_CopyFile` |
+| Name entry / settings | `z_file_nameset_NES.c` L1012, `z_file_nameset_PAL.c` L711 | `Save_SaveGlobal()` |
+
+`SaveManager::MaxFiles == 3` (`SaveManager.h` L154); Anchor's `IsSaveLoaded` checks `fileNum` 0..2 accordingly. The legacy N64-style `SsSram_ReadWrite` → `Ctx_Read/WriteSaveFile` (`soh/OTRGlobals.cpp` L2090–2096) calls `SaveManager::Read/WriteSaveFile` against a single config-defined save file (`GetSaveFile()`); **no caller of `SsSram_ReadWrite` was found in the pinned tree** (grep matched only its definition, its own dispatch, and the declaration), so it appears to be dead code for persistence. Treat as **not part of the persistence boundary**.
+
+**Section owners (verified).** `SaveManager` constructor registers `base` (v4, with base) and `randomizer` (v1, with base). Other sections: `sohStats` v1 (with base) plus sub-sections `entrances` and `scenes` (not with base, parent `SECTION_ID_STATS`, written into the parent's block) in `soh/Enhancements/gameplaystats.cpp` L980–986; `trackerData` (`randomizer_check_tracker.cpp` L2663), `itemTrackerData` (`randomizer_item_tracker.cpp` L2201), `hintTrackerData` (`randomizer_hint_tracker.cpp` L687), `speedrun` (`Speedrun.cpp` L455) — all with base. Anything not registered is dropped on load as an "unloadable section" (SaveManager.cpp L1377–1383) but stays in the in-memory `saveBlock` until `LoadFile` reinitializes it (L1355).
+
+Not inspected: `SaveManager::InitMeta` (L772) internals (derived file-select metadata), `Enhancements/savestates.cpp` (runtime save states, believed separate from persistence **[unverified]**), and the condition guarding the `z_play.c` L2196 save.
 
 ## 2. Persisted data structures
 
@@ -95,6 +111,10 @@ Preliminary, based on the `SaveBase` serializer (`soh/SaveManager.cpp` L2248–2
 | `dogParams`, `ship.maskMemory`, `ship.filenameLanguage` | SaveBase L2407–2409 | PlayerState / Runtime | Low | |
 | `ship.stats` (`SohStats`) | z64save.h L100–124 | PlayerState (stats) | Medium | Timers/counts are personal. Anchor copies `firstInput`, `fileCreatedAt` (L200–201) — makes campaign start time shared; probably should be an identity field of the campaign instead. |
 | `ship.quest` (id: vanilla/MQ/rando/boss rush) | z64save.h L264–267 | Campaign identity (WorldState header) | Medium | Anchor copies it (UpdateTeamState L146). Must agree across participants. |
+| `sohStats` section (`ship.stats`: build version, timers, counts, `itemTimestamp`, `sceneTimestamps`, discovery bitsets) and its `entrances` / `scenes` subsections | `gameplaystats.cpp` L980–986; z64save.h L100–124 | PlayerState (stats); discovery sets Mixed | Medium / Low | Personal timers/counts. Entrance/scene discovery is shared by Anchor (`ENTRANCE_DISCOVERED`) so may be WorldState; decision needed. Written by partial saves that bypass `base`. |
+| `randomizer` section (item locations, entrances, seed, settings, hints) | `SaveManager.cpp` L363–549 (`SaveRandomizer`) | WorldState / campaign identity (rando saves only) | Low | Seed and placements must be identical across participants; per-check status is world progress. Rando scope question open (§9 item 2). |
+| `trackerData`, `itemTrackerData`, `hintTrackerData` sections | randomizer_*_tracker.cpp | Runtime/device or PlayerState (tracker UI state) | Low | Not read in detail; tracker progress is a per-player view. |
+| `speedrun` section | `Speedrun.cpp` L455 | Runtime/device (out of scope) | Medium | Not read in detail. |
 | Not serialized by `SaveBase`: `gameMode`, `sceneLayer`, `respawnFlag`, timers, HUD/magic state machine, `buttonStatus`, `eventInf`, `mapIndex`, `minigame*`, `seqId`, cutscene transition fields, `language`, `audioSetting`, `zTargetSetting`, `checksum`, `fileNum` | z64save.h L339–397 | Runtime/device | High | Not in `SaveBase`. `language/audioSetting/zTargetSetting` persist in `global.sav` (L1332–1343). |
 
 Ownership labels:
@@ -176,6 +196,9 @@ Verified so far:
 - `LoadFile` starts from `InitFile(false)` defaults (L1350), so fields absent from a section load as defaults.
 
 - `LoadBaseVersion4` (L2072–2246) reads exactly the field set `SaveBase` writes (L2248–2410), with `ITEM_NONE`/`SLOT_NONE` defaults for button arrays. It also derives `ship.quest.id` from `isMasterQuest` (L2223–2228). `LoadFile` sets quest id from the file's `fileType` first (L1362–1368).
+- **Missing-key behavior (`SaveManager.h` L130–143):** `LoadData(name, dest, default = T{})` assigns the default when the key is absent (zero for numbers unless a default is passed), it does not leave `dest` unchanged. A new loader must therefore pass explicit defaults or run after defaults it wants to keep; and a legacy file loaded by a "world"-only loader will zero any world field that loader names but the file lacks.
+- **Legacy conversion at startup:** `SaveManager::Init` (L551–607) converts a leftover `oot_save.sav` via `ConvertFromUnversioned` and renames it to `oot_save.bak` (L564–568); loads or recreates `global.sav` (L570–597); then scans slots to build metadata (`StartupCheckAndInitMeta`, L599–604) and resets `saveBlock` (L605).
+- `StartupCheckAndInitMeta` (L615–) treats an unparseable file as an **unreadable slot, left untouched on disk** (L625–629, popup text L609–613) whereas `LoadFile` renames a file that fails to load to `.bak` (L1410–1425). The two paths disagree on corruption handling.
 - The fields `SaveBase`/`LoadBaseVersion4` do **not** persist (e.g. `gameMode`, timers, HUD state, `eventInf`, `mapIndex`) are Runtime by construction.
 
 Still to do: `LoadData` missing-key semantics (`SaveManager.h`); `ConvertFromUnversioned` (L2814); vanilla-to-split migration plan; old Anchor `state` compatibility.
@@ -235,3 +258,9 @@ _Draft list (checkpoint 1) — not owner decisions:_
 | Section registry semantics | `ad4168a4…` | `soh/soh/SaveManager.cpp` | `AddLoadFunction` L1447, `AddSaveFunction` L1461, `GetSaveSectionID` L1492 | Read in full |
 | Legacy base loader v4 | `ad4168a4…` | `soh/soh/SaveManager.cpp` | `LoadBaseVersion4` L2072–2246 | Read in full |
 | Slot copy/delete | `ad4168a4…` | `soh/soh/SaveManager.cpp` | `CopyZeldaFile` L2489, `DeleteZeldaFile` L2500 | Read in full |
+| C bridge (`Save_*`) | `ad4168a4…` | `soh/soh/SaveManager.cpp` | L2866–2904 | Read |
+| Save call sites | `ad4168a4…` | `z_sram.c` L27–44, L82, L276; `z_kaleido_scope_PAL.c` L4686; `z_play.c` L2196; `randomizer_entrance.c` L760, L802; `z_file_copy_erase.c` L394; `z_file_nameset_*.c` L1012/L711 | as listed | grep + context read (z_play.c condition not read) |
+| Legacy N64-style storage path unused | `ad4168a4…` | `soh/OTRGlobals.cpp` L2090–2096; `z_ss_sram.c` L60–73 | no callers of `SsSram_ReadWrite` found by grep | grep over `*.c/*.cpp/*.h` under `soh/` |
+| Section owners | `ad4168a4…` | `gameplaystats.cpp` L980–986; `randomizer_check_tracker.cpp` L2663; `randomizer_item_tracker.cpp` L2201; `randomizer_hint_tracker.cpp` L687; `Speedrun.cpp` L455 | as listed | grep (`AddSaveFunction(`) + read of gameplaystats |
+| `LoadData` default semantics | `ad4168a4…` | `soh/soh/SaveManager.h` | L130–143 | Read |
+| Startup init / legacy conversion / unreadable slot | `ad4168a4…` | `soh/soh/SaveManager.cpp` | `Init` L551–607, `StartupCheckAndInitMeta` L615–650 | Read (rest of function not read) |
