@@ -18,7 +18,9 @@ This repository is the durable source of truth for co-op requirements, technical
 10. [BUILD_HISTORY.md](BUILD_HISTORY.md) — build attempts, source identities, outcomes, and test evidence.
 11. [TROUBLESHOOTING.md](TROUBLESHOOTING.md) — repeatable problems, diagnostic evidence, and verified workarounds.
 12. [CONVERSATION_LOG.md](CONVERSATION_LOG.md) — dated record of new decisions and clarifications.
-13. [AI_HANDOFF.md](AI_HANDOFF.md) — instructions for starting a new AI-assisted work session.
+13. [AI_HANDOFF.md](AI_HANDOFF.md) — instructions for starting, resuming, and handing off AI work across accounts.
+14. [CURRENT_TASK.md](CURRENT_TASK.md) — live checkpoint and status for the active AI task.
+15. [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md) — report workspace for the first Claude investigation.
 
 ## Project goal
 
@@ -38,6 +40,10 @@ Create a co-operative Ocarina of Time experience based on Ship of Harkinian and 
 ## Repository setup
 
 The planning repository is PCMan369/oot-coop-planning. Keep its documents current as the project evolves. Public GitHub Actions usage is intended to avoid paid runner requirements; do not use larger paid runners or assume private-repository included minutes are unlimited.
+
+## AI account continuity
+
+Claude conversations are not shared between accounts. Use `CURRENT_TASK.md` and task reports in this repository as the cross-account source of truth. Each account must read the latest checkpoint before continuing and write a new checkpoint before stopping. See `AI_HANDOFF.md`.
 
 ## Recordkeeping rules
 
