@@ -48,7 +48,7 @@ The current Anchor implementation is a useful starting point for transport, remo
 - Role: Native iOS/iPadOS app wrapper, touch/controller/UI integration, source pinning, and iOS build/package scripts. Core co-op rules should remain in shared Shipwright C++ code, not be duplicated in this wrapper.
 - Default branch: `main` at `2a0525a0211d034d4fd80f3e3741f61552b11c00` when inspected. Its `sources.lock.json` pins `chrissotraidis/Shipwright@2c8d4fb...`, an older source line without the current user Anchor branch.
 - Anchor symbol-check branch: `codemagic/anchor-ios-symbol-check` at `7b1f5f4abf72d060adb5d137692ab57b497fd4da`.
-- Unsigned IPA branch: `codemagic/anchor-ios-unsigned-ipa` at `e0d0b63e59340627034c7ae11ae8e840a30bed34`, 10 commits ahead and 0 behind `main`.
+- **Active iOS build branch (owner-confirmed):** `codemagic/anchor-ios-unsigned-ipa` at `e0d0b63e59340627034c7ae11ae8e840a30bed34`, 10 commits ahead and 0 behind `main` when inspected. This is the branch the owner currently uses to build the iOS app.
 - Both Anchor build branches use the intended source pins `PCMan369/Shipwright@ad4168a4...` and `chrissotraidis/libultraship@3aef4880...`; verify the lock file in the exact branch being built rather than assuming default `main` has those pins.
 - The pinned source set also includes Torch at `2ab12fe9660aec04e02ee89fe81baed304a1a1d6`.
 - `scripts/build-ios.sh --device` builds an unsigned iOS device `.app`; `scripts/package-ios.sh` separately validates and packages a local IPA.
