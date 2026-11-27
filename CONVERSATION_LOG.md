@@ -31,3 +31,11 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 - Traced the local save pipeline to `z_sram.c` and `z_ss_sram.c` (`Ctx_WriteSaveFile` / `Ctx_ReadSaveFile`) and reviewed the fields in `z64save.h`. A separate Claude field-ownership map is the right first technical task before designing the new schema.
 - Audited HarkinianPad and libultraship pins. Co-op gameplay logic should remain in common Shipwright; HarkinianPad is the iOS wrapper/build layer. The Anchor symbol-check workflow is not an IPA workflow; the separate unsigned-IPA branch adds packaging checks but is not evidence of a successful build.
 - Confirmed current source pins and branch differences in REPO_MAP.md; no builds or runtime tests were performed as part of this source audit.
+
+
+## 2026-11-27 — HarkinianPad active iOS build branch clarified
+
+- Owner clarified that `codemagic/anchor-ios-unsigned-ipa` is the branch/workflow configuration currently used to build the iOS app.
+- Corrected the project context and repository map: the branch's `codemagic.yaml` contains both the symbol-check workflow and the unsigned-IPA workflow. The active IPA path is `harkinianpad-anchor-ios-unsigned-ipa`; do not send the owner back to the symbol-check-only workflow.
+- Do not infer the result of a particular build run solely from workflow configuration; record actual run evidence separately.
+- Owner plans to switch between two Claude accounts when usage limits interrupt work. GitHub planning files must provide account-independent task checkpoints and handoffs; Claude conversation history is not shared between accounts.
