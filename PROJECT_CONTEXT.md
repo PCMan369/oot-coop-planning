@@ -1,0 +1,55 @@
+# Project Context — Read First
+
+## Goal
+
+Plan and build shared-world, not shared-progression co-op for Ocarina of Time using Ship of Harkinian (SoH), Anchor, and the existing iOS/iPadOS port (HarkinianPad).
+
+## Confirmed design rules
+
+- World state and player state are separate logical data sets.
+- At the beginning of each multiplayer session, an authorized session admin/host selects which participant's saved world state is the starting world state.
+- That selected world snapshot seeds the shared session. The resulting canonical world progress is synchronized to participants' saved world-state copies.
+- Synchronizing world state must not copy another player's player state.
+- If a player misses a session, they receive the latest shared world state when they return, but their own personal inventory/progression remains theirs.
+- Small-key pickup locations are globally one-time. The first player to claim a key receives it personally; the location is empty for everyone else.
+- Small keys remain with their owner. Spending one consumes it from that player's inventory; the corresponding locked door becomes unlocked for everyone.
+- Where behaviour is uncertain or a multiplayer rule intentionally differs from normal SoH, consider a session-wide `SoH behaviour` / `Co-op behaviour` setting. Do not make every rule optional: core anti-duplication and save-separation rules remain mandatory.
+- Supported targets: iOS/iPadOS, macOS Intel and Apple Silicon, Windows, and Linux generally (CachyOS is a priority local test). Consoles are out of scope for now.
+- All players must run the same multiplayer/gameplay version. A client with a mismatched version should be prevented from joining or loading the campaign.
+- No paid services, subscriptions, paid runners, or required paid hosting.
+- Desktop family members should be able to build their own copy from source using a guided, preferably one-click workflow. Do not assume the owner will distribute prebuilt desktop executables. Mobile may be handled differently.
+
+## Working architecture idea
+
+Treat the session's selected world snapshot as the seed for one canonical shared campaign state. Keep each player's local player profile independent. As the shared world changes, replicate and checkpoint the world layer without copying personal inventory, currency, ammo, equipment, health, or personal key ownership. On reconnect, restore the latest campaign layer and that player's own personal layer.
+
+Before applying a selected snapshot, show its owner, campaign identity, save time/version, and progress summary. Preserve a rollback copy before replacing any participant's world-state copy. These are recommended safeguards, not yet confirmed UI requirements.
+
+## Existing code reality to remember
+
+- Anchor already has room/team concepts, player-position packets, team save snapshots, event queues, item/flag packets, and room settings.
+- The current Anchor save-sync path serializes a `SaveContext` and selectively merges fields. It does not yet provide the clean world/player state split described above.
+- Current Anchor server team/room state is in memory; it is not a durable campaign database. The server removes inactive rooms after five minutes. Durable cross-session persistence therefore needs more than assuming the current server cache survives indefinitely.
+- Current dungeon-item synchronization sends dungeon item and key counts. It does not yet implement the agreed unique pickup-location ledger with personal key ownership.
+- Current actor hooks synchronize selected mechanisms/doors and remote player avatars. Do not assume generic ordinary-enemy or boss state synchronization already exists.
+- Current room settings include a broad `syncItemsAndFlags` option. A more granular, documented co-op settings model may be needed.
+
+## Repository map at the time this starter pack was prepared (2026-11-27)
+
+- `PCMan369/Shipwright`: user's Shipwright fork. Default `develop` was at `a353b6e7`. Its `anchor-ios-networking` branch was at `ad4168a4`; this branch contains the iOS build integration and the Anchor-enabled Shipwright source used by the current iOS symbol-check workflow.
+- `PCMan369/harkinianpad`: iOS/iPadOS app wrapper and build scripts. The active Codemagic investigation branch was `codemagic/anchor-ios-symbol-check`, pinned to `PCMan369/Shipwright@ad4168a4` and `chrissotraidis/libultraship@3aef4880`. That workflow builds an unsigned `.app` and checks symbols; it explicitly does not package an IPA.
+- `garrettjoecox/anchor`: existing Go client/server service. Its server holds room/team state in RAM and has inactivity cleanup; persistence work will be needed for robust long-lived campaigns.
+- `PCMan369/Shipwright` is a fork of `chrissotraidis/Shipwright`, which is itself a fork of `HarbourMasters/Shipwright`. Track the actual locked source pins; do not assume the default branch and the iOS work branch are interchangeable.
+- `chrissotraidis/libultraship` is a maintained fork of `Kenix3/libultraship`; the iOS pin carries UIKit/SDL2 integration patches.
+
+Always re-check branch heads and `sources.lock.json` before basing a code change on these snapshots. Branches and commits will move.
+
+## Instructions for future AI/code-agent sessions
+
+- Read this file and `DECISIONS.md` before recommending architecture or changing code.
+- Treat only entries marked **Confirmed** in `DECISIONS.md` as requirements. Keep proposals in `OPEN_QUESTIONS.md` until the owner approves them.
+- When the owner clarifies or decides something, update `DECISIONS.md`, `CONVERSATION_LOG.md`, and any affected roadmap/build/test document in the same work session.
+- Keep repository pins, branch names, and build claims evidence-based; re-check live GitHub state.
+- Do not silently change or overwrite source pins, local work, saves, or generated artifacts.
+- Keep all clients version-compatible at playtime. Record protocol and save-schema versions explicitly once implementation begins.
+- No paid infrastructure. Do not introduce a paid CI runner, cloud database, relay, or build service as a hidden dependency.

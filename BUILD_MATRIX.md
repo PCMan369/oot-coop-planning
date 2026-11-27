@@ -1,0 +1,57 @@
+# Supported Platforms and Free Build Strategy
+
+## Confirmed target matrix
+
+| Target | Architecture | Primary build path | Notes |
+|---|---|---|---|
+| Windows | x86_64 | Local self-build; standard GitHub runner for CI where useful | Desktop users build their own copy |
+| CachyOS | x86_64 | Local self-build | First Linux validation environment |
+| Linux generally | x86_64 initially | Common CMake/Ninja build, with distro-specific dependency instructions | Prefer broad Linux support where it does not add major maintenance burden |
+| macOS Intel | x86_64 | Native local build; optional standard macOS CI | Must remain compatible with the same multiplayer revision |
+| macOS Apple Silicon | arm64 | Native local build; optional standard macOS CI | Must remain compatible with Intel Mac build |
+| iOS | arm64 | Existing HarkinianPad/Xcode path; free local or eligible public-repo CI | Mobile distribution/signing path is separate |
+| iPadOS | arm64 | Existing HarkinianPad/Xcode path; free local or eligible public-repo CI | Mobile distribution/signing path is separate |
+
+Consoles are not current targets.
+
+## Rules for version parity
+
+A multiplayer release should have one canonical source tag/commit and an embedded compatibility identity. At minimum, track:
+
+- `game_build_id` — exact shared Shipwright/co-op source revision or release ID.
+- `network_protocol_version` — packet and handshake compatibility.
+- `campaign_save_schema_version` — serialized shared-world data compatibility.
+- `player_save_schema_version` — personal profile compatibility.
+
+All clients in a session must match the required compatibility set. Platform-specific builds are not expected to be byte-identical, but they must be produced from the same compatible multiplayer release. Do not rely solely on a friendly app version string.
+
+## Free-only CI approach
+
+- Do not use the GitHub ARM64 Linux runner as a required job; the owner previously could not get ARM64 runners to start.
+- Prefer standard x86_64 `ubuntu-latest` and `windows-latest` jobs for routine compile checks.
+- Use normal standard macOS runners only when useful and available, or build on the owner's Intel Mac. Apple Silicon can be validated on a native arm64 Mac when available.
+- Use standard runners only. Do not use larger GitHub runners or paid external CI services.
+- Keep build artifacts out of the family distribution flow for desktop; CI can compile/test without becoming the way family members receive the app.
+- A public GitHub repository is the simplest way to keep standard GitHub-hosted runner usage free. GitHub's current documentation states standard GitHub-hosted runners are free for public repositories; larger runners are billed. See [billing and usage](https://docs.github.com/en/actions/concepts/billing-and-usage) and [runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing).
+- If private repositories are preferred, configure billing safeguards and keep CI minimal; do not assume private hosted CI is unlimited or free after included usage.
+
+## Desktop self-build experience
+
+Preferred end-user flow:
+
+1. Open a simple `START-HERE.html` or GitHub Pages page.
+2. Choose Windows, macOS, or Linux.
+3. Download/run the appropriate build script from the same tagged release.
+4. The script checks prerequisites, fetches the pinned source/submodules, configures the correct platform, compiles locally, and prints where the app was created.
+5. The script reports clear errors and links to troubleshooting instead of silently attempting unsupported setup.
+
+An HTML page cannot compile a native program by itself. It should be the launcher/instruction page for signed-off platform scripts (`.ps1` for Windows and `.sh` for macOS/Linux), not a replacement for them.
+
+Do not make a prebuilt desktop executable the required family install method. Build outputs may still be used internally for validation.
+
+## Current build-related repository facts
+
+- `PCMan369/harkinianpad` contains `scripts/build-ios.sh`, which builds an unsigned iOS device `.app` from pinned source inputs.
+- The inspected `codemagic/anchor-ios-symbol-check` workflow compiles the unsigned app and verifies Anchor/SDL2_net symbols; it explicitly does not package or upload an IPA.
+- GitHub Actions workflow `.github/workflows/ios-build.yml` exists in HarkinianPad and uses a standard `macos-15` runner.
+- The owner is not paying for Codemagic or any other build provider; future plans must have a free local/public-repo path.
