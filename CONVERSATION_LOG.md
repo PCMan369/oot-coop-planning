@@ -13,3 +13,11 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 - Confirmed no paid tooling/services and no dependency on GitHub ARM64 runners because previous ARM64 runner starts failed.
 - Confirmed desktop family members should build their own copies from source using a simple guided workflow; mobile can be handled differently.
 - Identified the need for durable world-state storage: the existing Anchor server keeps team/room state in memory and clears inactive rooms after five minutes.
+
+## 2026-11-27 — Persisted save separation and project continuity
+
+- Clarified that world state and player state should be separate components in each participant's persistent save data, not merely separated transiently when packets are sent.
+- Confirmed that choosing a participant's world at session start applies that selected world component to the group while preserving every participant's own player component.
+- Left the physical storage layout open: separate files versus separate records/sections in one save container should be decided after inspecting SoH save handling and migration constraints.
+- Approved three project-continuity documents: feature RFCs, build history, and troubleshooting journal.
+- Located the new public planning repository, PCMan369/oot-coop-planning, and will use it as the source of truth for planning decisions and AI handoffs.
