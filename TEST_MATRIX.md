@@ -2,15 +2,20 @@
 
 These tests translate confirmed rules into observable pass/fail scenarios. Expand them as implementation details are agreed.
 
-## World/player state separation
+## Persistent world/player save separation
 
 | ID | Scenario | Expected result |
 |---|---|---|
 | WPS-01 | Player A earns rupees/items/ammo; Player B's world is synchronized | B receives shared world changes only; B's own currency and personal state are unchanged |
-| WPS-02 | Player B is absent while A/C advance the campaign | B receives the latest world state on return; B keeps B's personal inventory and progression |
-| WPS-03 | Session begins using Player A's selected world snapshot | Each participant's world-state copy is aligned to the chosen campaign snapshot; no player-state copy is imported from A |
+| WPS-02 | Player B is absent while A/C advance the campaign | B receives the latest world state on return; B keeps B's own inventory and progression |
+| WPS-03 | Session begins using Player A's selected world snapshot | Each participant's world-state component is aligned to the chosen campaign snapshot; no player-state component is imported from A |
 | WPS-04 | Session start is interrupted during world-state propagation | No participant is left with a silently half-applied state; use rollback/retry or a recoverable transaction |
-| WPS-05 | Player selects an older world snapshot | UI makes its age/progress visible and requires an explicit confirmation; preserve a backup before overwrite (proposed safeguard) |
+| WPS-05 | Player selects an older world snapshot | UI makes its age/progress visible and requires explicit confirmation; preserve a backup before overwrite (recommended safeguard) |
+| WPS-06 | Save and reload a participant after both components have changed | WorldState and PlayerState both round-trip correctly and remain independently addressable |
+| WPS-07 | Apply Player A's world snapshot to Player B | B's world component changes to A's selected snapshot; B's player component remains byte-for-byte or semantically unchanged |
+| WPS-08 | Update/checkpoint only a player's personal data | The shared world component is not accidentally modified |
+| WPS-09 | Update/checkpoint only the shared world | No rupees, ammo, health, equipment, keys, or other player-owned data are copied from the source player |
+| WPS-10 | Migrate an older vanilla/Anchor save with no explicit world/player split | Migration preserves the old save's meaning, reports ambiguity safely, and never silently discards player data |
 
 ## Small keys and doors
 
