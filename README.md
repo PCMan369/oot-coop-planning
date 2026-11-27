@@ -1,20 +1,24 @@
 # Ocarina of Time Co-op — Project Planning
 
-This repository is intended to be the durable source of truth for the co-op design, technical decisions, build strategy, test plan, and AI handoffs.
+This repository is the durable source of truth for co-op requirements, technical decisions, feature proposals, build strategy, test plans, troubleshooting notes, and AI handoffs.
 
 **Status:** Planning and repository audit. No new co-op implementation has been approved or started by this document.
 
 ## Read these first
 
-1. [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — short briefing for a new ChatGPT/code-agent session.
-2. [`DECISIONS.md`](DECISIONS.md) — requirements and decisions confirmed by the project owner.
-3. [`SESSION_STATE_MODEL.md`](SESSION_STATE_MODEL.md) — the session-start world-source selection model.
-4. [`ROADMAP.md`](ROADMAP.md) — proposed implementation order; not every phase is approved as an implementation task.
-5. [`REPO_MAP.md`](REPO_MAP.md) — existing repositories, branches, pins, and their responsibilities.
-6. [`BUILD_MATRIX.md`](BUILD_MATRIX.md) — supported targets and the no-paid-build approach.
-7. [`TEST_MATRIX.md`](TEST_MATRIX.md) — acceptance scenarios derived from the agreed rules.
-8. [`OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md) — unresolved design choices and risks.
-9. [`CONVERSATION_LOG.md`](CONVERSATION_LOG.md) — dated record of new decisions and clarifications from planning conversations.
+1. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — short briefing for a new ChatGPT/code-agent session.
+2. [DECISIONS.md](DECISIONS.md) — requirements and decisions confirmed by the project owner.
+3. [SESSION_STATE_MODEL.md](SESSION_STATE_MODEL.md) — persisted world/player separation and session-start world selection.
+4. [ROADMAP.md](ROADMAP.md) — proposed implementation order; not every phase is approved as an implementation task.
+5. [REPO_MAP.md](REPO_MAP.md) — existing repositories, branches, pins, and responsibilities.
+6. [BUILD_MATRIX.md](BUILD_MATRIX.md) — target platforms and the no-paid-build approach.
+7. [TEST_MATRIX.md](TEST_MATRIX.md) — acceptance scenarios derived from agreed rules.
+8. [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) — unresolved design choices and risks.
+9. [FEATURE_RFCS.md](FEATURE_RFCS.md) — focused design proposals and review status.
+10. [BUILD_HISTORY.md](BUILD_HISTORY.md) — build attempts, source identities, outcomes, and test evidence.
+11. [TROUBLESHOOTING.md](TROUBLESHOOTING.md) — repeatable problems, diagnostic evidence, and verified workarounds.
+12. [CONVERSATION_LOG.md](CONVERSATION_LOG.md) — dated record of new decisions and clarifications.
+13. [AI_HANDOFF.md](AI_HANDOFF.md) — instructions for starting a new AI-assisted work session.
 
 ## Project goal
 
@@ -31,8 +35,14 @@ Create a co-operative Ocarina of Time experience based on Ship of Harkinian and 
 - No paid services or build infrastructure
 - Desktop players should build their own game from source using a simple, guided launcher; mobile distribution may use a different approach
 
-## Repository setup note
+## Repository setup
 
-This starter pack was prepared before the dedicated GitHub planning repository could be created. The connected GitHub actions available during setup could inspect repositories and write files to existing repositories, but did not expose repository creation. Create an empty repository, then upload these files as its initial contents. Recommended name: `oot-coop-planning`.
+The planning repository is PCMan369/oot-coop-planning. Keep its documents current as the project evolves. Public GitHub Actions usage is intended to avoid paid runner requirements; do not use larger paid runners or assume private-repository included minutes are unlimited.
 
-A public repository is recommended if free standard GitHub Actions runners are needed later. GitHub documents standard GitHub-hosted runner use in public repositories as free; larger runners are not included in that free use. See [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage).
+## Recordkeeping rules
+
+- Owner-approved requirements go in DECISIONS.md; undecided ideas stay in OPEN_QUESTIONS.md or a draft RFC.
+- Each meaningful clarification gets a dated entry in CONVERSATION_LOG.md.
+- Significant technical features receive an RFC before implementation.
+- Record every actual build attempt in BUILD_HISTORY.md; never claim a build passed without evidence.
+- Record reproducible setup/build issues and verified workarounds in TROUBLESHOOTING.md.
