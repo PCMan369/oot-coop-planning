@@ -50,9 +50,3 @@ Keep repeatable setup/build/runtime problems here so future ChatGPT and Claude s
 - **Evidence:** The team queue is capped at 512 events and can discard old entries after overflow. A reconnect snapshot response can also omit queued history when the combined response exceeds the server packet limit; the server falls back to sending state without the oversized queue.
 - **Resolution / planning rule:** The new campaign system must not depend on replaying this volatile queue as the only recovery source. Use monotonically revisioned snapshots/events, detect gaps, deduplicate event IDs, and checkpoint durable WorldState locally. Define acknowledgement/commit semantics before relying on event replay.
 - **Verification:** Source inspection only; no live overflow/reconnect test was run.
-
-
-- **Status:** Verified by source inspection; architectural hazard rather than a user-facing bug report.
-- **Environment:** garrettjoecox/anchor server.
-- **Evidence:** Current room/team state lives in memory; inactive rooms are cleaned up after the configured inactivity timeout (five minutes in the inspected source). Team packet queue is bounded.
-- **Resolution / planning rule:** Never treat the current Anchor relay's RAM state as the only copy of campaign progress. Design persistent WorldState saves/checkpoints and restart/reconnect recovery. See SESSION_STATE_MODEL.md.
