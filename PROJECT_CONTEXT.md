@@ -46,9 +46,11 @@ Always re-check branch heads and sources.lock.json before basing a code change o
 
 ## Project continuity workflow
 
+- Start every AI work session by reading CURRENT_TASK.md, then follow AI_HANDOFF.md. The task tracker is the cross-account source of truth; private chat history is not shared.
 - Read this file, DECISIONS.md, SESSION_STATE_MODEL.md, and OPEN_QUESTIONS.md before proposing architecture or changing code.
 - Treat only entries marked **Confirmed** in DECISIONS.md as owner requirements. Keep proposals separate in OPEN_QUESTIONS.md or FEATURE_RFCS.md until the owner approves them.
 - When the owner clarifies or decides something, update DECISIONS.md, append to CONVERSATION_LOG.md, and update affected design/test/build docs in the same work session.
+- For an active task, keep CURRENT_TASK.md and its linked report updated at meaningful checkpoints. Before an AI account stops, mark the task PAUSED — HANDOFF READY and record the exact next action. A new account must read the checkpoint and continue rather than restart.
 - For a proposed substantial feature, create/update an RFC before implementation.
 - For every build, record source identity, target, toolchain, result, and test status in BUILD_HISTORY.md.
 - Record repeatable build/setup failures and verified workarounds in TROUBLESHOOTING.md; distinguish user-reported symptoms from reproduced findings.
