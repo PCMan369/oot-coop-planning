@@ -1,6 +1,6 @@
 # Confirmed Decisions
 
-Only owner-confirmed requirements belong here. New ideas belong in `OPEN_QUESTIONS.md` until approved.
+Only owner-confirmed requirements belong here. New ideas belong in OPEN_QUESTIONS.md until approved.
 
 ## D-001 — Separate shared world state from player state
 
@@ -20,7 +20,7 @@ Store and synchronize campaign/world progression separately from each player's p
 
 At the beginning of a group session, ask which participant's saved world state should be used. The session admin/host, or another authorized person, chooses the source. That selected world snapshot becomes the starting shared world for the session. The selected world progression is then synchronized to the other participants' world-state copies, while their player-state copies remain untouched.
 
-This is intended to make a returning/absent player catch up on world progression without receiving anyone else's personal items or currency.
+This is intended to make a returning/absent player catch up on world progression without receiving another player's personal items or currency.
 
 ## D-003 — Absent-player catch-up
 
@@ -46,7 +46,7 @@ Example: four players complete one-third of a dungeon together. In a later sessi
 
 For uncertain or intentionally different behaviours, consider a setting that selects normal Ship of Harkinian behaviour versus the co-op-specific behaviour. These should be synchronized as campaign/session configuration so players do not run contradictory rules. Do not make core guarantees such as unique key pickups and player/world save separation optional.
 
-Suggested labels: `SoH behaviour` and `Co-op behaviour`. The precise wording and per-feature list are not final.
+Suggested labels: SoH behaviour and Co-op behaviour. The precise wording and per-feature list are not final.
 
 ## D-006 — Supported platforms
 
@@ -83,3 +83,17 @@ Do not make a paid service, subscription, cloud host, paid database, paid CI run
 **Date: 2026-11-27**
 
 The owner does not intend to distribute prebuilt desktop game files to family members. The target experience is a simple HTML/start page plus platform-specific scripts or another guided workflow that lets each person build their own copy from source. The owner may run builds for testing, but those should not become the required family distribution method. Mobile builds may be distributed differently; that path is not finalized.
+
+## D-010 — Persist world state and player state as separate save components
+
+**Status: Confirmed design direction; physical storage layout remains open**  
+**Date: 2026-11-27**
+
+Each participant's persistent save data must keep the shared world state and that participant's personal player state as separately serialized, independently replaceable components.
+
+- A session-start world selection replaces/synchronizes only the participants' **world-state component**.
+- Each participant's **player-state component** remains their own and must not be overwritten by the selected world owner's player data.
+- During a session, accepted shared-world changes update the canonical campaign state and are checkpointed to participant world-state copies.
+- A returning participant receives the latest world-state component while retaining their own player-state component.
+- The exact field mapping, serialization schema, migration, and whether the components occupy separate physical files or separate records/sections in one save container remain open technical decisions.
+- Existing whole-SaveContext synchronization/merge behaviour must be audited and replaced or adapted; it is not the desired long-term save boundary.
