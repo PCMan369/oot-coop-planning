@@ -78,19 +78,30 @@ They do **not** receive the inventory, currency, ammo, keys, equipment, health, 
 
 ## Durability and recovery constraints
 
-The existing Anchor relay can coordinate live traffic, but its in-memory room/team state is not a permanent campaign database. It must not be the sole durable copy of campaign progress.
+**Anchor room/server lifetime is not campaign lifetime.** The durable source of truth is persisted save data on participant devices: the shared WorldState component and each participant's own PlayerState component. Anchor's room, team cache, and packet queue are temporary coordination/transport facilities. The campaign must remain recoverable after everyone disconnects, a room is closed, the relay restarts, or the relay removes an inactive room.
 
-The implementation needs to investigate:
+The intended recovery path is:
 
-- Atomic writes and recovery if the app or machine crashes during propagation.
-- Backups before selected world replacement.
-- Revision/generation metadata so stale snapshots are visible.
-- A single accepted ordering for concurrent world events.
-- Idempotent replay so reconnects do not apply a pickup or event twice.
-- Checkpoint frequency and recovery when a participant misses a session.
-- How campaign identity follows the world component independently of a player's profile.
+1. During a session, each accepted shared-world change is assigned an ordered campaign revision/event identity.
+2. The canonical world and participant world mirrors are checkpointed to durable local storage according to a defined commit/acknowledgment policy.
+3. On a later session, a participant's saved WorldState can be selected as the new session source.
+4. Only that WorldState is copied to the other participants. Each local PlayerState remains unchanged.
+5. A missing or stale participant can catch up from the selected durable world snapshot, without querying a historical room on the relay.
 
-A local world-state mirror on each participant's device is a promising no-paid-infrastructure approach, but the exact authority, host handoff, and export/import recovery model still need technical validation.
+A server-side database is **not required** for this design. Avoid making a paid or always-on host a requirement. A campaign export/import file can be an additional recovery/backup tool, but it should not be the only normal persistence mechanism if every participant already has local durable save storage.
+
+The implementation still needs to define and test:
+
+- What constitutes a committed world change, and when it is considered safely saved.
+- Whether a world change is checkpointed to the authoritative participant first, then mirrored, or requires acknowledgments from multiple participant devices before being committed.
+- How frequently the full snapshot is written versus journaling/replaying individual world events.
+- Atomic writes and recovery if the app or machine crashes during a checkpoint.
+- Backups before selected world replacement and rollback after a mistaken selection.
+- Campaign identity, source owner, monotonically ordered revision/generation metadata, and visible stale-snapshot detection.
+- Idempotent event application and snapshot catch-up when an event is missed.
+- Host/admin handoff if the person coordinating the session disconnects.
+
+Anchor's current queue is not durable and is bounded. New session recovery must use the local persisted snapshots, not depend on that queue surviving.
 
 ## Important scope boundary
 
