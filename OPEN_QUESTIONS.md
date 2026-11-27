@@ -34,13 +34,21 @@ These are not yet owner-approved requirements. Keep them here until resolved.
 3. Do settings become locked after the first world mutation, or can the admin change them mid-campaign?
 4. What is the default for a new campaign: SoH behaviour or co-op behaviour?
 
-## Hosting and persistence
+## Durability, checkpointing, and authority
 
-1. Where is the canonical campaign snapshot durably stored if no paid always-on server is allowed?
-2. Can each player keep a local mirror of the shared world state, with the Anchor server acting only as a live relay?
-3. What is the fallback if the current host/admin goes offline during a session?
-4. Is an export/import campaign file an acceptable recovery mechanism?
-5. How should simultaneous world events be ordered and de-duplicated?
+The design direction is confirmed: Anchor's room/server lifetime must not determine campaign durability. The server can remain a temporary relay; participant-local WorldState and PlayerState save components are the durable copies. No paid always-on server or permanent Anchor database is required merely to retain progress.
+
+Still unresolved:
+
+1. What exactly counts as a committed world event, and at what point can the UI tell players it is saved?
+2. Is the authoritative participant required to write the world event durably before broadcasting it, or should the event be committed only after one or more participant devices acknowledge their local checkpoint?
+3. What is the intended maximum loss window for a sudden app/device/server crash? Should each unique pickup/door/boss transition be synchronously checkpointed, with less critical world data batched?
+4. Should durable writes use a full snapshot each time, a journal/event log plus periodic snapshots, or a hybrid?
+5. How should a host/admin handoff work if the current coordinator disconnects or shuts down?
+6. Should a campaign export/import file be offered as an additional backup/recovery mechanism?
+7. What exact server-side authorization is needed for selecting a world source, changing session rules, and accepting authoritative world events? The current Anchor room owner controls only client UI visibility; the relay does not enforce owner-only updates.
+8. How should a participant recover when their local world mirror is older than the session's last saved revision and the former room/server no longer exists?
+9. How should simultaneous events be ordered, deduplicated, and reconciled when a relay disconnects or a client misses an event?
 
 ## Platform/build distribution
 
