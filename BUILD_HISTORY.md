@@ -24,7 +24,8 @@ Record each meaningful local or CI build attempt. This is an evidence log, not a
 | Repository | PCMan369/harkinianpad |
 | Diagnostic branch inspected | codemagic/anchor-ios-symbol-check |
 | Active owner-confirmed branch | codemagic/anchor-ios-unsigned-ipa |
-| HarkinianPad commit at audit | 7b1f5f4abf72d060adb5d137692ab57b497fd4da |
+| Diagnostic-branch commit at audit | 7b1f5f4abf72d060adb5d137692ab57b497fd4da |
+| Active unsigned-IPA branch commit at audit | e0d0b63e59340627034c7ae11ae8e840a30bed34 |
 | Shipwright pin | PCMan369/Shipwright@ad4168a4e46be941e51965c6b9ad7ad891310030 |
 | libultraship pin | chrissotraidis/libultraship@3aef4880ed40ad6f5a080c78b41da2c957cd3cfd |
 | Build target | iOS arm64 device .app |
