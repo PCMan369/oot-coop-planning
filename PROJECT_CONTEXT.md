@@ -28,18 +28,18 @@ Before applying a selected snapshot, show its owner, campaign identity, save tim
 
 - Anchor already has room/team concepts, player-position packets, team save snapshots, event queues, item/flag packets, and room settings.
 - The current Anchor save-sync path serializes a SaveContext and selectively merges fields. It does not yet provide the clean persisted WorldState / PlayerState split described above.
-- Current Anchor server team/room state is in memory; it is not a durable campaign database. The server removes inactive rooms after five minutes. Durable cross-session persistence therefore needs more than assuming the current server cache survives indefinitely.
+- Anchor room/server state is temporary session infrastructure, not the campaign's permanent home. Per D-011, already checkpointed WorldState and each participant's PlayerState must survive room closure and server restarts; no permanent server-side database is required. Uncheckpointed events still need a defined crash-safe checkpoint/acknowledgment policy. The server removes inactive rooms after five minutes and its 512-entry team event queue can discard older events.
 - Current dungeon-item synchronization sends dungeon item and key counts. It does not yet implement the agreed unique pickup-location ledger with personal key ownership.
 - Current actor hooks synchronize selected mechanisms/doors and remote player avatars. Do not assume generic ordinary-enemy or boss state synchronization already exists.
 - Current room settings include a broad syncItemsAndFlags option. A more granular, documented co-op settings model may be needed.
 
 ## Repository map at the time of the initial audit (2026-11-27)
 
-- PCMan369/Shipwright: user's Shipwright fork. Default develop was at a353b6e7. Its anchor-ios-networking branch was at ad4168a4; this branch contains the iOS build integration and the Anchor-enabled Shipwright source used by the current iOS symbol-check workflow.
-- PCMan369/harkinianpad: iOS/iPadOS app wrapper and build scripts. The active Codemagic investigation branch was codemagic/anchor-ios-symbol-check, pinned to PCMan369/Shipwright@ad4168a4 and chrissotraidis/libultraship@3aef4880. That workflow builds an unsigned .app and checks symbols; it explicitly does not package an IPA.
-- garrettjoecox/anchor: existing Go client/server service. Its server holds room/team state in RAM and has inactivity cleanup; persistence work will be needed for robust long-lived campaigns.
+- PCMan369/Shipwright: user's Shipwright fork. Default develop was at a353b6e7. Its anchor-ios-networking branch was at ad4168a4 (113 commits ahead, 0 behind develop); this is the source pin used by the current Anchor-enabled HarkinianPad branch and is the preferred common baseline pending desktop validation.
+- PCMan369/harkinianpad: iOS/iPadOS app wrapper and build scripts. Default main still pins the older chrissotraidis/Shipwright@2c8d4fb source line. Branch codemagic/anchor-ios-symbol-check pins PCMan369/Shipwright@ad4168a4 and chrissotraidis/libultraship@3aef4880; it builds an unsigned .app and checks symbols but does not package an IPA. The separate codemagic/anchor-ios-unsigned-ipa branch adds an IPA workflow, but its configuration is not proof of a successful build.
+- garrettjoecox/anchor: existing Go relay at 55971905898c5716d9e14896034b02d676eeda36. Room/team state and the bounded event queue are in RAM; inactive rooms are deleted after five minutes. Keep this as temporary relay infrastructure—do not add a permanent database just to preserve campaign progress.
 - PCMan369/Shipwright is a fork of chrissotraidis/Shipwright, which is itself a fork of HarbourMasters/Shipwright. Track the actual locked source pins; do not assume the default branch and the iOS work branch are interchangeable.
-- chrissotraidis/libultraship is a maintained fork of Kenix3/libultraship; the iOS pin carries UIKit/SDL2 integration patches.
+- chrissotraidis/libultraship is a maintained fork of Kenix3/libultraship; pinned commit 3aef4880 carries UIKit/SDL2 scene, window ownership, and orientation patches needed by the iOS app.
 - PCMan369/oot-coop-planning is the durable source of truth for decisions, technical proposals, RFCs, build history, troubleshooting, tests, and AI handoffs.
 
 Always re-check branch heads and sources.lock.json before basing a code change on these snapshots. Branches and commits will move.
