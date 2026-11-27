@@ -13,7 +13,7 @@ After any new owner decision or clarification, update DECISIONS.md, append to CO
 
 ## First investigation task (Claude; investigation only)
 
-Use the pinned Shipwright branch/commit recorded in REPO_MAP.md. Trace the persistent save pipeline and produce a field-by-field ownership inventory for WorldState, PlayerState, transient/runtime state, and mixed/bit-level fields. Start with `z64save.h`, `z_sram.c`, `z_ss_sram.c`, `SaveManager`, and the Anchor JSON/packet files. Include exact symbols and source locations, save/load call sequence, existing Anchor interactions, migration risks, and a proposed safe boundary for independent serialization. Do not edit files, implement code, change branches, or update source pins.
+Use CURRENT_TASK.md as the active task specification and checkpoint tracker. Read SAVE_SYSTEM_AUDIT.md as the report workspace. Use the exact pinned Shipwright branch/commit recorded in CURRENT_TASK.md and REPO_MAP.md. Trace the persistent save pipeline and produce a field-by-field ownership inventory for WorldState, PlayerState, transient/runtime state, and mixed/bit-level fields. Start with `z64save.h`, `z_sram.c`, `z_ss_sram.c`, `SaveManager`, and the Anchor JSON/packet files. Include exact symbols and source locations, save/load call sequence, existing Anchor interactions, migration risks, and a proposed safe boundary for independent serialization. Do not edit any game/source/build files, implement code, change branches, change source pins, or alter game saves. You may update only CURRENT_TASK.md and SAVE_SYSTEM_AUDIT.md in this planning repository so either Claude account can resume.
 
 
 ## Multi-account continuity and checkpoint protocol
