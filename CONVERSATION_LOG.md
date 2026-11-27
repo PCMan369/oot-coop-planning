@@ -21,3 +21,13 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 - Left the physical storage layout open: separate files versus separate records/sections in one save container should be decided after inspecting SoH save handling and migration constraints.
 - Approved three project-continuity documents: feature RFCs, build history, and troubleshooting journal.
 - Located the new public planning repository, PCMan369/oot-coop-planning, and will use it as the source of truth for planning decisions and AI handoffs.
+
+
+## 2026-11-27 — Completed repository audit and durability clarification
+
+- Confirmed that Anchor room/server lifetime should not define campaign lifetime. Already checkpointed WorldState and each player's PlayerState must survive room closure and relay restart; no permanent server-side database is required. Uncheckpointed/in-flight changes still need an explicit durability policy.
+- Audited Anchor server at `55971905898c5716d9e14896034b02d676eeda36`: in-memory room/team maps, cached team snapshot, bounded 512-event queue, five-minute inactive-room cleanup, no durable campaign database or shutdown flush. Current owner/admin UI gating is not enforced by the server.
+- Audited Shipwright at `ad4168a4e46be941e51965c6b9ad7ad891310030`: current team snapshot sends selected SaveContext fields; receiver mixes shared flags with inventory assignment. Dungeon key counts and many item grants are shared today, unlike the approved individual player progression. Save hooks and world mechanisms are event-specific.
+- Traced the local save pipeline to `z_sram.c` and `z_ss_sram.c` (`Ctx_WriteSaveFile` / `Ctx_ReadSaveFile`) and reviewed the fields in `z64save.h`. A separate Claude field-ownership map is the right first technical task before designing the new schema.
+- Audited HarkinianPad and libultraship pins. Co-op gameplay logic should remain in common Shipwright; HarkinianPad is the iOS wrapper/build layer. The Anchor symbol-check workflow is not an IPA workflow; the separate unsigned-IPA branch adds packaging checks but is not evidence of a successful build.
+- Confirmed current source pins and branch differences in REPO_MAP.md; no builds or runtime tests were performed as part of this source audit.
