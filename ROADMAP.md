@@ -39,14 +39,15 @@ This is an ordering proposal based on the confirmed decisions and current reposi
 
 ## Phase 3 — Durable shared-world persistence and reconnect
 
-- Ensure shared world progress survives everyone disconnecting, client restarts, and Anchor server restarts.
-- Do not depend on Anchor's current in-memory room/team cache as the only long-term save.
-- Checkpoint accepted shared events and snapshots.
-- On reconnect, apply the latest canonical world state to the returning player's world component while restoring that player's own personal component.
+- Treat Anchor rooms, team cache, and event queue as temporary transport/session infrastructure, not durable campaign storage.
+- Persist accepted shared-world changes into participant-local WorldState components. Preserve each participant's own PlayerState.
+- Define a revisioned checkpoint/acknowledgment policy and acceptable crash-loss window before building higher-level gameplay features.
+- Use atomic writes, recoverable backups, and snapshot validation. Ensure no server-side database or paid always-on host is required for campaign durability.
+- On reconnect or new room creation, recover from the latest compatible participant WorldState snapshot; detect stale revisions and missing events.
+- Ensure the session can be recreated after all clients disconnect, the room expires, or the Anchor server restarts.
 - Add safe recovery for interrupted saves and older snapshots.
-- Keep a recoverable copy of previous world snapshots so incorrect source selection can be undone.
 
-**Exit condition:** Reproduce the four-player absent-player example across separate sessions, including a complete server restart, while proving the returning player's personal save is unchanged.
+**Exit condition:** Reproduce the four-player absent-player example across separate sessions, including a complete server restart and with no persistent server database, while proving each returning player's personal save is unchanged and already checkpointed world progress survives.
 
 ## Phase 4 — Item claims, small keys, and doors
 
