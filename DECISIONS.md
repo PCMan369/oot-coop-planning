@@ -97,3 +97,17 @@ Each participant's persistent save data must keep the shared world state and tha
 - A returning participant receives the latest world-state component while retaining their own player-state component.
 - The exact field mapping, serialization schema, migration, and whether the components occupy separate physical files or separate records/sections in one save container remain open technical decisions.
 - Existing whole-SaveContext synchronization/merge behaviour must be audited and replaced or adapted; it is not the desired long-term save boundary.
+
+
+## D-011 — Campaign durability must not depend on Anchor room/server lifetime
+
+**Status: Confirmed design requirement**  
+**Date: 2026-11-27**
+
+Anchor rooms and the relay server are temporary session infrastructure, not the permanent home of campaign progress.
+
+- The persistent WorldState and each participant's persistent PlayerState are the durable campaign data.
+- Closing a room, everyone disconnecting, or restarting the relay must not erase progress that has already been successfully checkpointed to participant saves.
+- A new session must be able to select a participant's saved WorldState and rebuild the session while preserving every participant's own PlayerState.
+- The project does not require a permanent server-side database merely to preserve campaign progress.
+- Changes that have not yet been durably checkpointed may be lost in a crash or sudden shutdown. The implementation must define and test an acceptable checkpoint/acknowledgment strategy.
