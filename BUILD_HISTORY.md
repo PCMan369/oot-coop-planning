@@ -17,23 +17,25 @@ Record each meaningful local or CI build attempt. This is an evidence log, not a
 
 ## Initial baseline — 2026-11-27
 
-### BH-000 — Existing iOS Anchor compile/symbol-check workflow inspected
+### BH-000 — iOS Anchor build workflows inspected; active IPA path clarified
 
 | Field | Evidence |
 |---|---|
 | Repository | PCMan369/harkinianpad |
-| Branch | codemagic/anchor-ios-symbol-check |
+| Diagnostic branch inspected | codemagic/anchor-ios-symbol-check |
+| Active owner-confirmed branch | codemagic/anchor-ios-unsigned-ipa |
 | HarkinianPad commit at audit | 7b1f5f4abf72d060adb5d137692ab57b497fd4da |
 | Shipwright pin | PCMan369/Shipwright@ad4168a4e46be941e51965c6b9ad7ad891310030 |
 | libultraship pin | chrissotraidis/libultraship@3aef4880ed40ad6f5a080c78b41da2c957cd3cfd |
 | Build target | iOS arm64 device .app |
 | Build environment in workflow | Codemagic Mac mini M2, Xcode 26.3 |
-| Workflow purpose | Unsigned compile plus Anchor / SDL2_net symbol and local-network-permission checks |
-| IPA packaging | Explicitly not performed by the symbol-check workflow |
+| Diagnostic workflow purpose | Unsigned compile plus Anchor / SDL2_net symbol and local-network-permission checks |
+| Active IPA workflow | harkinianpad-anchor-ios-unsigned-ipa in codemagic/anchor-ios-unsigned-ipa; compiles, packages and audits an unsigned IPA |
+| IPA packaging | Not performed by the symbol-check workflow; performed by the separate owner-used unsigned-IPA workflow |
 | Result status | Workflow definition inspected; do not record as a passing build until the actual build log/result is attached |
 | Evidence | codemagic.yaml on the branch; see REPO_MAP.md |
 
-This entry records what the workflow is configured to do, not proof that a particular run completed successfully.
+This entry records inspected workflow configuration and the owner's clarification of the active workflow. It does not identify or validate a specific Codemagic run; attach a run ID/log before recording a particular build result.
 
 ## Build entries
 
