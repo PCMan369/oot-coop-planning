@@ -9,7 +9,7 @@ This file is the live status board for whichever AI-assisted task is currently a
 - **Status:** IN PROGRESS
 - **Assigned AI:** Claude account A or B (either may continue)
 - **Task type:** Source investigation and report only
-- **Last checkpoint:** 2026-11-27 20:41 UTC — checkpoint 1 (see Checkpoint log)
+- **Last checkpoint:** 2026-11-27 20:44 UTC — checkpoint 2 (see Checkpoint log)
 - **Task report:** [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md)
 
 ## Fixed source references
@@ -48,7 +48,7 @@ Trace the existing Anchor serialization and synchronization paths, then recommen
 - [ ] Trace local save creation, load, and persistence calls. **PARTIAL** — SaveManager save/load/write done; C wrappers `Save_*`, `Save_InitFile` callers, `LoadBaseVersion4`, `Init`/`InitMeta`, copy/delete still open.
 - [ ] Trace SaveManager and platform storage abstractions. **PARTIAL** — `WriteFileSafely`, `GetFileName`, sections done; `Ctx_Write/ReadSaveFile` callers and other registered sections (stats, entrances, scenes, trackerData) open.
 - [x] Trace Anchor JSON serialization/deserialization. (JsonConversions.hpp)
-- [ ] Trace Anchor team-state request/update and item/dungeon/flag packets. **PARTIAL** — UpdateTeamState, RequestTeamState, UpdateDungeonItems done; HookHandlers.cpp, GiveItem, SetFlag, UnsetFlag, SetCheckStatus, UpdateBeansCount, EntranceDiscovered, Anchor.cpp handshake/version open.
+- [x] Trace Anchor team-state request/update and item/dungeon/flag packets. (UpdateTeamState, RequestTeamState, UpdateDungeonItems, HookHandlers, GiveItem, SetFlag, UnsetFlag, SetCheckStatus, UpdateBeansCount, EntranceDiscovered, version check; `Network.cpp`, `PlayerUpdate`, `DummyPlayer`, UI deliberately not inspected)
 - [ ] Build the field-by-field ownership table.
 - [ ] Identify mixed fields, bit-level state, and migration hazards.
 - [ ] Recommend the smallest safe independent serialization boundary.
@@ -68,6 +68,17 @@ Add dated entries below at meaningful milestones. For each entry, say which sour
 - Progress checklist updated: items 1, 2, 5 complete; items 3, 4, 6 partial (notes on each line above).
 - Report sections updated: header, executive summary (preliminary), §1 (partial), §2, §3 (preliminary matrix), §4 (partial), §5 (partial), §6 (hypothesis only), §7 and §8 (partial), §9 (draft), §10.
 - Exact next action: (a) read `soh/soh/Network/Anchor/HookHandlers.cpp` — find the `OnSaveFile`, `OnLoadFile`, item-get, flag, dungeon-key hooks and confirm what triggers UPDATE_TEAM_STATE / UPDATE_DUNGEON_ITEMS; (b) read `Packets/GiveItem.cpp`, `SetFlag.cpp`, `UnsetFlag.cpp`, `SetCheckStatus.cpp`, `UpdateBeansCount.cpp`, `EntranceDiscovered.cpp` and `Anchor.cpp` (handshake/version); (c) read `SaveManager.cpp` `LoadBaseVersion4` (L2072–2247), `Init` (L551), `InitMeta` (L772), `AddSaveFunction` (L1461), `CopyZeldaFile`/`DeleteZeldaFile` (L2489–2510); (d) find `Save_SaveFile`/`Save_LoadFile`/`Save_InitFile` definitions and their callers; (e) then complete the ownership table (bit-level for eventChkInf/itemGetInf/infTable/questItems/dungeonItems), §6, §7, §8, §9.
+- Any source files changed: NO (must remain NO)
+
+### 2026-11-27 20:44 UTC — checkpoint 2
+- Claude account/session label: same Claude Code session as checkpoint 1
+- Source commit: `ad4168a4e46be941e51965c6b9ad7ad891310030` (unchanged; local clone at that HEAD)
+- Areas inspected: all of `soh/soh/Network/Anchor/HookHandlers.cpp` (hook→packet map and actor-reaction hooks), `Packets/GiveItem.cpp`, `SetFlag.cpp`, `UnsetFlag.cpp`, `UpdateBeansCount.cpp`, `SetCheckStatus.cpp`, `EntranceDiscovered.cpp`, `Anchor.cpp` (version check L94–109, `IsSaveLoaded` L231–249), `Anchor.h` L116; `SaveManager.cpp` `AddLoadFunction`/`AddSaveFunction`/`GetSaveSectionID` (L1447–1498), `LoadBaseVersion4` (L2072–2246), `CopyZeldaFile`/`DeleteZeldaFile` (L2489–2509).
+- Verified findings (details and line numbers in SAVE_SYSTEM_AUDIT.md §1, §4, §5, §6, §7, §8): `OnSaveFile` sends `UPDATE_TEAM_STATE` only for `sectionID == 0`; every load while connected sends `REQUEST_TEAM_STATE` and applies any teammate's full snapshot; `GIVE_ITEM` runs `Item_Give` on all teammates and adds heart containers/pieces to the receiver's `healthCapacity`/`health`; consumed pickups and unlocked doors already propagate as scene `collect`/`chest`/`swch` flags (SET_FLAG + actor hooks), so the D-004 gap is the overwritten key count, not the claim/door; beans are shared team ammo today (conflicts with D-001 wording); snapshot and event paths use different collapse-timer exclusion bits (0x17 vs 0x36); version mismatch is a silent packet drop on commit-hash compare, no protocol/schema version; `AddSaveFunction` supports extra named sections written with base (`saveWithBase`), so `world`/`player` as sections is feasible; `CopyZeldaFile` is delete-then-copy (not atomic).
+- Open questions / blockers: report §9 items 1–9. `LoadData` missing-key semantics not yet read. Where the `sohStats`/`entrances`/`scenes`/`trackerData` sections are registered not yet found. `Save_*` C wrappers and callers not yet found. No GitHub write problems: checkpoint 1 pushed as `abf9469`.
+- Progress checklist updated: item 6 complete. Items 3 and 4 remain partial.
+- Report sections updated: header, §1, §4 (complete for Anchor), §5, §6 (evidence for hypothesis), §7, §8, §9, §10.
+- Exact next action: (a) read `LoadData`/`SaveData` templates and `InitMeta`/`StartupCheckAndInitMeta`/`Init` (`SaveManager.h`, `SaveManager.cpp` L551–825); (b) grep `AddSaveFunction(` across `soh/` to find the stats/entrances/scenes/trackerData section owners and read them; (c) find `Save_SaveFile`/`Save_LoadFile`/`Save_InitFile`/`Save_Init` definitions and callers (grep `soh/src` and `soh/soh`) and `Ctx_WriteSaveFile`/`Ctx_ReadSaveFile` callers; (d) bit-level audit of `eventChkInf`, `itemGetInf`, `infTable`, `inventory.questItems`, `inventory.dungeonItems` using the `EVENTCHKINF_*`, `ITEMGETINF_*`, `INFTABLE_*`, `QUEST_*`, `DUNGEON_*` definitions (grep `soh/include/`) and the `FLAG_*` types used by SET_FLAG; (e) finish §3 matrix with rows for stats/entrances/scenes/tracker sections, then §6 recommendation, §7, §8, executive summary; (f) final review pass for unsupported assumptions, mark COMPLETE.
 - Any source files changed: NO (must remain NO)
 
 ### Checkpoint template

@@ -1,7 +1,7 @@
 # Shipwright Save Architecture Audit
 
 **Task:** TASK-001  
-**Status:** IN PROGRESS (checkpoint 1, 2026-11-27 20:41 UTC) — partial findings only; see CURRENT_TASK.md for what remains  
+**Status:** IN PROGRESS (checkpoint 2, 2026-11-27) — Anchor side fully traced; SaveManager side partly traced; see CURRENT_TASK.md for what remains  
 **Source:** `PCMan369/Shipwright` — `anchor-ios-networking` — `ad4168a4e46be941e51965c6b9ad7ad891310030` (head confirmed equal to pin on 2026-11-27)
 
 > Investigation only. No game source changes are authorized. Treat this report as the evidence-backed deliverable for the first save-system investigation.
@@ -34,7 +34,23 @@ Status: **partially traced.** Verified so far:
 | Load | `SaveManager::LoadFile`: `assert(exists)`, `InitFile(false)` (defaults), parse JSON, dispatch each section to its versioned loader, `InitMeta`, `OnLoadFile` hook | L1345–1426 | See §7 and §8. |
 | Global (non-campaign) settings | `SaveGlobal` writes `Save/global.sav` (`audioSetting`, `zTargetSetting`, `language`) via `WriteFileSafely` | L1332–1343 | Device/user settings → Runtime/device. |
 
-Still to trace: where `Save_SaveFile/Save_LoadFile/Save_InitFile` C wrappers live and who calls them (file select, save points, game-over, scene transitions); `SaveManager::Init` (L551), `StartupCheckAndInitMeta` (L615), `InitMeta` (L772), `LoadBaseVersion4` (L2072–2247), `CopyZeldaFile`/`DeleteZeldaFile` (L2489–2510), registration of the `sohStats`, `entrances`, `scenes`, `trackerData` sections, and `Enhancements/savestates.cpp` (runtime save states, believed separate from persistence **[unverified]**).
+**Anchor triggers on top of this flow (verified, `soh/Network/Anchor/HookHandlers.cpp`):**
+
+| Game event / hook | Anchor action | Location |
+|---|---|---|
+| `OnLoadGame` | sets `justLoadedSave`; on the next `OnPlayerUpdate` sends `REQUEST_TEAM_STATE` | L107, L87–91 |
+| `OnSaveFile(fileNum, sectionID)` with `sectionID == 0` (base) | sends `UPDATE_TEAM_STATE` (full snapshot, clears relay queue) | L109–113 |
+| `OnFlagSet` / `OnFlagUnset` (global flags) | `SET_FLAG` / `UNSET_FLAG` with `sceneNum = SCENE_ID_MAX` | L115–137 |
+| `OnSceneFlagSet` / `OnSceneFlagUnset` | `SET_FLAG` / `UNSET_FLAG` with the scene number | L139–143 |
+| `OnItemReceive` for vanilla `ITEM_KEY_BOSS..ITEM_KEY_SMALL` | `UPDATE_DUNGEON_ITEMS` | L162–168 |
+| `OnItemReceive` for everything else | `GIVE_ITEM` to the team (queued) | L170 |
+| `OnDungeonKeyUsed` | `UPDATE_DUNGEON_ITEMS` | L173–176 |
+| Non-rando great fairy rewards (`RAND_INF_*_GREAT_FAIRY_REWARD`) | extra `GIVE_ITEM` for magic / double magic / double defense | L118–133 |
+| Rando check status / skip / entrance discovered | `SET_CHECK_STATUS` / `ENTRANCE_DISCOVERED` | L145–158 |
+
+Consequence: on every load while connected, a teammate answers `REQUEST_TEAM_STATE` with its full snapshot, which the loader applies into `gSaveContext` (including the whole-`Inventory` assignment) before the next save. Anchor is active only when `IsSaveLoaded()` is true: valid `gPlayState`/player, `fileNum` in 0..2, `gameMode == GAMEMODE_NORMAL` (`Anchor.cpp` L231–249).
+
+Still to trace: where `Save_SaveFile/Save_LoadFile/Save_InitFile` C wrappers live and who calls them (file select, save points, game-over, scene transitions); `SaveManager::Init` (L551), `StartupCheckAndInitMeta` (L615), `InitMeta` (L772); `LoadData` missing-key semantics (`SaveManager.h` template); registration of the `sohStats`, `entrances`, `scenes`, `trackerData` sections (not in the `SaveManager` constructor — find the `AddSaveFunction` callers); and `Enhancements/savestates.cpp` (runtime save states, believed separate from persistence **[unverified]**).
 
 ## 2. Persisted data structures
 
@@ -109,7 +125,19 @@ Verified files: `soh/Network/Anchor/JsonConversions.hpp`, `Packets/UpdateTeamSta
 
 **`UPDATE_DUNGEON_ITEMS`** (`UpdateDungeonItems.cpp` L16–46): sends `mapIndex`, `dungeonItems[mapIndex]`, `dungeonKeys[mapIndex]`, queued. Receiver writes both values straight into the local inventory (L44–45) after bounds-checking against the 19-entry key array (L39–43). Last writer wins; nothing distinguishes a pickup from a spend.
 
-Still to inspect: `HookHandlers.cpp` (save/item/flag/dungeon-key hooks), `GiveItem.cpp`, `SetFlag.cpp`, `UnsetFlag.cpp`, `SetCheckStatus.cpp`, `UpdateBeansCount.cpp`, `EntranceDiscovered.cpp`, `Anchor.cpp` handshake/version, `Network.cpp` framing.
+**`GIVE_ITEM`** (`GiveItem.cpp` L20–106). Sender suppresses re-sends while processing an incoming packet (`isProcessingIncomingPacket`, L21), skips Master Sword during the final Ganon fight (L31–33) and incoming ice traps (L25–28). Receiver calls `Item_Give` (vanilla) or `Randomizer_Item_Give` (rando) **on every teammate** (L62–74), sets `bgsFlag` for the Biggoron sword (L63–65), heals on heart container/piece (L77–79), and **adds heart containers to `healthCapacity`/`health`** when four pieces accumulate (L81–88). This hands each teammate the sender's item, health capacity and quest-item bits — contrary to D-001/D-003.
+
+**`SET_FLAG` / `UNSET_FLAG`** (`SetFlag.cpp` L17–89, `UnsetFlag.cpp` L18–115). Event-based, queued (`addToQueue`). `sceneNum == SCENE_ID_MAX` is a sentinel for global flags (`flagType` + `flag`, applied via `GameInteractionEffect::SetFlag/UnsetFlag`); otherwise scene flags via `SetSceneFlag/UnsetSceneFlag`. Local-only exclusions, applied **per event**: Water Temple switch 0x1C/0x1D/0x1E and Forest Temple switch 0x1B (set and unset); Ganon's Tower collapse switch **0x36** and Great Fairy fountain switch 0x38 (set only). Special cases: King Zora moved converts Ruto's Letter to an empty bottle (set, L56–59); adult-trade flag unset replaces the trade item (unset, L56–96). **Inconsistency to resolve:** the snapshot path preserves collapse bit **0x17** of `swch` (UpdateTeamState L163–167) while the event path ignores switch **0x36** (SetFlag L72–75); the two exclusion lists differ.
+
+**`UPDATE_BEANS_COUNT`** (`UpdateBeansCount.cpp` L15–37): sends and overwrites `AMMO(ITEM_BEAN)` and `BEANS_BOUGHT` last-writer-wins. Beans are deliberately **excluded** from the snapshot's local-ammo restore (UpdateTeamState L227) — so Anchor currently treats beans as shared team ammo, whereas D-001 lists ammunition as personal. Decision needed.
+
+**`SET_CHECK_STATUS`** (`SetCheckStatus.cpp` L17–63) and **`ENTRANCE_DISCOVERED`** (`EntranceDiscovered.cpp` L10–31): randomizer tracker status/skip and entrance discovery; both queued/sent as events. `Entrance_SetEntranceDiscovered` writes discovery state (which save section it lands in is **[unverified]**; `SohStats.entrancesDiscovered` is part of `ship.stats`).
+
+**Actor-reaction hooks** (`HookHandlers.cpp` L207–414): not state transport — they make actors react to already-synced flags. Relevant to D-004: `EN_ITEM00` is killed when `Flags_GetCollectible(collectibleFlag)` is set (L207–213), `ITEM_B_HEART` likewise (L369–376), `EN_SI`/`EN_SW` (Gold Skulltula) when the matching `GET_GS_FLAGS` bit is set (L351–367); door actors `DOOR_SHUTTER` / `EN_DOOR` count down their lock timers when the shared switch flag is set (L335–349). So **a consumed pickup and an unlocked door already propagate as scene flags (`collect`, `swch`)** — the missing piece for D-004 is a personal key count that is not overwritten (see §5).
+
+**Version handling** (`Anchor.h` L116, `Anchor.cpp` L94–109): `clientVersion` is the build's git commit hash. Packets from a client whose version differs are **silently dropped**, except `ALL_CLIENT_STATE`, `UPDATE_CLIENT_STATE`, `PLAYER_UPDATE`. There is no protocol/schema version, no rejection message, and no negotiation; D-007 (reject or clearly block) is not met by silent drop.
+
+Not needed for this task and not inspected: `Network.cpp` framing, `PlayerUpdate`, `DummyPlayer`, UI files.
 
 ## 5. Conflicts with the confirmed co-op model
 
@@ -121,11 +149,23 @@ Verified so far (checkpoint 1):
 | D-004 keys personal; claims global; doors shared | Key counts and dungeon item bytes are overwritten with the sender's values | UpdateDungeonItems L44–45; UpdateTeamState L232 (dungeonKeys inside Inventory) |
 | D-010 separately serialized components | One `base` section holds both; Anchor snapshot is one JSON `state` object | SaveManager.cpp L2248–2410; UpdateTeamState L39 |
 | D-011 durability independent of relay | Relay holds the only "team state" copy; the receiver applies it into the live `gSaveContext` and relies on the next normal save to persist | UpdateTeamState L121–315 (no checkpoint/ack/revision field); relay behavior per REPO_MAP.md |
-| D-007 version-compatible schemas | `from_json` requires every key via `j.at`; no schema version field in the Anchor `state` object | JsonConversions.hpp L215–241 |
+| D-007 version-compatible schemas | `from_json` requires every key via `j.at`; no schema version field in the Anchor `state` object; mismatched-commit packets are silently dropped, not rejected | JsonConversions.hpp L215–241; Anchor.cpp L94–104 |
+| D-001 / D-003 player gains not copied | `GIVE_ITEM` runs `Item_Give` on every teammate; heart pieces/containers add to the receiver's `healthCapacity`/`health`; rewards for great fairies are re-given to all | GiveItem.cpp L62–88; HookHandlers.cpp L118–133, L162–171 |
+| D-001 ammunition personal | `UPDATE_BEANS_COUNT` shares bean ammo and beans-bought; snapshot restore excludes beans from the "keep local ammo" rule | UpdateBeansCount.cpp L30–37; UpdateTeamState.cpp L226–230 |
+| D-004 small key: personal count, global claim, shared door | Claim and door already propagate as scene `collect`/`chest`/`swch` flags (SET_FLAG + actor hooks), **but** `UPDATE_DUNGEON_ITEMS` and the whole-`Inventory` assignment overwrite each receiver's key count | HookHandlers.cpp L207–213, L335–349; UpdateDungeonItems.cpp L44–45 |
+| D-010 / D-011 loading applies teammate state immediately | Every load sends `REQUEST_TEAM_STATE`; any teammate's reply is applied to live `gSaveContext` | HookHandlers.cpp L87–91, L107; UpdateTeamState.cpp L121–315 |
+| Local-only exclusion lists must agree | Snapshot and event paths exclude different collapse-timer bits (0x17 vs 0x36) | UpdateTeamState.cpp L163–167; SetFlag.cpp L72–75 |
 
 ## 6. Recommended minimal serialization boundary
 
-_To be completed after the remaining areas are traced. Working hypothesis (not yet a recommendation):_ introduce `world` and `player` as two **registered SaveManager sections** (same file, independent versions, independent loaders), keep `base` loading for legacy files and split on first migration; keep the Anchor wire payload separate from disk and versioned. Needs verification against `AddSaveFunction`'s `saveWithBase`/`parentSection` semantics (L1461–1480), the persistent `saveBlock`, and `LoadBaseVersion4`.
+_To be completed after the remaining areas are traced. Working hypothesis (not yet a recommendation):_ introduce `world` and `player` as two **registered SaveManager sections** (same file, independent versions, independent loaders), keep `base` loading for legacy files and split on first migration; keep the Anchor wire payload separate from disk and versioned.
+
+Supporting evidence verified at checkpoint 2:
+- `AddSaveFunction(name, version, func, saveWithBase, parentSection)` (`SaveManager.cpp` L1461–1479) registers a uniquely named section; non-core names get the next `sectionIndex`; a section registered with `saveWithBase = true` is written on every normal save (`SaveFileThreaded` L1263–1279) and a single section can be written alone by id (L1280–1295).
+- Loaders are per-section and per-version (`AddLoadFunction`, L1447–1459; dispatch L1369–1400). A section whose `data` is empty is skipped (L1396–1398).
+- `LoadFile` begins from `InitFile(false)` defaults (L1350), so a loader that touches only world fields leaves player fields at defaults or at whatever another section loads.
+- Consequence (hypothesis): once world and player data are separate sections of the JSON file, the D-002 operation `target.WorldState = source.WorldState` can be performed as a **file-level replacement of the `sections.world` JSON block** (with a pre-replacement backup), without touching `sections.player`. This must be tested against fields that live in neither (e.g. `ship.stats`, `entrances`, `scenes`, `trackerData` sections — ownership still to decide).
+- The existing `base` loaders have 4 versions (L1508, L1647, L1857, L2072); loading legacy `base` into both new components means one extra loader that splits fields by the ownership table, not a new file format.
 
 ## 7. Save migration and compatibility
 
@@ -135,7 +175,10 @@ Verified so far:
 - Unknown file `version` → `assert(false)` (L1402–1406).
 - `LoadFile` starts from `InitFile(false)` defaults (L1350), so fields absent from a section load as defaults.
 
-Still to do: read `LoadBaseVersion4` (L2072–2247) and `ConvertFromUnversioned` (L2814) for exact migration behavior; vanilla-to-split migration plan; old Anchor `state` compatibility.
+- `LoadBaseVersion4` (L2072–2246) reads exactly the field set `SaveBase` writes (L2248–2410), with `ITEM_NONE`/`SLOT_NONE` defaults for button arrays. It also derives `ship.quest.id` from `isMasterQuest` (L2223–2228). `LoadFile` sets quest id from the file's `fileType` first (L1362–1368).
+- The fields `SaveBase`/`LoadBaseVersion4` do **not** persist (e.g. `gameMode`, timers, HUD state, `eventInf`, `mapIndex`) are Runtime by construction.
+
+Still to do: `LoadData` missing-key semantics (`SaveManager.h`); `ConvertFromUnversioned` (L2814); vanilla-to-split migration plan; old Anchor `state` compatibility.
 
 ## 8. Durability, atomic writes, backups, and recovery
 
@@ -149,7 +192,10 @@ Verified so far. Respect D-011: Anchor room/server lifetime is not campaign life
 - **Whole-file rewrite.** Every save, even a single-section save, rewrites the entire JSON file (`saveBlock.dump(1)`). For `sceneTimestamps[8191]` and rando data this can be large; independent component files would reduce write size and blast radius. Not yet measured.
 - **Relay is not durable** (REPO_MAP.md; relay code not re-inspected by this task).
 
-Still to do: backup-before-replace design for D-002 world replacement; crash windows between components if world and player are separate files; revision/generation fields.
+- **Slot copy/delete are not atomic.** `CopyZeldaFile(from, to)` deletes the target then `std::filesystem::copy_file` (L2489–2498); `DeleteZeldaFile` removes the file and fires `OnDeleteFile` (L2500–2509). A crash between delete and copy loses the target slot. Any "replace world component" or "restore backup" operation should not reuse this pattern.
+- **Meta cache.** `InitMeta(fileNum)` runs after every successful save and load (L1301, L1408); file-select metadata (`fileMetaInfo`) is derived data and must be refreshed after any external component replacement. Details of `InitMeta`/`StartupCheckAndInitMeta` not yet read.
+
+Still to do: backup-before-replace design for D-002 world replacement; crash windows between components if world and player are separate files vs sections; revision/generation fields; whether to keep one file (single atomic rename covers both components) or two (needs a commit-ordering rule).
 
 ## 9. Unresolved questions
 
@@ -158,7 +204,11 @@ _Draft list (checkpoint 1) — not owner decisions:_
 2. Are randomizer saves in scope for the first split? (`randomizerInf`, `ship.quest.data.randomizer`.)
 3. Bit-level ownership of `eventChkInf`, `itemGetInf`, `infTable`, `questItems`, `dungeonItems`.
 4. Whether `gsTokens` count follows the claimant like small keys.
-5. How the small-key pickup claim is represented (world flag per location) given keys obtained from chests (`chest` flag) vs floor/pot pickups (`collect` flag) — **[unverified]** which scenes use which.
+5. How the small-key pickup claim is represented (world flag per location) given keys obtained from chests (`chest` flag) vs floor/pot pickups (`collect` flag) — **[unverified]** which scenes use which. Anchor already propagates both flag kinds (SET_FLAG + `EN_ITEM00` actor kill).
+6. Beans: shared team ammo (current Anchor behavior) or personal ammo (D-001)?
+7. Which per-scene exclusion list is correct for the collapse timer (swch 0x17 vs 0x36), and should any such local-only bits live in PlayerState rather than WorldState?
+8. How a client with a mismatched build should be handled (D-007): silent drop today; handshake rejection needs a protocol/schema version (not yet designed).
+9. Whether `ship.stats.firstInput`/`fileCreatedAt` should remain per-participant stats or become campaign identity/metadata (Anchor currently overwrites them with the sender's).
 
 ## 10. Evidence index
 
@@ -177,3 +227,11 @@ _Draft list (checkpoint 1) — not owner decisions:_
 | Anchor team state send/receive | `ad4168a4…` | `soh/soh/Network/Anchor/Packets/UpdateTeamState.cpp` | L27–110, L121–315 | Read in full |
 | Anchor team state request | `ad4168a4…` | `soh/soh/Network/Anchor/Packets/RequestTeamState.cpp` | L17–35 | Read in full |
 | Anchor dungeon items sync | `ad4168a4…` | `soh/soh/Network/Anchor/Packets/UpdateDungeonItems.cpp` | L16–46 | Read in full |
+| Anchor hook → packet map; actor-reaction hooks | `ad4168a4…` | `soh/soh/Network/Anchor/HookHandlers.cpp` | L56–414 (L418–561 minimap drawing, not relevant) | Read in full |
+| Anchor give-item | `ad4168a4…` | `soh/soh/Network/Anchor/Packets/GiveItem.cpp` | L20–106 | Read in full |
+| Anchor set/unset flag + local-only exclusions | `ad4168a4…` | `soh/soh/Network/Anchor/Packets/SetFlag.cpp`, `UnsetFlag.cpp` | SetFlag L17–89; UnsetFlag L18–115 | Read in full |
+| Anchor beans, check status, entrance discovery | `ad4168a4…` | `Packets/UpdateBeansCount.cpp`, `SetCheckStatus.cpp`, `EntranceDiscovered.cpp` | L15–37; L17–63; L10–31 | Read in full |
+| Anchor version check, `IsSaveLoaded` | `ad4168a4…` | `soh/soh/Network/Anchor/Anchor.cpp`, `Anchor.h` | Anchor.cpp L94–109, L231–249; Anchor.h L116 | Read the cited ranges |
+| Section registry semantics | `ad4168a4…` | `soh/soh/SaveManager.cpp` | `AddLoadFunction` L1447, `AddSaveFunction` L1461, `GetSaveSectionID` L1492 | Read in full |
+| Legacy base loader v4 | `ad4168a4…` | `soh/soh/SaveManager.cpp` | `LoadBaseVersion4` L2072–2246 | Read in full |
+| Slot copy/delete | `ad4168a4…` | `soh/soh/SaveManager.cpp` | `CopyZeldaFile` L2489, `DeleteZeldaFile` L2500 | Read in full |
