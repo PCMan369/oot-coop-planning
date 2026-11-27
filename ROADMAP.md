@@ -9,40 +9,44 @@ This is an ordering proposal based on the confirmed decisions and current reposi
 - Establish two-client testing first, then four-client test scenarios.
 - Record which packets, save fields, actors, and world interactions already synchronize.
 - Identify a small repeatable test save/campaign that does not contain copyrighted game data in Git.
+- Start recording build results and repeatable issues in BUILD_HISTORY.md and TROUBLESHOOTING.md.
 
 **Exit condition:** We can reproduce the same baseline and distinguish existing functionality from missing co-op features.
 
-## Phase 1 — Campaign/player data model and compatibility identity
+## Phase 1 — Persistent world/player save model and compatibility identity
 
-- Define a durable campaign ID and per-player identity/profile.
-- Define separate `WorldState` and `PlayerState` schemas.
-- Define pickup-location identifiers and claim records.
-- Define network protocol and campaign-save schema versions.
-- Add exact multiplayer-version compatibility checks across platforms.
-- Design snapshots, checkpoints, rollback, and migration strategy before large-scale state sync.
+- Audit SoH's save creation, serialization, load/save hooks, slots, and platform-specific storage.
+- Define independently serializable WorldState and PlayerState components in each participant's persisted save data. Decide whether they live in separate files or separate sections/records in one container based on the code audit.
+- Define a complete field-by-field ownership map. Do not guess whether a field is shared or personal.
+- Define a durable campaign ID, participant identity/profile ID, and world revision/generation metadata.
+- Define globally unique pickup-location IDs and claim records.
+- Define network protocol, world-save schema, and player-save schema versions.
+- Design snapshot validation, atomic writes, backups, rollback, and migration before large-scale state sync.
 
-**Exit condition:** A test harness can serialize, validate, save, restore, and compare world and player data independently.
+**Exit condition:** A test harness can serialize, validate, save, restore, and compare world and player components independently. Updating one component cannot change the other.
 
 ## Phase 2 — Session creation and world-source selection
 
-- On session start, show each participant's available world snapshot.
-- Show useful metadata: owner, campaign identity, save/checkpoint time, schema version, and progress summary.
+- On session start, show compatible world snapshots available from participants.
+- Show useful metadata: owner, campaign identity, save/checkpoint time, schema version, revision, and progress summary.
 - Let the session admin/authorized selector choose the initial world snapshot.
-- Preserve a backup before propagating the selected snapshot.
+- Preserve a recoverable backup of each participant's current world component before replacement.
+- Apply only the selected source's WorldState to participants; preserve every target's existing PlayerState.
 - Make the selected snapshot the canonical session world and synchronize only the world layer to the group.
-- Reject incompatible campaign/schema revisions safely.
+- Reject incompatible campaign/schema revisions safely; visibly warn about stale snapshots and require deliberate confirmation if the owner approves that UX.
 
-**Exit condition:** Starting from Player A's world snapshot updates all participant world copies without modifying any player profile.
+**Exit condition:** Starting from Player A's world snapshot updates all participant world components without modifying any player component.
 
 ## Phase 3 — Durable shared-world persistence and reconnect
 
 - Ensure shared world progress survives everyone disconnecting, client restarts, and Anchor server restarts.
 - Do not depend on Anchor's current in-memory room/team cache as the only long-term save.
 - Checkpoint accepted shared events and snapshots.
-- On reconnect, apply the latest canonical world state to the returning player's world layer while restoring that player's own personal layer.
+- On reconnect, apply the latest canonical world state to the returning player's world component while restoring that player's own personal component.
 - Add safe recovery for interrupted saves and older snapshots.
+- Keep a recoverable copy of previous world snapshots so incorrect source selection can be undone.
 
-**Exit condition:** Reproduce the four-player absent-player example across separate sessions, including a complete server restart.
+**Exit condition:** Reproduce the four-player absent-player example across separate sessions, including a complete server restart, while proving the returning player's personal save is unchanged.
 
 ## Phase 4 — Item claims, small keys, and doors
 
