@@ -22,7 +22,7 @@ Each participant has two distinct, independently serializable save components:
       WorldState D
       PlayerState D
 
-These must be separate data components with independent load/save/replace behaviour. They may ultimately be stored as separate files or as separate records/sections inside one save container; the physical layout is not decided yet.
+These must be separate data components with independent load/save/replace behaviour. TASK-001 recommends one save container with separate versioned `world` and `player` sections; RFC-001 formalizes that proposal, which remains subject to owner review and implementation testing.
 
 ### WorldState — shared campaign data
 
@@ -100,7 +100,7 @@ The system must ensure that a WorldState update cannot accidentally copy a teamm
 ### Exploration, dungeon items, and keys
 
 - Dungeon room/floor exploration discoveries are shared.
-- Map and compass item ownership is personal.
+- Map and compass item ownership is personal, and each participant may claim the same map/compass reward location once for their own copy (D-026).
 - Dungeon maps, compasses, and boss keys are personal PlayerState data.
 - Small keys follow D-004: the first claimant receives the key personally, the pickup location becomes globally consumed, and the unlocked door is shared.
 - Shared discovery must not accidentally award a map/compass item or copy a teammate's keys.
@@ -112,7 +112,7 @@ The campaign stores one selected collection mode, shared consistently across all
 1. **Shared pickup mode:** First collector receives one token in their own personal count; the location is then globally consumed for everyone.
 2. **Individual pickup mode:** Each participant may collect the same location once and receive a token in their own personal count.
 
-In both modes, token counts are personal. The mode is a group/campaign choice, not an independent per-player option. Default mode and whether it can be changed after collection begins remain open.
+In both modes, token counts are personal. The mode is a group/campaign choice, not an independent per-player option. New campaigns default to individual mode; the group may change it only before the first claim, which locks the choice (D-027–D-028). When a legacy save founds a shared-mode campaign, its existing `gsFlags` seed the shared consumed-location set while the founder's token count remains personal (D-029).
 
 ### Story rewards and bosses
 
