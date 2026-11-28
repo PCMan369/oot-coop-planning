@@ -15,7 +15,7 @@ Plan and build shared-world, individual-progression co-op for Ocarina of Time us
 - Scarecrow songs are personal. Epona's availability/unlock is shared, but each participant has their own riding instance/state.
 - Dungeon room/floor exploration discoveries are shared. Map and compass ownership is personal.
 - Dungeon maps, compasses, and boss keys are personal. Small-key pickup locations are globally one-time: the first player to claim a key receives it personally; the location is empty for everyone else. Small keys remain with their owner, while the corresponding unlocked door becomes shared.
-- Gold Skulltula collection is a campaign-level group choice: either first collector receives a personal token and globally consumes the location, or every participant can claim the same location once for their own personal token. Token counts are personal in both modes.
+- Gold Skulltula collection is a campaign-level group choice, defaulting to individual mode. The mode can change only before the first claim, then locks; shared mode seeds consumed locations from the founding save's existing `gsFlags` (D-027–D-029). Token counts remain personal.
 - Shared story/dungeon milestones are recorded once in WorldState, while individually claimable rewards are stored per player. For example, one player can complete a dungeon and defeat its boss; other players can later visit the completed dungeon and claim their own Spiritual Stone copy without replaying the boss.
 - Bosses are one shared encounter with shared health, phases, and defeat state; eligible participants receive individual personal rewards.
 - The first complete target is reliable vanilla OoT co-op. Randomizer support is deferred until vanilla co-op works reliably.
@@ -33,7 +33,7 @@ WorldState includes shared clock/day-night, shared age/time-travel progression, 
 
 Before applying a selected snapshot, show the joining participant a short difference summary and ask for confirmation; a basic confirmation prompt is an acceptable fallback. Preserve a rollback copy before replacing any participant's WorldState. Accepting imports only WorldState. Declining leaves local data untouched.
 
-The campaign's Gold Skulltula mode is chosen by the group and synchronized to every client. In shared pickup mode, the first claim consumes the location globally. In individual pickup mode, each participant may claim a location once. Both modes award personal token counts.
+The campaign's Gold Skulltula mode defaults to individual and is chosen by the group before the first claim; the first claim locks it (D-027–D-028). In shared pickup mode, the first claim consumes the location globally; when a legacy save founds a shared-mode campaign, its `gsFlags` seed the consumed set (D-029). In individual mode, each participant may claim a location once. Token counts are personal.
 
 ## Existing code reality
 
