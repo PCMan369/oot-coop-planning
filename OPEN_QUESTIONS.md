@@ -29,8 +29,8 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 ## Collectibles and reward claims
 
 1. Which other collectible locations are globally unique versus independently claimable by each player? *(Default per D-024; maps and compasses are individually claimable per D-026. The remaining explicit list is being reviewed in RFC-001.)*
-4. Beyond the Spiritual Stones example, which major rewards should use per-player claim records, and which story milestones should be shared?
-5. How should player-specific reward presentation work when a shared dungeon/boss is already complete before a player reaches the reward location?
+2. Beyond the Spiritual Stones example, which major rewards should use per-player claim records, and which story milestones should be shared?
+3. How should player-specific reward presentation work when a shared dungeon/boss is already complete before a player reaches the reward location?
 
 ## Co-op settings
 
