@@ -15,66 +15,22 @@ Use this document to track substantial technical/design proposals before impleme
 
 | ID | Topic | Status | Notes |
 |---|---|---|---|
-| RFC-001 | Persistent WorldState / PlayerState schema and migration | Idea | Define independently serialized save components, field ownership, and compatibility/migration |
-| RFC-002 | Session-start world-source selection and propagation | Idea | Select one participant's world snapshot; preserve every recipient's player component |
-| RFC-003 | Shared pickup claim ledger and small-key ownership | Idea | Globally consume pickup locations while awarding personal keys/items |
+| RFC-001 | Persistent WorldState / PlayerState schema and migration | Idea | Define independently serialized save components, field ownership, and compatibility/migration; design direction is owner-confirmed in D-001/D-010 |
+| RFC-002 | Session-start world-source selection and joining confirmation | Idea | Select one participant's world snapshot; show joining player a change summary/confirmation; preserve every recipient's player component |
+| RFC-003 | Shared pickup claim ledger, small keys, and Skulltula modes | Idea | Globally consume unique pickup locations while awarding personal keys/items; support both approved Gold Skulltula campaign modes |
 | RFC-004 | Canonical shared-world events, checkpoints, and recovery | Idea | Ordering, idempotency, offline recovery, and no-paid-hosting durability |
 | RFC-005 | Shared enemy entities and multiplayer-aware AI | Idea | Stable actor identity, authority, combat and target selection |
-| RFC-006 | Shared boss encounters and rewards | Idea | One boss encounter; consistent phases, defeat, and reward distribution |
-| RFC-007 | Session-wide SoH / co-op behaviour settings | Idea | Per-feature rule profiles; keep core invariants mandatory |
+| RFC-006 | Shared boss encounters and individual rewards | Idea | One boss encounter/state; shared defeat and individually claimable personal rewards |
+| RFC-007 | Session-wide SoH / co-op behaviour settings | Idea | Keep player-facing campaign settings small; Skulltula collection mode is an approved campaign-level choice; keep core invariants mandatory |
 | RFC-008 | Cross-platform version handshake and self-build workflow | Idea | One compatible release across Apple, Windows, and Linux |
-
-## RFC template
-
-Copy this template for a new proposal.
-
-    # RFC-NNN — Title
-
-    **Status:** Draft
-    **Owner approval:** Not requested / Pending / Approved
-    **Author/date:**
-    **Related decisions:** D-...
-
-    ## Problem
-    What user-visible or technical problem does this solve?
-
-    ## Goals
-    - ...
-
-    ## Non-goals
-    - ...
-
-    ## Current code evidence
-    Exact repositories, branches, files, symbols, and source pins inspected.
-
-    ## Proposed design
-    Describe data ownership, flow, APIs, authority, persistence, and failure behaviour.
-
-    ## Alternatives considered
-    Include simpler options and why they were rejected.
-
-    ## Risks and dependencies
-    - ...
-
-    ## Compatibility and migration
-    Save schema, protocol version, old saves, platform differences.
-
-    ## Test plan
-    List acceptance tests from TEST_MATRIX.md and any new cases.
-
-    ## Open questions
-    - ...
-
-    ## Owner decision
-    Pending / Approved / Rejected / Needs revision, with date and notes.
-
-    ## Implementation record
-    Links to issues, PRs, commits, builds, and test evidence.
+| RFC-009 | Shared clock, age, and time-travel progression | Idea | Synchronize campaign day/night time and child/adult age; retain personal scarecrow songs |
+| RFC-010 | Shared exploration, personal dungeon items, and Epona instances | Idea | Share room/floor discovery and Epona unlock while retaining personal maps, compasses, boss keys, and separate riding instances |
+| RFC-011 | Per-player story reward claims | Idea | Separate shared dungeon/story completion from each participant's personal claim, including Spiritual Stone catch-up after a boss is already defeated |
 
 ## Rules
 
 1. Cite code evidence and exact source revisions; separate verified facts from assumptions.
 2. Keep one RFC focused on one architectural decision.
-3. Record owner approval explicitly before treating a proposal as a requirement.
+3. Record owner approval explicitly before treating a proposal as a requirement. Owner-approved design directions are recorded in DECISIONS.md; technical implementation details still need RFC review.
 4. Update DECISIONS.md, OPEN_QUESTIONS.md, and CONVERSATION_LOG.md when a decision is made.
 5. Link implementation PRs and test/build evidence when work begins and completes.
