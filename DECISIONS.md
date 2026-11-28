@@ -1,6 +1,6 @@
 # Confirmed Decisions
 
-Only owner-confirmed requirements belong here. New ideas belong in OPEN_QUESTIONS.md until approved.
+Only owner-confirmed requirements belong here. New ideas belong in OPEN_QUESTIONS.md until resolved.
 
 ## D-001 — Separate shared world state from player state
 
@@ -9,8 +9,8 @@ Only owner-confirmed requirements belong here. New ideas belong in OPEN_QUESTION
 
 Store and synchronize campaign/world progression separately from each player's personal progression.
 
-- **World state** is shared by the campaign and includes shared exploration/progression, such as world and dungeon flags, opened/consumed pickup locations, shared mechanisms, door state, and boss/world completion state.
-- **Player state** remains personal. A shared-world update must not copy another player's rupees, Deku Nuts, other ammunition, items, equipment, health, or other personal progression.
+- World state is shared by the campaign and includes shared exploration/progression, such as world and dungeon flags, opened/consumed pickup locations, shared mechanisms, door state, and boss/world completion state.
+- Player state remains personal. A shared-world update must not copy another player's rupees, Deku Nuts, other ammunition, items, equipment, health, or other personal progression.
 - The precise field-by-field schema remains to be designed and tested; the categories above are the working separation.
 
 ## D-002 — Choose a world-state source at session start
@@ -18,9 +18,9 @@ Store and synchronize campaign/world progression separately from each player's p
 **Status: Confirmed concept; exact UI and overwrite timing remain open**  
 **Date: 2026-11-27**
 
-At the beginning of a group session, ask which participant's saved world state should be used. The session admin/host, or another authorized person, chooses the source. That selected world snapshot becomes the starting shared world for the session. The selected world progression is then synchronized to the other participants' world-state copies, while their player-state copies remain untouched.
+At the beginning of a group session, ask which participant's saved WorldState should be used. The session admin/host, or another authorized person, chooses the source. That selected world snapshot becomes the canonical starting world for the session. The selected world progression is then synchronized to the other participants' world-state copies, while their player-state copies remain untouched.
 
-This is intended to make a returning/absent player catch up on world progression without receiving another player's personal items or currency.
+This is intended to make a returning/absent player catch up on world progression without inheriting another player's personal items or currency.
 
 ## D-003 — Absent-player catch-up
 
@@ -41,12 +41,12 @@ Example: four players complete one-third of a dungeon together. In a later sessi
 
 ## D-005 — Selective SoH-versus-co-op behaviour settings
 
-**Status: Confirmed as an approach; individual settings remain undecided**  
+**Status: Confirmed as an approach; individual settings remain limited to approved choices**  
 **Date: 2026-11-27**
 
-For uncertain or intentionally different behaviours, consider a setting that selects normal Ship of Harkinian behaviour versus the co-op-specific behaviour. These should be synchronized as campaign/session configuration so players do not run contradictory rules. Do not make core guarantees such as unique key pickups and player/world save separation optional.
+For uncertain or intentionally different behaviours, consider a setting that selects normal Ship of Harkinian behaviour versus the co-op-specific behaviour. These should be synchronized as campaign/session configuration so players do not run contradictory rules. Do not make core guarantees such as unique small-key pickups and player/world save separation optional.
 
-Suggested labels: SoH behaviour and Co-op behaviour. The precise wording and per-feature list are not final.
+The settings interface should remain small and understandable. Do not expose every internal synchronization detail as a player-facing option.
 
 ## D-006 — Supported platforms
 
@@ -89,15 +89,14 @@ The owner does not intend to distribute prebuilt desktop game files to family me
 **Status: Confirmed design direction; physical storage layout remains open**  
 **Date: 2026-11-27**
 
-Each participant's persistent save data must keep the shared world state and that participant's personal player state as separately serialized, independently replaceable components.
+Each participant's persistent save data must keep the shared WorldState and that participant's personal PlayerState as separately serialized, independently replaceable components.
 
-- A session-start world selection replaces/synchronizes only the participants' **world-state component**.
-- Each participant's **player-state component** remains their own and must not be overwritten by the selected world owner's player data.
-- During a session, accepted shared-world changes update the canonical campaign state and are checkpointed to participant world-state copies.
-- A returning participant receives the latest world-state component while retaining their own player-state component.
+- A session-start world selection replaces/synchronizes only the participants' WorldState component.
+- Each participant's PlayerState component remains their own and must not be overwritten by the selected world owner's player data.
+- During a session, accepted shared-world changes update the canonical campaign state and are checkpointed to participant WorldState copies.
+- A returning participant receives the latest WorldState while retaining their own PlayerState.
 - The exact field mapping, serialization schema, migration, and whether the components occupy separate physical files or separate records/sections in one save container remain open technical decisions.
 - Existing whole-SaveContext synchronization/merge behaviour must be audited and replaced or adapted; it is not the desired long-term save boundary.
-
 
 ## D-011 — Campaign durability must not depend on Anchor room/server lifetime
 
@@ -111,3 +110,100 @@ Anchor rooms and the relay server are temporary session infrastructure, not the 
 - A new session must be able to select a participant's saved WorldState and rebuild the session while preserving every participant's own PlayerState.
 - The project does not require a permanent server-side database merely to preserve campaign progress.
 - Changes that have not yet been durably checkpointed may be lost in a crash or sudden shutdown. The implementation must define and test an acceptable checkpoint/acknowledgment strategy.
+
+## D-012 — One shared day/night cycle
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+All participants in a campaign use the same world clock and day/night cycle. Time-of-day is campaign WorldState, not an independent per-player clock.
+
+## D-013 — Shared age and time-travel progression
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+Child/adult age and progression through time-travel changes are shared campaign progression. All participants follow the same current world age; players do not independently remain in different ages in the same campaign.
+
+## D-014 — Scarecrow songs are personal
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+Each participant's learned/recorded scarecrow song remains in that participant's PlayerState. A teammate's song recording must not overwrite or grant another player's recording.
+
+## D-015 — Epona has a shared unlock and individual riding instances
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+The campaign shares the progression/unlock that makes Epona available. Each participant has their own riding instance rather than all participants controlling or synchronizing one physical horse entity and position.
+
+## D-016 — Exploration discoveries are shared; map and compass ownership is personal
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+Dungeon room/floor exploration discoveries are shared campaign information. Ownership of dungeon maps and compasses remains personal to each participant. Sharing discovered room/floor information must not automatically grant a player the map or compass item.
+
+## D-017 — Dungeon maps, compasses, and boss keys are personal
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+Dungeon maps, compasses, and boss keys belong to each player's personal progression. Small keys continue to use the separate D-004 rule: personal key ownership, globally consumed pickup location, and shared opened-door state.
+
+## D-018 — Gold Skulltula collection is a campaign-level choice
+
+**Status: Confirmed design direction; default and mid-campaign changes remain open**  
+**Date: 2026-11-27**
+
+The group chooses one Gold Skulltula collection mode for a campaign:
+
+1. **Shared pickup mode:** The first participant to collect a Skulltula location receives one token in their personal count. The location is then globally consumed and unavailable to the other participants.
+2. **Individual pickup mode:** Each participant may collect that same Skulltula location once for their own personal token count. A participant cannot collect the same location twice.
+
+The setting is campaign-wide and must be consistent for all participants. Skulltula token counts remain personal in both modes.
+
+## D-019 — Story milestones are shared; individual rewards are individually claimable
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+Shared campaign milestones and dungeon completion are recorded once in WorldState, while rewards intended for each participant are claimed and stored individually in PlayerState.
+
+For example, one player may complete a dungeon and defeat its boss, making the dungeon completion shared. Other participants can later travel to the completed dungeon and claim their own personal copy of its Spiritual Stone without requiring the boss to be defeated again. The implementation must distinguish the shared completion from each participant's reward claim and prevent duplicate claims by the same player.
+
+## D-020 — Boss encounters are shared; rewards remain personal
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+A boss is one shared encounter for the campaign, with synchronized health, phases, and defeat state. Defeating it advances the shared world, while each participant receives their own eligible personal reward according to D-019.
+
+## D-021 — Vanilla co-op comes before Randomizer support
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+The first complete co-op target is a reliable vanilla Ocarina of Time campaign. Randomizer support is deferred until the vanilla shared-world/personal-progression experience works reliably. Randomizer compatibility must not complicate the initial architecture at the expense of finishing vanilla co-op.
+
+## D-022 — Keep campaign settings limited and consistent
+
+**Status: Confirmed approach**  
+**Date: 2026-11-27**
+
+The player-facing co-op settings should be a small set of meaningful campaign rules, not a large collection of low-level technical switches. The Gold Skulltula collection mode in D-018 is an explicitly approved campaign-level choice. Core guarantees such as WorldState/PlayerState separation, small-key ownership, compatible versions, and durable checkpointing are not optional settings.
+
+## D-023 — Joining participants review campaign changes before applying them
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+When a participant joins an existing campaign, show a short summary of meaningful differences between the campaign's selected WorldState and that participant's current local WorldState, then ask whether they want to proceed.
+
+- The preferred experience is a useful summary of changes such as current age/time, major story milestones, completed dungeons, and important world unlocks.
+- If a reliable comparison summary is too difficult to implement, use a simpler confirmation prompt before applying the campaign state.
+- Declining must not overwrite the participant's local save or WorldState.
+- Accepting applies only the selected campaign WorldState. The participant's PlayerState remains untouched.
+- Preserve a recoverable backup of the participant's previous WorldState before replacement.
