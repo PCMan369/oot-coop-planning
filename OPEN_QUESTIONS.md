@@ -4,7 +4,7 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 
 ## Persisted world/player save layout
 
-1. Should WorldState and PlayerState be separate physical files, or separate independently serialized records/sections in one save container? The logical and serialization separation is confirmed; the physical layout remains open pending the save audit.
+1. Should the implementation use TASK-001's recommended single save container with separate versioned `world` and `player` sections? RFC-001 adopts this as the current proposal; confirm during RFC review. (The save audit is complete.)
 2. What existing SoH save slots, file formats, versioning, and platform storage rules constrain the design?
 3. What is the exact field-by-field ownership map, including mixed bitfields and fields whose meaning changes by context?
 4. How should older vanilla/Anchor saves migrate into the separated format without losing, duplicating, or incorrectly classifying progress?
