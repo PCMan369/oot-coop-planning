@@ -1,6 +1,6 @@
 # Repository Audit — 2026-11-27
 
-This document records a source-level audit of the repositories relevant to the Ocarina of Time co-op project. It is a planning and investigation record, not approval to begin implementation.
+This document preserves the preliminary source-level repository audit from 2026-11-27. It is historical evidence, not the live repository map or task status. For current repository roles/pins use `REPO_MAP.md`; for the completed detailed save audit use `SAVE_SYSTEM_AUDIT.md`; for current work use `CURRENT_TASK.md`. Keep this report for historical context; do not repeat its investigation steps unless a later task identifies a specific gap.
 
 ## Executive summary
 
@@ -150,7 +150,7 @@ These are audit recommendations, not new owner-approved design decisions:
 - PadMint: optional reference for user-facing source-build orchestration; not required to run co-op.
 - oot-coop-planning: requirements, approved decisions, RFCs, source identity, tests, builds, and AI handoffs.
 
-## 7. Next source-investigation focus
+## 7. Original next source-investigation focus (historical; superseded by TASK-001)
 
 The first Claude investigation should remain report-only and narrow. Recommended focus:
 
