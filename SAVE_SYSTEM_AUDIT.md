@@ -4,6 +4,8 @@
 **Source:** `PCMan369/Shipwright` · `anchor-ios-networking` · `ad4168a4e46be941e51965c6b9ad7ad891310030` (local clone HEAD verified equal to pin at final review)
 **Decisions applied:** D-001…D-023 as of planning commit `bc589d8`. Decisions are referenced by ID, not restated.
 
+**Current-use note:** This is the completed TASK-001 evidence report. Its final next-task recommendation below was written before TASK-002 began; follow `CURRENT_TASK.md` and `RFC-001_SAVE_SCHEMA.md` for current status.
+
 Paths are relative to `soh/` in Shipwright. Line numbers are at the pinned commit. **[U]** marks a claim not verified in the pinned source. Investigation only; nothing was changed in any source repository.
 
 ## Executive summary
@@ -178,6 +180,6 @@ Engineering unknowns: per-bit consumers of unnamed `eventChkInf`/`infTable` bits
 | Map room/floor use | `z_map_exp.c`, `z_kaleido_map_PAL.c` | L97, L503, L1131; L127–263 |
 | `gSaveContext` footprint | grep over `soh/` | 5,824 lines / 306 files |
 
-## Recommended next task
+## Recommended next task (historical recommendation; TASK-002 is now active)
 
 **TASK-002 — Schema and ownership-mask design RFC, with a read-only round-trip prover.** Produce the ownership table (resolving the §7 owner questions that block classification), the `world`/`player` section schemas with metadata and claim records (§2.3), the mask-versioning rule, and the wire-format outline; then specify a test that loads existing vanilla saves, splits and recombines them, and proves byte-for-byte equality of the recombined `SaveContext` fields. No game-code changes until the RFC is accepted.
