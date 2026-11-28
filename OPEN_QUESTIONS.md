@@ -1,38 +1,44 @@
 # Open Questions and Proposed Safeguards
 
-These are not yet owner-approved requirements. Keep them here until resolved.
+This file contains unresolved owner decisions and technical questions. Confirmed requirements are recorded in DECISIONS.md.
 
 ## Persisted world/player save layout
 
-1. Should WorldState and PlayerState be separate physical files, or separate independently serialized records/sections in one save container? The requirement is logical and serialized separation; the physical layout remains open.
-2. What existing SoH save slots, file formats, versioning, and platform storage rules constrain this design?
-3. What is the exact field-by-field ownership map between world and player state?
-4. How should older vanilla/Anchor saves migrate into the separated format without losing or duplicating progress?
+1. Should WorldState and PlayerState be separate physical files, or separate independently serialized records/sections in one save container? The logical and serialization separation is confirmed; the physical layout remains open pending the save audit.
+2. What existing SoH save slots, file formats, versioning, and platform storage rules constrain the design?
+3. What is the exact field-by-field ownership map, including mixed bitfields and fields whose meaning changes by context?
+4. How should older vanilla/Anchor saves migrate into the separated format without losing, duplicating, or incorrectly classifying progress?
+5. Which health upgrades, heart pieces/containers, bottles, equipment, trade items, songs other than scarecrow songs, and other quest rewards are personal, shared, or individually claimable?
 
-## Session world-source selection
+## Session world-source selection and joining
 
 1. Should the source list show every participant's most recent world snapshot, or only snapshots for the selected campaign ID?
-2. What should the UI show before the admin confirms: owner, timestamp, dungeon/quest progress, campaign name/ID, revision, and last-session summary are proposed.
+2. Which metadata should appear in the source selector beyond the joining confirmation summary: owner, timestamp, campaign identity, revision, dungeon/quest progress, and last-session summary?
 3. Should only the room owner/admin select the source, or can the group vote / another designated player decide?
-4. Should the source snapshot be copied to all participant-local world saves at session start, at each accepted world event/checkpoint, at session end, or all three?
-5. Preserve an automatic pre-overwrite backup and allow restoring it? Strongly recommended to prevent an accidental stale-world selection from destroying progress.
-6. If one player has an older world snapshot, should it be marked out of date and require an extra confirmation before it can be selected?
-7. Is a campaign permanently tied to one world identity, or can a group deliberately branch/reseed it from another player's world snapshot?
+4. At what points should the selected snapshot be copied to participant-local WorldState saves: session start, each accepted world event/checkpoint, session end, or a combination?
+5. How should stale snapshots and deliberately branching/reseeding a campaign be represented?
+6. What should happen to session membership when a participant declines the joining confirmation? The local save must remain untouched; whether they can remain in the room as a spectator is not yet decided.
 
-## World state and personal state schema
+## Shared clock, age, and world interactions
 
-1. Are heart containers/heart pieces, health capacity, magic capacity, bottles, equipment, songs, quest items, and trade items personal or shared?
-2. Which collectibles are globally unique, individually repeatable, or controlled by the SoH/co-op option?
-3. Are maps/compasses shared, personally awarded, or configurable?
-4. How are player-specific events/cutscenes handled when the campaign world event is shared?
-5. Are keys always personal, including boss keys and special keys, or is the confirmed rule specifically for small keys? The current explicit requirement covers small keys.
+1. What exact clock rules should apply during pauses, menus, scene transitions, and when all players are inactive?
+2. How should time-changing actions such as Sun's Song be arbitrated when participants trigger them near-simultaneously?
+3. Which age-dependent actor, event, and cutscene states need explicit shared progression handling beyond the current age value?
+4. How should Epona availability and each player's separate riding instance be represented across scene changes, disconnections, and save/load?
 
-## SoH / co-op settings
+## Collectibles and reward claims
 
-1. Which uncertain mechanics should expose SoH behaviour versus Co-op behaviour?
-2. Which settings are selected by the session admin, and which can each player control locally?
-3. Do settings become locked after the first world mutation, or can the admin change them mid-campaign?
-4. What is the default for a new campaign: SoH behaviour or co-op behaviour?
+1. What should the default Gold Skulltula collection mode be for a new campaign?
+2. Can the group change the Skulltula mode after collection has begun, or should it lock when the campaign first records a Skulltula claim?
+3. Which other collectible locations are globally unique versus independently claimable by each player?
+4. Beyond the Spiritual Stones example, which major rewards should use per-player claim records, and which story milestones should be shared?
+5. How should player-specific reward presentation work when a shared dungeon/boss is already complete before a player reaches the reward location?
+
+## Co-op settings
+
+1. Which additional mechanics, if any, genuinely need a SoH behaviour versus Co-op behaviour option?
+2. Should campaign rules be locked at campaign creation, or can the host change permitted options later? Any change must be synchronized and clearly presented to all participants.
+3. What should the default be for the Gold Skulltula mode in a new campaign?
 
 ## Durability, checkpointing, and authority
 
@@ -60,5 +66,4 @@ Still unresolved:
 ## Testing scope
 
 1. The four-player scenario is a required test case. Is four also the intended maximum player count, or should the architecture remain open to more?
-2. Is vanilla OoT the sole first target, with randomizer compatibility deferred?
-3. Which devices are available for regular Apple Silicon Mac validation, and who can run those tests?
+2. Which devices are available for regular Apple Silicon Mac validation, and who can run those tests?
