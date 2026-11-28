@@ -52,6 +52,7 @@ Do not make a prebuilt desktop executable the required family install method. Bu
 ## Current build-related repository facts
 
 - `PCMan369/harkinianpad` contains `scripts/build-ios.sh`, which builds an unsigned iOS device `.app` from pinned source inputs.
-- The inspected `codemagic/anchor-ios-symbol-check` workflow compiles the unsigned app and verifies Anchor/SDL2_net symbols; it explicitly does not package or upload an IPA.
+- The owner-confirmed active HarkinianPad branch is `codemagic/anchor-ios-unsigned-ipa`; use its `harkinianpad-anchor-ios-unsigned-ipa` workflow for the unsigned IPA path. Its configuration also contains a separate symbol-check workflow.
+- The `codemagic/anchor-ios-symbol-check` workflow compiles the unsigned app and verifies Anchor/SDL2_net symbols; it explicitly does not package or upload an IPA. Do not confuse it with the active IPA workflow.
 - GitHub Actions workflow `.github/workflows/ios-build.yml` exists in HarkinianPad and uses a standard `macos-15` runner.
 - The owner is not paying for Codemagic or any other build provider; future plans must have a free local/public-repo path.
