@@ -6,10 +6,11 @@ This file is the live status board for whichever AI-assisted task is currently a
 
 - **Task ID:** TASK-001
 - **Title:** Audit Shipwright persistent save architecture for WorldState / PlayerState separation
-- **Status:** PAUSED — HANDOFF READY
+- **Status:** COMPLETE
 - **Assigned AI:** Claude account A or B (either may continue)
 - **Task type:** Source investigation and report only
-- **Last checkpoint:** 2026-11-27 20:47 UTC — checkpoint 3 (see Checkpoint log). Resume at the "Exact next action" of checkpoint 3: the bit-level ownership audit.
+- **Last checkpoint:** 2026-11-28 01:40 UTC — checkpoint 4, final (see Checkpoint log). Task complete; no further action required for TASK-001.
+- **Next recommended task:** TASK-002 — schema and ownership-mask design RFC with a read-only round-trip prover (see the end of the report). Not started.
 - **Task report:** [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md)
 
 ## Fixed source references
@@ -49,11 +50,11 @@ Trace the existing Anchor serialization and synchronization paths, then recommen
 - [x] Trace SaveManager and platform storage abstractions. (`WriteFileSafely`, `GetFileName`, section registry and all section owners, `LoadData` semantics, legacy `Ctx_*` path found unused. Minor residual: `Enhancements/savestates.cpp` not inspected.)
 - [x] Trace Anchor JSON serialization/deserialization. (JsonConversions.hpp)
 - [x] Trace Anchor team-state request/update and item/dungeon/flag packets. (UpdateTeamState, RequestTeamState, UpdateDungeonItems, HookHandlers, GiveItem, SetFlag, UnsetFlag, SetCheckStatus, UpdateBeansCount, EntranceDiscovered, version check; `Network.cpp`, `PlayerUpdate`, `DummyPlayer`, UI deliberately not inspected)
-- [ ] Build the field-by-field ownership table.
-- [ ] Identify mixed fields, bit-level state, and migration hazards.
-- [ ] Recommend the smallest safe independent serialization boundary.
-- [ ] Document atomic-write, checkpoint, backup, and recovery considerations.
-- [ ] Review report for unsupported assumptions and missing references.
+- [x] Build the field-by-field ownership table. (report §2.1 field matrix, §2.2 bit groups, §2.3 new required state; applied to D-001…D-023)
+- [x] Identify mixed fields, bit-level state, and migration hazards. (§2.2, §5; unnamed/unclassified bits listed with a default-pending-audit rule)
+- [x] Recommend the smallest safe independent serialization boundary. (§4: one file, two SaveManager sections, ownership-mask serializers shared by disk and wire)
+- [x] Document atomic-write, checkpoint, backup, and recovery considerations. (§6)
+- [x] Review report for unsupported assumptions and missing references. (unverified claims labeled **[U]**; one wrong line reference fixed; Anchor refs spot-checked against the pinned source)
 
 ## Checkpoint log
 
@@ -91,6 +92,17 @@ Add dated entries below at meaningful milestones. For each entry, say which sour
 - Report sections updated: §1 (bridge/call sites/section owners), §3 (section rows), §7 (LoadData, startup conversion, corruption-path mismatch), §10.
 - Exact next action: **Item 7, the field-by-field bit-level ownership table.** (1) Grep `soh/include/` and `soh/src/` for the `EVENTCHKINF_*`, `ITEMGETINF_*`, `INFTABLE_*`, `RAND_INF_*`, `QUEST_*`, `DUNGEON_*`/`ITEM_KEY_*` and `FLAG_*` (flag type enum used by `OnFlagSet`) definitions; (2) classify each `eventChkInf`/`itemGetInf`/`infTable`/`questItems`/`dungeonItems` bit as World / Player / Mixed with the evidence (which Anchor handlers already treat it as shared, which are known per-player such as the swordless `infTable` row); (3) add the table as a new §3.1 (compact: one row per contiguous bit group, not per bit, where behavior is uniform); (4) then do items 8–11: mixed-field/migration-hazard list (§3.1/§7), §6 recommended boundary (section-based hypothesis in §6 is the starting point; resolve single-file vs two-file commit ordering), §8 backup/recovery design (backup before `world` replacement, no delete-then-copy), executive summary, then a final review pass for unsupported assumptions and set COMPLETE. Keep source repos read-only; clone is at `/home/claude/pcman369/shipwright` only in the previous session — re-clone with `git clone --depth 1 --branch anchor-ios-networking https://github.com/PCMan369/Shipwright` and verify `git rev-parse HEAD` equals the pinned commit.
 - Any source files changed: NO (must remain NO)
+
+### 2026-11-28 01:40 UTC — checkpoint 4 (COMPLETE)
+- Claude account/session label: same Claude Code session lineage as checkpoints 1–3 (resumed after a long pause)
+- Source commit: `ad4168a4e46be941e51965c6b9ad7ad891310030` (local clone HEAD re-verified equal to pin)
+- Planning repo: pulled 10 new commits since `4bed798` (owner decisions D-012…D-023, `SESSION_STATE_MODEL.md`, `OPEN_QUESTIONS.md`, roadmap). Report re-based on them; `bc589d8` was the head at review.
+- Areas inspected this checkpoint: `z64save.h` L400–910 (flag definitions), `z64item.h` L80–115 (quest/dungeon bit layouts), `z_map_exp.c` / `z_kaleido_map_PAL.c` (rooms/floors use), `HookHandlers.cpp` L115–137 (flag hook filtering), Anchor `Packets/` listing and grep for clock/age/horse/scarecrow, `gSaveContext` footprint grep.
+- Verified findings: Anchor does not sync clock/world age (D-012/D-013 gap) and not `rooms`/`floors` (D-016 gap); `OnFlagSet` forwards every global flag unfiltered (swordless and scarecrow flags propagate on the event path); vanilla great-fairy rewards use `randomizerInf` bits; dungeon item bits are boss key=0, compass=1, map=2; `gSaveContext` is referenced on 5,824 lines in 306 files, so the recommended boundary uses ownership-mask serializers over `gSaveContext` rather than an in-memory split; one-file/two-section layout commits both components in a single atomic rename.
+- Report: fully rewritten and condensed (183 lines), decisions referenced by ID. One incorrect line reference found and fixed during review.
+- Open items (all recorded in report §7, none blocking): owner questions on songs/heart pieces/collectibles/area-arrival/local-only puzzle bits/beans/checkpoint triggers; engineering unknowns labeled **[U]**.
+- Any source files changed: NO. Only `CURRENT_TASK.md` and `SAVE_SYSTEM_AUDIT.md` edited.
+- Exact next action: none for TASK-001. Owner to confirm TASK-002 (or another task) before it is started.
 
 ### Checkpoint template
 
