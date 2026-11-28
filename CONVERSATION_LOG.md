@@ -22,20 +22,30 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 - Approved three project-continuity documents: feature RFCs, build history, and troubleshooting journal.
 - Located the new public planning repository, PCMan369/oot-coop-planning, and will use it as the source of truth for planning decisions and AI handoffs.
 
-
 ## 2026-11-27 — Completed repository audit and durability clarification
 
 - Confirmed that Anchor room/server lifetime should not define campaign lifetime. Already checkpointed WorldState and each player's PlayerState must survive room closure and relay restart; no permanent server-side database is required. Uncheckpointed/in-flight changes still need an explicit durability policy.
-- Audited Anchor server at `55971905898c5716d9e14896034b02d676eeda36`: in-memory room/team maps, cached team snapshot, bounded 512-event queue, five-minute inactive-room cleanup, no durable campaign database or shutdown flush. Current owner/admin UI gating is not enforced by the server.
-- Audited Shipwright at `ad4168a4e46be941e51965c6b9ad7ad891310030`: current team snapshot sends selected SaveContext fields; receiver mixes shared flags with inventory assignment. Dungeon key counts and many item grants are shared today, unlike the approved individual player progression. Save hooks and world mechanisms are event-specific.
-- Traced the local save pipeline to `z_sram.c` and `z_ss_sram.c` (`Ctx_WriteSaveFile` / `Ctx_ReadSaveFile`) and reviewed the fields in `z64save.h`. A separate Claude field-ownership map is the right first technical task before designing the new schema.
+- Audited Anchor server at 55971905898c5716d9e14896034b02d676eeda36: in-memory room/team maps, cached team snapshot, bounded 512-event queue, five-minute inactive-room cleanup, no durable campaign database or shutdown flush. Current owner/admin UI gating is not enforced by the server.
+- Audited Shipwright at ad4168a4e46be941e51965c6b9ad7ad891310030: current team snapshot sends selected SaveContext fields; receiver mixes shared flags with inventory assignment. Dungeon key counts and many item grants are shared today, unlike the approved individual player progression. Save hooks and world mechanisms are event-specific.
+- Traced the local save pipeline to z_sram.c and z_ss_sram.c (Ctx_WriteSaveFile / Ctx_ReadSaveFile) and reviewed the fields in z64save.h. A separate Claude field-ownership map is the right first technical task before designing the new schema.
 - Audited HarkinianPad and libultraship pins. Co-op gameplay logic should remain in common Shipwright; HarkinianPad is the iOS wrapper/build layer. The Anchor symbol-check workflow is not an IPA workflow; the separate unsigned-IPA branch adds packaging checks but is not evidence of a successful build.
 - Confirmed current source pins and branch differences in REPO_MAP.md; no builds or runtime tests were performed as part of this source audit.
 
-
 ## 2026-11-27 — HarkinianPad active iOS build branch clarified
 
-- Owner clarified that `codemagic/anchor-ios-unsigned-ipa` is the branch/workflow configuration currently used to build the iOS app.
-- Corrected the project context and repository map: the branch's `codemagic.yaml` contains both the symbol-check workflow and the unsigned-IPA workflow. The active IPA path is `harkinianpad-anchor-ios-unsigned-ipa`; do not send the owner back to the symbol-check-only workflow.
+- Owner clarified that codemagic/anchor-ios-unsigned-ipa is the branch/workflow configuration currently used to build the iOS app.
+- Corrected the project context and repository map: the branch's codemagic.yaml contains both the symbol-check workflow and the unsigned-IPA workflow. The active IPA path is harkinianpad-anchor-ios-unsigned-ipa; do not send the owner back to the symbol-check-only workflow.
 - Do not infer the result of a particular build run solely from workflow configuration; record actual run evidence separately.
 - Owner plans to switch between two Claude accounts when usage limits interrupt work. GitHub planning files must provide account-independent task checkpoints and handoffs; Claude conversation history is not shared between accounts.
+
+## 2026-11-27 — Confirmed shared-world and personal-progression rules
+
+- Confirmed one campaign-wide day/night clock and shared child/adult age and time-travel progression.
+- Confirmed scarecrow songs remain personal. Epona's unlock is shared, but each participant has an individual riding instance.
+- Confirmed room/floor exploration discoveries are shared, while map and compass ownership remains personal. Dungeon maps, compasses, and boss keys are personal; small keys retain D-004's personal-key/global-pickup/shared-door rule.
+- Approved a campaign-level Gold Skulltula collection choice: either the first collector receives the personal token and globally consumes the location, or every participant can claim that location once for their own token.
+- Confirmed shared campaign/story milestones with individually claimable rewards. One player can complete a dungeon and defeat its boss; other players can later visit the completed dungeon and claim their own Spiritual Stone without replaying the boss.
+- Confirmed one shared boss encounter/state with individual rewards.
+- Deferred Randomizer support until the vanilla co-op experience is reliable.
+- Agreed to keep campaign settings small and understandable, with the Skulltula mode as an explicit group-level choice rather than making core co-op invariants optional.
+- Confirmed that joining participants should first see a short summary of meaningful campaign-world changes and confirm whether to proceed. A simple confirmation prompt is an acceptable fallback. Declining must leave local data untouched; accepting imports only WorldState and preserves PlayerState.
