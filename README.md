@@ -1,54 +1,61 @@
 # Ocarina of Time Co-op — Project Planning
 
-This repository is the durable source of truth for co-op requirements, technical decisions, feature proposals, build strategy, test plans, troubleshooting notes, and AI handoffs.
+This repository is the durable source of truth for owner decisions, technical design, implementation tasks, source references, tests, builds, and handoffs.
 
-**Status:** Planning and repository audit. No new co-op implementation has been approved or started by this document.
+**Current phase:** design and preparation. Check `CURRENT_TASK.md` for the live task; do not infer task status from this README.
 
-## Read these first
+## Start here — every AI session
 
-1. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — short briefing for a new ChatGPT/code-agent session.
-2. [DECISIONS.md](DECISIONS.md) — requirements and decisions confirmed by the project owner.
-3. [SESSION_STATE_MODEL.md](SESSION_STATE_MODEL.md) — persisted world/player separation and session-start world selection.
-4. [ROADMAP.md](ROADMAP.md) — proposed implementation order; not every phase is approved as an implementation task.
-5. [REPO_MAP.md](REPO_MAP.md) — existing repositories, branches, pins, and responsibilities.
-6. [BUILD_MATRIX.md](BUILD_MATRIX.md) — target platforms and the no-paid-build approach.
-7. [TEST_MATRIX.md](TEST_MATRIX.md) — acceptance scenarios derived from agreed rules.
-8. [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) — unresolved design choices and risks.
-9. [FEATURE_RFCS.md](FEATURE_RFCS.md) — focused design proposals and review status.
-10. [BUILD_HISTORY.md](BUILD_HISTORY.md) — build attempts, source identities, outcomes, and test evidence.
-11. [TROUBLESHOOTING.md](TROUBLESHOOTING.md) — repeatable problems, diagnostic evidence, and verified workarounds.
-12. [CONVERSATION_LOG.md](CONVERSATION_LOG.md) — dated record of new decisions and clarifications.
-13. [AI_HANDOFF.md](AI_HANDOFF.md) — instructions for starting, resuming, and handing off AI work across accounts.
-14. [CURRENT_TASK.md](CURRENT_TASK.md) — live checkpoint and status for the active AI task.
-15. [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md) — report workspace for the first Claude investigation.
+Read only:
+
+1. [CURRENT_TASK.md](CURRENT_TASK.md) — active task, exact scope, source pins, allowed edits, and next action.
+2. [AI_HANDOFF.md](AI_HANDOFF.md) — working rules and the short reading policy.
+3. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — compact project briefing.
+4. [DECISIONS.md](DECISIONS.md) — confirmed owner requirements.
+5. The report/RFC explicitly linked by `CURRENT_TASK.md`.
+
+**Do not read every Markdown file by default.** Follow the task-based index below and load additional references only when the task needs them.
+
+## Read by task
+
+| Work type | Read these documents |
+|---|---|
+| Shared-world/session design | `SESSION_STATE_MODEL.md`, `OPEN_QUESTIONS.md`, relevant RFC in `FEATURE_RFCS.md`, `TEST_MATRIX.md` |
+| Save architecture/schema | `SAVE_SYSTEM_AUDIT.md`, active save RFC (currently `RFC-001_SAVE_SCHEMA.md`) |
+| Source/code implementation | `REPO_MAP.md`, relevant audit/RFC, `DECISIONS.md`, `TEST_MATRIX.md`; check source pins live |
+| Platform/build work | `BUILD_MATRIX.md`, `REPO_MAP.md`, `BUILD_HISTORY.md`, `TROUBLESHOOTING.md` |
+| Testing or regression work | `TEST_MATRIX.md`, relevant RFC/task report; update build/troubleshooting logs when applicable |
+| Historical investigation | `REPO_AUDIT.md`, `CONVERSATION_LOG.md` — only when chronology or old evidence matters |
+
+## Document ownership
+
+| File | Purpose / source-of-truth role |
+|---|---|
+| `DECISIONS.md` | Only confirmed owner requirements (D-###). |
+| `CURRENT_TASK.md` | The one live task and cross-account checkpoint. |
+| `PROJECT_CONTEXT.md` | Short briefing; links to detail rather than duplicating it. |
+| `SESSION_STATE_MODEL.md` | Narrative model of world/player ownership and session flow. |
+| `OPEN_QUESTIONS.md` | Unresolved owner choices and technical questions only. |
+| `FEATURE_RFCS.md` | Index and status of technical proposals. |
+| `RFC-001_SAVE_SCHEMA.md` | Detailed WorldState/PlayerState schema proposal for TASK-002. |
+| `ROADMAP.md` | Proposed milestone order; not task authorization. |
+| `REPO_MAP.md` | Repository roles, source pins, important paths, and boundaries; re-verify moving refs. |
+| `SAVE_SYSTEM_AUDIT.md` | Completed TASK-001 save-system evidence and source references. |
+| `REPO_AUDIT.md` | Historical preliminary repository audit; not the current task/status source. |
+| `BUILD_MATRIX.md` | Target platforms, compatibility requirements, and build strategy. |
+| `BUILD_HISTORY.md` | Evidence log of actual builds and test outcomes. |
+| `TEST_MATRIX.md` | Observable acceptance/regression scenarios. |
+| `TROUBLESHOOTING.md` | Reproducible problems, evidence, and workarounds. |
+| `CONVERSATION_LOG.md` | Concise chronology; `DECISIONS.md` remains authoritative for requirements. |
+| `AI_HANDOFF.md` | AI working rules, scoped reading, and account handoff protocol. |
 
 ## Project goal
 
-Create a co-operative Ocarina of Time experience based on Ship of Harkinian and the existing Anchor multiplayer work. The intended experience is a shared world with separate player progression: players can explore different dungeon branches, contribute to shared world progress, and return in later sessions without inheriting another player's inventory or currency.
+Build a cooperative Ocarina of Time experience using Ship of Harkinian and the existing Anchor/HarkinianPad work: one shared campaign world with individually owned player progression. See `DECISIONS.md` and `SESSION_STATE_MODEL.md` for the requirements.
 
-## Scope
+## Recordkeeping
 
-- iOS and iPadOS
-- macOS on Intel and Apple Silicon
-- Windows
-- Linux generally, with CachyOS as an important local test environment
-- No console targets in the current scope
-- Every participant must run a compatible, matching multiplayer version
-- No paid services or build infrastructure
-- Desktop players should build their own game from source using a simple, guided launcher; mobile distribution may use a different approach
-
-## Repository setup
-
-The planning repository is PCMan369/oot-coop-planning. Keep its documents current as the project evolves. Public GitHub Actions usage is intended to avoid paid runner requirements; do not use larger paid runners or assume private-repository included minutes are unlimited.
-
-## AI account continuity
-
-Claude conversations are not shared between accounts. Use `CURRENT_TASK.md` and task reports in this repository as the cross-account source of truth. Each account must read the latest checkpoint before continuing and write a new checkpoint before stopping. See `AI_HANDOFF.md`.
-
-## Recordkeeping rules
-
-- Owner-approved requirements go in DECISIONS.md; undecided ideas stay in OPEN_QUESTIONS.md or a draft RFC.
-- Each meaningful clarification gets a dated entry in CONVERSATION_LOG.md.
-- Significant technical features receive an RFC before implementation.
-- Record every actual build attempt in BUILD_HISTORY.md; never claim a build passed without evidence.
-- Record reproducible setup/build issues and verified workarounds in TROUBLESHOOTING.md.
+- Put owner-approved requirements in `DECISIONS.md`; proposals stay in `OPEN_QUESTIONS.md` or a draft RFC.
+- Keep `CURRENT_TASK.md` and its report current; checkpoint before switching accounts or reaching usage limits.
+- Record actual builds in `BUILD_HISTORY.md` and repeatable issues in `TROUBLESHOOTING.md`.
+- Preserve historical reports. Mark them superseded rather than deleting evidence.
