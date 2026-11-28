@@ -16,8 +16,8 @@ This is an ordering proposal based on the confirmed decisions and current reposi
 
 ## Phase 1 — Persistent world/player save model and compatibility identity
 
-- Finish the field-by-field SoH save ownership audit. Distinguish shared fields, personal fields, bit-level mixed fields, and transient/runtime data.
-- Define independently serializable WorldState and PlayerState components in each participant's persisted save data. Decide whether they live in separate files or separate sections/records in one container based on the code audit.
+- TASK-001's save-system audit is complete; use `SAVE_SYSTEM_AUDIT.md` as evidence and finish/review RFC-001's field/bit ownership table.
+- Current proposal: retain one save container with separate versioned `world` and `player` sections using ownership-mask serializers. Confirm the RFC and validate migration/round-trip behavior before implementation; do not treat the draft as approved or implemented.
 - Map the confirmed shared clock/day-night and shared age/time-travel progression into WorldState.
 - Map personal scarecrow songs, maps, compasses, boss keys, small keys, personal reward claims, and individual collectible counts into PlayerState where appropriate.
 - Define shared exploration discoveries, Epona unlock, campaign Skulltula mode, global pickup claims, and per-player reward claims in the correct state layer.
@@ -58,7 +58,9 @@ This is an ordering proposal based on the confirmed decisions and current reposi
 - Make globally unique pickup locations stable, globally claimed IDs.
 - Resolve simultaneous claims authoritatively so a unique pickup cannot be awarded twice.
 - Keep unique item/key awards in the claimant's personal inventory while consuming the shared pickup location.
-- Implement both approved Gold Skulltula modes: first-claim global consumption, or one personal claim per participant at the same location. Synchronize the selected campaign rule to all clients.
+- Implement both approved Gold Skulltula modes: first-claim global consumption, or one personal claim per participant at the same location. New campaigns default to individual mode; the group may change the mode only before the first claim, which locks it (D-027–D-028). Synchronize the selected campaign rule to all clients.
+- When a legacy save founds a shared-mode campaign, seed the shared consumed-location set from its existing `gsFlags` while keeping the founder's token count personal (D-029).
+- Allow every participant to claim the same map or compass reward location once for their own copy (D-026).
 - Keep a player's small-key count personal. When that player spends a key, debit only their inventory and synchronize the unlocked door as shared WorldState.
 - Support the per-player reward-claim model for collectibles that are individually claimable.
 - Test absent owners and ensure keys, tokens, and rewards are not silently transferred or duplicated.
@@ -99,7 +101,7 @@ This is an ordering proposal based on the confirmed decisions and current reposi
 - Cover shared story flags, dungeon completion, shared age/time-travel progression, shared day/night time, and player-specific cutscenes or reward claims.
 - Implement shared Epona unlock with independent player riding instances.
 - Keep scarecrow songs personal.
-- Resolve remaining heart, health, bottle, equipment, trade-item, and quest-reward ownership using the approved state model and save audit.
+- Implement the remaining unresolved bottle, trade-item, and unusual quest-reward classifications from the reviewed ownership table; do not reopen personal heart/health, wallet, equipment, song, or heart-piece rules already confirmed in D-024.
 - Test save/load, death, scene transitions, host loss, reconnect, and simultaneous actions.
 - Complete the vanilla campaign cooperatively before beginning Randomizer compatibility.
 
