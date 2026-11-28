@@ -8,7 +8,7 @@ This file is the live status board for the active AI-assisted task and the durab
 - **Title:** WorldState / PlayerState schema and ownership-mask RFC (RFC-001)
 - **Status:** IN PROGRESS — final review pending
 - **Task type:** Design/RFC only — no implementation
-- **Last checkpoint:** X:** [RFC-001_SAVE_SCHEMA.md](RFC-001_SAVE_SCHEMA.md)
+- **Last checkpoint:** 2026-11-28 03:34 UTC — checkpoint 2; [RFC-001_SAVE_SCHEMA.md](RFC-001_SAVE_SCHEMA.md)
 - **Prior task:** TASK-001 (save audit) — COMPLETE, final commit `b7a5291`; report [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md) is now read-only evidence. Its checkpoint history is in git.
 
 ## Fixed source references
@@ -25,7 +25,7 @@ This file is the live status board for the active AI-assisted task and the durab
 4. Specify a read-only round-trip test (split and recombine existing vanilla saves without losing persistent data).
 5. Conclude with a concise RFC and a recommended next implementation task.
 
-Owner-accepted inputs: D-001…D-025 in [DECISIONS.md](DECISIONS.md) (D-024 ownership defaults; D-025 unverified bits are preserved, not synchronized).
+Owner-accepted inputs: D-001…D-029 in [DECISIONS.md](DECISIONS.md) (D-024 ownership defaults; D-025 unverified bits are preserved, not synchronized).
 
 **Owner clarifications (checkpoint 2):** design-only — do not request save files or create a splitter script; the round-trip test is specified, never claimed as passed. Core personal progression (heart containers, max health, heart pieces, wallet upgrades, rupees, capacity upgrades, individual equipment) must be explicit in the ownership table.
 
@@ -47,7 +47,7 @@ Owner-accepted inputs: D-001…D-025 in [DECISIONS.md](DECISIONS.md) (D-024 owne
 
 ## Blockers and needs from the owner
 
-- None for TASK-002. Owner decisions the RFC lists (RFC §7): Skulltula default mode and lock rule; map/compass location claimability; review of the individual-claim list; checkpoint trigger set and loss window; Skulltula seeding when a legacy file founds a shared campaign.
+- Remaining owner review: individual-claim list (§1.4), checkpoint trigger set and acceptable loss window (OPEN_QUESTIONS Durability #1–#4). D-026…D-029 resolve the map/compass and Skulltula questions.
 
 ## Checkpoint log
 
