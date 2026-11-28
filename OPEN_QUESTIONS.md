@@ -28,9 +28,7 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 
 ## Collectibles and reward claims
 
-1. What should the default Gold Skulltula collection mode be for a new campaign?
-2. Can the group change the Skulltula mode after collection has begun, or should it lock when the campaign first records a Skulltula claim?
-3. Which other collectible locations are globally unique versus independently claimable by each player? *(Default per D-024: ordinary unique pickups are globally consumed unless classified as individual rewards; the explicit list is being derived in RFC-001.)*
+1. Which other collectible locations are globally unique versus independently claimable by each player? *(Default per D-024; maps and compasses are individually claimable per D-026. The remaining explicit list is being reviewed in RFC-001.)*
 4. Beyond the Spiritual Stones example, which major rewards should use per-player claim records, and which story milestones should be shared?
 5. How should player-specific reward presentation work when a shared dungeon/boss is already complete before a player reaches the reward location?
 
