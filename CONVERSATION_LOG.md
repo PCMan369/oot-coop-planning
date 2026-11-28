@@ -49,3 +49,8 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 - Deferred Randomizer support until the vanilla co-op experience is reliable.
 - Agreed to keep campaign settings small and understandable, with the Skulltula mode as an explicit group-level choice rather than making core co-op invariants optional.
 - Confirmed that joining participants should first see a short summary of meaningful campaign-world changes and confirm whether to proceed. A simple confirmation prompt is an acceptable fallback. Declining must leave local data untouched; accepting imports only WorldState and preserves PlayerState.
+
+## 2026-11-27 — Accepted save-schema ownership defaults (TASK-002 start)
+
+- Owner accepted these defaults for the WorldState/PlayerState schema (recorded as D-024): songs and heart pieces are personal and individually claimable; essential equipment and major rewards are personal and individually claimable; ordinary unique pickups are globally consumed unless explicitly classified as individual rewards; overworld area discoveries and stable dungeon puzzle solutions are shared; temporary timers and transient puzzle state are not persistent campaign progression; beans and ammunition are personal; personal statistics and local metadata are never copied between players.
+- TASK-002 started: RFC-001 schema and ownership-mask RFC. No implementation. A round-trip test needs real vanilla saves, which are not currently available to the assistant.

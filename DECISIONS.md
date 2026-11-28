@@ -207,3 +207,17 @@ When a participant joins an existing campaign, show a short summary of meaningfu
 - Declining must not overwrite the participant's local save or WorldState.
 - Accepting applies only the selected campaign WorldState. The participant's PlayerState remains untouched.
 - Preserve a recoverable backup of the participant's previous WorldState before replacement.
+
+## D-024 — Accepted ownership defaults for the save schema
+
+**Status: Confirmed defaults; per-field classification is finalized in RFC-001**  
+**Date: 2026-11-27**
+
+- Songs and heart pieces: personal, individually claimable.
+- Essential equipment and major rewards: personal, individually claimable.
+- Ordinary unique pickups: globally consumed unless explicitly classified as individual rewards.
+- Overworld area discoveries: shared.
+- Stable dungeon puzzle solutions: shared.
+- Temporary timers and transient puzzle state: not persistent campaign progression.
+- Beans and ammunition: personal.
+- Personal statistics and local metadata: never copied between players.

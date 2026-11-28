@@ -8,7 +8,7 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 2. What existing SoH save slots, file formats, versioning, and platform storage rules constrain the design?
 3. What is the exact field-by-field ownership map, including mixed bitfields and fields whose meaning changes by context?
 4. How should older vanilla/Anchor saves migrate into the separated format without losing, duplicating, or incorrectly classifying progress?
-5. Which health upgrades, heart pieces/containers, bottles, equipment, trade items, songs other than scarecrow songs, and other quest rewards are personal, shared, or individually claimable?
+5. Which health upgrades, heart pieces/containers, bottles, equipment, trade items, songs other than scarecrow songs, and other quest rewards are personal, shared, or individually claimable? *(Partly resolved by D-024: songs, heart pieces, essential equipment and major rewards are personal and individually claimable. Bottles, trade items and the exact "major reward" list remain open — see RFC-001 §1.2.)*
 
 ## Session world-source selection and joining
 
@@ -30,7 +30,7 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 
 1. What should the default Gold Skulltula collection mode be for a new campaign?
 2. Can the group change the Skulltula mode after collection has begun, or should it lock when the campaign first records a Skulltula claim?
-3. Which other collectible locations are globally unique versus independently claimable by each player?
+3. Which other collectible locations are globally unique versus independently claimable by each player? *(Default per D-024: ordinary unique pickups are globally consumed unless classified as individual rewards; the explicit list is being derived in RFC-001.)*
 4. Beyond the Spiritual Stones example, which major rewards should use per-player claim records, and which story milestones should be shared?
 5. How should player-specific reward presentation work when a shared dungeon/boss is already complete before a player reaches the reward location?
 
