@@ -54,3 +54,9 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 
 - Owner accepted these defaults for the WorldState/PlayerState schema (recorded as D-024): songs and heart pieces are personal and individually claimable; essential equipment and major rewards are personal and individually claimable; ordinary unique pickups are globally consumed unless explicitly classified as individual rewards; overworld area discoveries and stable dungeon puzzle solutions are shared; temporary timers and transient puzzle state are not persistent campaign progression; beans and ammunition are personal; personal statistics and local metadata are never copied between players.
 - TASK-002 started: RFC-001 schema and ownership-mask RFC. No implementation. A round-trip test needs real vanilla saves, which are not currently available to the assistant.
+
+## 2026-11-27 — TASK-002 scope clarifications
+
+- Keep TASK-002 design-only: do not request or wait for save files, do not create a splitter script; specify the round-trip test without claiming it passed.
+- Unverified bits are not given blanket defaults as sync rules; mark them unresolved, preserve them in migration, do not synchronize until verified (recorded as D-025).
+- Ownership table must explicitly cover heart containers, maximum health, heart pieces, wallet upgrades, rupees, capacity upgrades and individual equipment (RFC-001 §1.2).

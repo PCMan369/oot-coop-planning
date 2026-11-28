@@ -6,10 +6,9 @@ This file is the live status board for the active AI-assisted task and the durab
 
 - **Task ID:** TASK-002
 - **Title:** WorldState / PlayerState schema and ownership-mask RFC (RFC-001)
-- **Status:** IN PROGRESS
+- **Status:** IN PROGRESS — final review pending
 - **Task type:** Design/RFC only — no implementation
-- **Last checkpoint:** 2026-11-28 03:26 UTC — checkpoint 1
-- **Task report:** [RFC-001_SAVE_SCHEMA.md](RFC-001_SAVE_SCHEMA.md)
+- **Last checkpoint:** X:** [RFC-001_SAVE_SCHEMA.md](RFC-001_SAVE_SCHEMA.md)
 - **Prior task:** TASK-001 (save audit) — COMPLETE, final commit `b7a5291`; report [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md) is now read-only evidence. Its checkpoint history is in git.
 
 ## Fixed source references
@@ -26,31 +25,38 @@ This file is the live status board for the active AI-assisted task and the durab
 4. Specify a read-only round-trip test (split and recombine existing vanilla saves without losing persistent data).
 5. Conclude with a concise RFC and a recommended next implementation task.
 
-Owner-accepted inputs: D-001…D-024 in [DECISIONS.md](DECISIONS.md) (D-024 records the ownership defaults given on 2026-11-27).
+Owner-accepted inputs: D-001…D-025 in [DECISIONS.md](DECISIONS.md) (D-024 ownership defaults; D-025 unverified bits are preserved, not synchronized).
+
+**Owner clarifications (checkpoint 2):** design-only — do not request save files or create a splitter script; the round-trip test is specified, never claimed as passed. Core personal progression (heart containers, max health, heart pieces, wallet upgrades, rupees, capacity upgrades, individual equipment) must be explicit in the ownership table.
 
 ## Allowed changes
 
-- Only these planning-repository files: `CURRENT_TASK.md`, `RFC-001_SAVE_SCHEMA.md`, and the protocol-required bookkeeping already made at checkpoint 1 (`DECISIONS.md` D-024, `CONVERSATION_LOG.md`, `FEATURE_RFCS.md` RFC-001 status, `OPEN_QUESTIONS.md` resolution notes). Do not add other files without owner approval.
+- Only these planning-repository files: `CURRENT_TASK.md`, `RFC-001_SAVE_SCHEMA.md`, and the protocol-required bookkeeping already made at checkpoint 1 (`DECISIONS.md` D-024/D-025, `CONVERSATION_LOG.md`, `FEATURE_RFCS.md` RFC-001 status, `OPEN_QUESTIONS.md` resolution notes). Do not add other files without owner approval.
 - No code, no source-repository changes, no builds, no changes to game saves, no source-pin changes.
 - Do not claim a round-trip test passed unless it was actually run on suitable real vanilla saves.
 
 ## Progress checklist
 
-- [x] Read required docs; sync planning repo (head `b7a5291` at start); verify source pin.
-- [x] Record D-024 (owner-accepted ownership defaults) per the handoff protocol.
-- [x] RFC skeleton; defaults applied to Audit §2 (RFC §1.1); source ambiguities A1–A7 listed (RFC §1.2).
-- [x] Verified a vanilla location catalogue exists in source (`location_list.cpp`, 745 entries) — feasibility for the individual-claim list.
-- [ ] Resolve/trace ambiguities A2–A6 enough to finalize the ownership table (RFC §1).
-- [ ] RFC §2 schemas (campaign metadata, `worldRevision`, Skulltula mode, claim ledger, claim list, completion records).
-- [ ] RFC §3 mask versioning; §4 migration; §5 checkpoint behavior.
-- [ ] RFC §6 round-trip test specification (see blocker below).
-- [ ] RFC §7 next implementation task; final review; mark COMPLETE.
+- [x] Read required docs; sync planning repo; verify source pin.
+- [x] Record D-024 and D-025.
+- [x] Ownership rules and table: classes W/P/T/U, allow-list, core personal progression, bit groups, unresolved register R1–R10 (RFC §1).
+- [x] Schemas `world`/`player` (RFC §2); mask versioning (§3); legacy migration (§4); checkpoint behavior (§5).
+- [x] Round-trip test specification P1–P10 — **NOT RUN, by owner instruction** (§6).
+- [x] Next implementation task recommendation (§7).
+- [ ] Final review pass of the RFC (consistency, line references re-verified against the pin); then mark COMPLETE.
 
 ## Blockers and needs from the owner
 
-- **Real saves:** no Ship of Harkinian save files exist in the cloud workspace, so the round-trip test cannot be run. To run it, provide 2–3 real vanilla `Save/file<N>.sav` files (early, mid, late game; ideally one Master Quest and one with Gold Skulltulas/heart pieces), and authorize a small read-only splitter script in the planning repo. Otherwise the RFC will specify the test only.
+- None for TASK-002. Owner decisions the RFC lists (RFC §7): Skulltula default mode and lock rule; map/compass location claimability; review of the individual-claim list; checkpoint trigger set and loss window; Skulltula seeding when a legacy file founds a shared campaign.
 
 ## Checkpoint log
+
+### 2026-11-28 03:34 UTC — checkpoint 2
+- Source commit: `ad4168a4e46be941e51965c6b9ad7ad891310030` (read-only; no source changes).
+- Verified this checkpoint: heart pieces are `questItems & 0xF0000000` (bits 28–31; `z_parameter.c` L2317), correcting bit 0x18; upgrade masks/shifts and wallet capacities (`z_inventory.c` L18–36); wallet/heart container item paths (`z_parameter.c` L2068–2079, L2320–2324); startup scan reads `sections["base"]` (`SaveManager.cpp` L694–723) so a split file needs a new meta feed.
+- Not verified: 4th heart-piece rollover site; `Location::Chest` argument meanings; per-bit consumers (kept as unresolved).
+- Exact next action: final review of `RFC-001_SAVE_SCHEMA.md` (consistency; confirm cited line numbers), then mark COMPLETE. Do not start TASK-003.
+- Any source files changed: NO.
 
 ### 2026-11-28 03:26 UTC — checkpoint 1
 - Account/session label: Claude Code session (cloud)

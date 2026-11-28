@@ -221,3 +221,10 @@ When a participant joins an existing campaign, show a short summary of meaningfu
 - Temporary timers and transient puzzle state: not persistent campaign progression.
 - Beans and ammunition: personal.
 - Personal statistics and local metadata: never copied between players.
+
+## D-025 — Unverified-ownership bits are preserved but not synchronized
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+Save bits whose ownership has not been verified are not given blanket WorldState/PlayerState defaults as synchronization rules. They are marked unresolved, preserved verbatim during migration, and not synchronized until ownership is verified.
