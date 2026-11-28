@@ -82,5 +82,5 @@ The current Anchor implementation is a useful starting point for transport, remo
 - Shipwright: gameplay hooks, world/player state model, pickup/door rules, enemy/boss replication, version handshake.
 - libultraship: only platform/network/system facilities genuinely needed by the shared game; avoid game-rule logic here.
 - HarkinianPad: iOS/iPadOS application shell, input/UI/build integration; no separate implementation of co-op game rules.
-- Anchor server: session transport, membership/authorization, state/event relay and, if required, persistence. Durable campaign ownership/storage design remains open.
+- Anchor server: temporary session transport, membership/authorization, and state/event relay. D-011 assigns durable campaign persistence to participant-local WorldState/PlayerState saves; a permanent Anchor database is not required. Server-side authority/authorization details remain a future design task.
 - Planning repository: decisions, source pins, roadmap, tests, build matrix, conversation handoff.
