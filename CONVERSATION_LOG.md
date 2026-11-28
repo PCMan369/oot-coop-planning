@@ -60,3 +60,10 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 - Keep TASK-002 design-only: do not request or wait for save files, do not create a splitter script; specify the round-trip test without claiming it passed.
 - Unverified bits are not given blanket defaults as sync rules; mark them unresolved, preserve them in migration, do not synchronize until verified (recorded as D-025).
 - Ownership table must explicitly cover heart containers, maximum health, heart pieces, wallet upgrades, rupees, capacity upgrades and individual equipment (RFC-001 §1.2).
+
+
+## 2026-11-27 — Map/compass and Gold Skulltula decisions
+
+- Confirmed maps and compasses can each be claimed once by every participant at the same reward location (D-026).
+- Set individual Skulltula collection as the new-campaign default (D-027); the group can change modes only until the first claim, which locks the mode (D-028).
+- Confirmed that a legacy save founding a shared-mode campaign seeds the shared consumed-location set from its existing `gsFlags`, while token counts remain personal (D-029).
