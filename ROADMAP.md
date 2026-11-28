@@ -6,12 +6,13 @@ This is an ordering proposal based on the confirmed decisions and current reposi
 
 - Pin and document the exact Shipwright, libultraship, HarkinianPad, and Anchor revisions used by each build.
 - Build and launch the current Anchor-enabled iOS/iPadOS app.
-- Establish two-client testing first, then four-client test scenarios.
-- Record which packets, save fields, actors, and world interactions already synchronize.
-- Identify a small repeatable test save/campaign that does not contain copyrighted game data in Git.
-- Start recording build results and repeatable issues in BUILD_HISTORY.md and TROUBLESHOOTING.md.
+- Establish two-client testing first, then four-client test scenarios. Prefer two local instances on one PC with separate save/config profiles; verify port and single-instance behavior.
+- Reuse existing Shipwright/SoH warp and debug tools. Create only a few reusable test saves/scenarios and automate state tests where practical.
+- Add co-op-specific developer controls only when existing tools cannot cover a repeated test. Gate any temporary tools out of release builds.
+- **Strict scope limit:** no polished debug panel or large test framework. If isolated dual-instance launching plus existing debug tools are sufficient, stop there and return to gameplay work. Do not spend substantial owner time building testing infrastructure.
+- Record source identity, test results, and repeatable failures in BUILD_HISTORY.md and TROUBLESHOOTING.md.
 
-**Exit condition:** We can reproduce the same baseline and distinguish existing functionality from missing co-op features.
+**Exit condition:** A repeatable, low-effort two-client test can verify core changes without replaying long sections of the game.
 
 ## Phase 1 — Persistent world/player save model and compatibility identity
 
