@@ -1,6 +1,6 @@
 # RFC-001 — WorldState / PlayerState Schema and Ownership Masks
 
-**Status:** Draft (TASK-002, checkpoint 2) — design only; not owner-approved; no implementation authorized.
+**Status:** Needs review (TASK-002 complete) — design only; not owner-approved; no implementation authorized.
 **Source pin:** `PCMan369/Shipwright` · `anchor-ios-networking` · `ad4168a4e46be941e51965c6b9ad7ad891310030` (read-only). Paths are under `soh/`.
 **Builds on:** [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md) (cited *Audit §n*), D-001…D-029, [SESSION_STATE_MODEL.md](SESSION_STATE_MODEL.md). Decisions and audit findings are referenced, not restated. **[U]** = not verified in source.
 

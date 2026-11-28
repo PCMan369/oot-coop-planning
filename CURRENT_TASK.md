@@ -6,9 +6,9 @@ This file is the live status board for the active AI-assisted task and the durab
 
 - **Task ID:** TASK-002
 - **Title:** WorldState / PlayerState schema and ownership-mask RFC (RFC-001)
-- **Status:** IN PROGRESS — final review pending
+- **Status:** COMPLETE (2026-11-28; source pin `ad4168a4e46be941e51965c6b9ad7ad891310030`; no source changes)
 - **Task type:** Design/RFC only — no implementation
-- **Last checkpoint:** 2026-11-28 03:34 UTC — checkpoint 2; [RFC-001_SAVE_SCHEMA.md](RFC-001_SAVE_SCHEMA.md)
+- **Last checkpoint:** 2026-11-28 03:50 UTC — final review; [RFC-001_SAVE_SCHEMA.md](RFC-001_SAVE_SCHEMA.md)
 - **Prior task:** TASK-001 (save audit) — COMPLETE, final commit `b7a5291`; report [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md) is now read-only evidence. Its checkpoint history is in git.
 
 ## Fixed source references
@@ -43,13 +43,18 @@ Owner-accepted inputs: D-001…D-029 in [DECISIONS.md](DECISIONS.md) (D-024 owne
 - [x] Schemas `world`/`player` (RFC §2); mask versioning (§3); legacy migration (§4); checkpoint behavior (§5).
 - [x] Round-trip test specification P1–P10 — **NOT RUN, by owner instruction** (§6).
 - [x] Next implementation task recommendation (§7).
-- [ ] Final review pass of the RFC (consistency, line references re-verified against the pin); then mark COMPLETE.
+- [x] Final review: cited lines re-verified at the pin (`z_parameter.c` L2317/L2320–2323, `macros.h` L74/L77–78, `z_inventory.c` L18–36, `z_player.c` L14039, `z64item.h` L109–115); upstream D-026…D-029 owner edits to the RFC reviewed and kept.
 
 ## Blockers and needs from the owner
 
 - Remaining owner review: individual-claim list (§1.4), checkpoint trigger set and acceptable loss window (OPEN_QUESTIONS Durability #1–#4). D-026…D-029 resolve the map/compass and Skulltula questions.
 
 ## Checkpoint log
+
+### 2026-11-28 03:50 UTC — final review
+- RFC-001 reviewed; status COMPLETE. Follow-ups (not started): TASK-003 offline mask table + split/recombine validator; audit tasks AUD-BIT, AUD-SW, AUD-CL; remaining owner review listed in RFC §7.
+- Round-trip test: specified only, NOT RUN.
+- Any source files changed: NO.
 
 ### 2026-11-28 03:34 UTC — checkpoint 2
 - Source commit: `ad4168a4e46be941e51965c6b9ad7ad891310030` (read-only; no source changes).
