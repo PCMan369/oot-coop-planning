@@ -2,7 +2,7 @@
 
 **Status:** Draft (TASK-002, checkpoint 2) — design only; not owner-approved; no implementation authorized.
 **Source pin:** `PCMan369/Shipwright` · `anchor-ios-networking` · `ad4168a4e46be941e51965c6b9ad7ad891310030` (read-only). Paths are under `soh/`.
-**Builds on:** [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md) (cited *Audit §n*), D-001…D-025, [SESSION_STATE_MODEL.md](SESSION_STATE_MODEL.md). Decisions and audit findings are referenced, not restated. **[U]** = not verified in source.
+**Builds on:** [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md) (cited *Audit §n*), D-001…D-029, [SESSION_STATE_MODEL.md](SESSION_STATE_MODEL.md). Decisions and audit findings are referenced, not restated. **[U]** = not verified in source.
 
 ## Section status
 
@@ -85,7 +85,7 @@ D-024 requires a claim list ("explicitly classified as individual rewards"); the
 Rules:
 1. A claim-list location's chest/collect/`itemGetInf` bit is routed to **P** (a *personal claim*): another player can still open that chest and get their own reward (D-019).
 2. Default membership proposal for review (owner-editable table): songs, heart pieces, heart containers, dungeon rewards (medallions/stones), boss keys, bottles, trade items, equipment items (swords, shields, tunics, boots, bags, wallets, quivers, strength/scale), key-item chests (ocarina, bow, hookshot, etc.). Everything else (rupee, ammo, small-key, map/compass-location treatment per D-004/D-017 aside) is W-consumed. Where one location can yield an ordinary or an individual reward by context, the table decides; unresolved entries stay on the W-consumed side but are listed for owner review **(proposal)**.
-3. Small keys follow D-004 (W-consumed location, P key). Maps and compasses: item is P (D-017); whether their *locations* are W-consumed or individually claimable is an **owner question** (R8).
+3. Small keys follow D-004 (W-consumed location, P key). Maps and compasses and their reward locations are personal/individually claimable (D-026); each participant can claim the same location once.
 4. Claim bits are the original scene-flag / `itemGetInf` bits, only routed to `player`, so no new encoding is needed (§2.3).
 
 ### 1.5 Unresolved register (verify before any bit moves to W)
@@ -99,7 +99,7 @@ Rules:
 | R5 | `sohStats` discovery bitsets (`entrancesDiscovered`, `scenesDiscovered`) | Stats vs area discovery | Kept in P as stats (D-024 "personal statistics"); area discovery uses `worldMapAreaData`/0xA0–0xBA |
 | R6 | Frog-song rewards 0xD0–0xD6 and other minigame rewards | Mixed reward kinds | Classify by reward item once R2 exists |
 | R7 | Opened-chest display for personal claims | A claim-list `chest` bit is personal, so a chest shows opened only for the claimant. Whether any actor logic assumes a shared bit **[U]** | Part of AUD-CL; runtime test later |
-| R8 | Map/compass locations: W-consumed or individually claimable | D-017 covers items only | **Owner question** |
+| R8 | Map/compass location claimability | Resolved: each participant can claim each location once (D-026) | Closed |
 | R9 | 4th heart piece rollover site; planted-bean scene state | Not located | AUD-BIT |
 | R10 | Boss-encounter state transport (D-020) | Not inspected | Later RFC-006 |
 
@@ -123,8 +123,8 @@ world {
     id:           string  // random 128-bit, created once
     createdAt:    int64   // not ship.stats.fileCreatedAt
     quest:        "vanilla" | "mq"   // from ship.quest.id; must match on join
-    skulltulaMode:"shared" | "individual"   // D-018; default is an OWNER decision
-    skulltulaModeLockedAtRevision: int | null   // lock at first GS claim (proposal)
+    skulltulaMode: "shared" | "individual"   // D-018; default "individual" (D-027)
+    skulltulaModeLockedAtRevision: int | null   // null until first GS claim; then locked (D-028)
   },
   revision:        int    // monotonic, +1 per accepted world change
   sourcePlayerId:  string // who produced this revision (D-002)
@@ -168,7 +168,7 @@ player {
 }
 ```
 
-Runtime view: effective `gSaveContext.gsFlags` = `player.claims.gsFlags` in *individual* mode, or `player.claims.gsFlags | world.gsConsumed` in *shared* mode. In shared mode a legacy file's own `gsFlags` are personal only; **seeding `world.gsConsumed` when a legacy file founds a shared campaign is an RFC-003 decision** (otherwise other players could re-collect Skulltulas the founder already took).
+Runtime view: effective `gSaveContext.gsFlags` = `player.claims.gsFlags` in *individual* mode, or `player.claims.gsFlags | world.gsConsumed` in *shared* mode. When a legacy save founds a campaign in shared mode, seed `world.gsConsumed` from that save's existing `gsFlags` (D-029); keep the founder's personal token count in PlayerState.
 
 All other SaveManager sections (`randomizer`, `sohStats`, trackers, `speedrun`) remain separate sections, unchanged (Audit §1); trackers are per-player views.
 
@@ -240,4 +240,4 @@ Reporting rule for the implementation task: results are listed per save file and
 
 Run in parallel as audit-only tasks (no code): **AUD-BIT** (R1, R3, R9), **AUD-SW** (R4), **AUD-CL** (R2, R6, R7). The U-class makes TASK-003 safe to start without them: unresolved bits are preserved, not shared. Only after TASK-003 passes P1–P10 on real saves should a later task integrate the sections into `SaveManager` and rewrite the Anchor snapshot/event filters.
 
-Owner decisions this RFC still needs: Skulltula default mode (D-018) and lock rule; map/compass location claimability (R8); individual-claim list review (§1.4); checkpoint trigger set and loss window (OPEN_QUESTIONS Durability #1–#4); legacy-founded shared-campaign Skulltula seeding (§2.3).
+Owner review still needed: individual-claim list (§1.4), checkpoint trigger set and acceptable loss window (OPEN_QUESTIONS Durability #1–#4). D-026…D-029 settle map/compass claimability, Skulltula default/lock behavior, and legacy seeding.
