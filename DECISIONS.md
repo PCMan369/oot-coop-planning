@@ -228,3 +228,32 @@ When a participant joins an existing campaign, show a short summary of meaningfu
 **Date: 2026-11-27**
 
 Save bits whose ownership has not been verified are not given blanket WorldState/PlayerState defaults as synchronization rules. They are marked unresolved, preserved verbatim during migration, and not synchronized until ownership is verified.
+
+
+## D-026 — Dungeon map and compass locations are individually claimable
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+Dungeon maps and compasses remain personal items (D-016, D-017), and each participant may claim the same map or compass reward location once for their own copy. Discovering rooms/floors remains shared; owning the map or compass is not required to receive shared exploration discoveries.
+
+## D-027 — Individual Gold Skulltula collection is the campaign default
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+New campaigns default to **individual** Gold Skulltula collection: each participant may collect each location once for their own personal token count. The group may choose shared pickup mode instead before any Skulltula has been claimed (D-018, D-028).
+
+## D-028 — Gold Skulltula mode locks after the first claim
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+The campaign's Gold Skulltula collection mode may be changed only before the first Skulltula location is claimed. The first claim locks the selected mode for the remainder of that campaign.
+
+## D-029 — Seed shared Skulltula consumption from the founding save
+
+**Status: Confirmed**  
+**Date: 2026-11-27**
+
+When a campaign is founded from a participant's legacy save in **shared** Skulltula mode, initialize the `world.gsConsumed` set from that founding save's existing `gsFlags`. This prevents locations already collected by the founding player from becoming available to the rest of the group. The founding player's personal token count remains personal.
