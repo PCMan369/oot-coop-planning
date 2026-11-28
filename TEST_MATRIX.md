@@ -10,23 +10,69 @@ These tests translate confirmed rules into observable pass/fail scenarios. Expan
 | WPS-02 | Player B is absent while A/C advance the campaign | B receives the latest world state on return; B keeps B's own inventory and progression |
 | WPS-03 | Session begins using Player A's selected world snapshot | Each participant's world-state component is aligned to the chosen campaign snapshot; no player-state component is imported from A |
 | WPS-04 | Session start is interrupted during world-state propagation | No participant is left with a silently half-applied state; use rollback/retry or a recoverable transaction |
-| WPS-05 | Player selects an older world snapshot | UI makes its age/progress visible and requires explicit confirmation; preserve a backup before overwrite (recommended safeguard) |
+| WPS-05 | Player selects an older world snapshot | UI makes its age/progress visible and requires explicit confirmation; preserve a backup before overwrite |
 | WPS-06 | Save and reload a participant after both components have changed | WorldState and PlayerState both round-trip correctly and remain independently addressable |
 | WPS-07 | Apply Player A's world snapshot to Player B | B's world component changes to A's selected snapshot; B's player component remains byte-for-byte or semantically unchanged |
 | WPS-08 | Update/checkpoint only a player's personal data | The shared world component is not accidentally modified |
-| WPS-09 | Update/checkpoint only the shared world | No rupees, ammo, health, equipment, keys, or other player-owned data are copied from the source player |
+| WPS-09 | Update/checkpoint only the shared world | No rupees, ammo, health, equipment, keys, scarecrow songs, or other player-owned data are copied from the source player |
 | WPS-10 | Migrate an older vanilla/Anchor save with no explicit world/player split | Migration preserves the old save's meaning, reports ambiguity safely, and never silently discards player data |
+| WPS-11 | A participant declines the campaign-world confirmation | Their local save and WorldState remain untouched |
+| WPS-12 | A participant accepts the campaign-world confirmation | Only WorldState is replaced; PlayerState remains unchanged and a recoverable pre-replacement WorldState backup exists |
+| WPS-13 | A joining player receives the difference summary | The summary identifies meaningful changes such as age/time, completed dungeons, story milestones, and major unlocks; a simple confirmation prompt is acceptable as the initial fallback |
 
-## Small keys and doors
+## Shared clock and age
 
 | ID | Scenario | Expected result |
 |---|---|---|
+| TIME-01 | One player advances the day/night clock | Every participant observes the same world time and day/night state |
+| TIME-02 | Players enter different scenes while time advances | Their scenes reflect the same campaign clock rather than independent local clocks |
+| AGE-01 | One player triggers a child/adult time-travel progression change | The shared campaign age changes for all participants |
+| AGE-02 | A player joins after the campaign changes age | After confirmation, the joining player loads the campaign age without losing personal progression |
+| AGE-03 | A player tries to remain in a different age from the campaign | The game prevents or resolves the mismatch; different ages are not maintained within one campaign |
+
+## Exploration, dungeon items, and keys
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| MAP-01 | Player A explores a dungeon room/floor | The discovery is reflected in shared exploration information for the other players |
+| MAP-02 | Player A obtains a dungeon map or compass | Other players do not receive ownership of that map/compass item |
+| DUN-01 | Player A obtains a boss key | The boss key remains in A's personal inventory; it is not copied to teammates |
 | KEY-01 | A claims a small key from a chest | A receives one key; the pickup location becomes empty for all players |
 | KEY-02 | B opens the same chest after A | B receives no duplicate key |
 | KEY-03 | A and B attempt to claim the same pickup concurrently | Only one claim succeeds; no duplicate key is created |
 | KEY-04 | A spends a key on a locked door | A's personal key count decreases; the door becomes unlocked for the shared world |
 | KEY-05 | B returns to the now-unlocked door | B can use the door without spending a second key |
 | KEY-06 | A is absent while holding unspent keys | Those keys remain A's personal property; they are not silently transferred or duplicated |
+
+## Gold Skulltula collection modes
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| GS-01 | Campaign uses shared pickup mode; A collects a Skulltula | A receives one personal token and the location is consumed for everyone |
+| GS-02 | Campaign uses shared pickup mode; B visits the same location later | B cannot collect another token from that globally consumed location |
+| GS-03 | Campaign uses individual pickup mode; A collects a Skulltula | A receives one personal token; the same location remains available to other participants |
+| GS-04 | Campaign uses individual pickup mode; B collects the same location | B receives one personal token; A cannot claim that location twice |
+| GS-05 | Participants join with different local Skulltula settings | The campaign's single selected mode is applied consistently; clients cannot use conflicting modes |
+| GS-06 | Two players claim the same Skulltula location at nearly the same time | The selected mode is enforced without duplicate claims by one player or incorrect global consumption |
+
+## Story rewards and boss encounters
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| REW-01 | A completes a dungeon and defeats its boss | Dungeon completion and boss defeat become shared WorldState; A receives their personal reward |
+| REW-02 | B visits that completed dungeon later | B can claim their personal Spiritual Stone without fighting the boss again |
+| REW-03 | C and D later claim the same reward | Each gets their own personal copy once; no duplicate claim for an individual player |
+| REW-04 | A shared boss takes damage from multiple players | All clients see one boss health/phase state; damage is not applied twice due to duplicated network events |
+| REW-05 | One player disconnects during a boss fight | Rejoining clients recover the authoritative shared boss state and defeat/reward status |
+| REW-06 | A boss is defeated while one participant is absent | The boss remains defeated globally; the absent participant can later claim their eligible personal reward |
+
+## Personal songs and Epona
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| PERS-01 | A records a scarecrow song | The song is stored for A only; B's recording remains unchanged |
+| EPONA-01 | A unlocks Epona | Epona becomes available to all participants as shared campaign progression |
+| EPONA-02 | A and B ride Epona in separate instances | Each player's horse/riding state is independent; one player's position/control does not overwrite the other's |
 
 ## Session membership / disconnect
 
