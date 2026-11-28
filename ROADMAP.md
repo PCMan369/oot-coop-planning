@@ -15,11 +15,12 @@ This is an ordering proposal based on the confirmed decisions and current reposi
 
 ## Phase 1 — Persistent world/player save model and compatibility identity
 
-- Audit SoH's save creation, serialization, load/save hooks, slots, and platform-specific storage.
+- Finish the field-by-field SoH save ownership audit. Distinguish shared fields, personal fields, bit-level mixed fields, and transient/runtime data.
 - Define independently serializable WorldState and PlayerState components in each participant's persisted save data. Decide whether they live in separate files or separate sections/records in one container based on the code audit.
-- Define a complete field-by-field ownership map. Do not guess whether a field is shared or personal.
+- Map the confirmed shared clock/day-night and shared age/time-travel progression into WorldState.
+- Map personal scarecrow songs, maps, compasses, boss keys, small keys, personal reward claims, and individual collectible counts into PlayerState where appropriate.
+- Define shared exploration discoveries, Epona unlock, campaign Skulltula mode, global pickup claims, and per-player reward claims in the correct state layer.
 - Define a durable campaign ID, participant identity/profile ID, and world revision/generation metadata.
-- Define globally unique pickup-location IDs and claim records.
 - Define network protocol, world-save schema, and player-save schema versions.
 - Design snapshot validation, atomic writes, backups, rollback, and migration before large-scale state sync.
 
@@ -30,12 +31,14 @@ This is an ordering proposal based on the confirmed decisions and current reposi
 - On session start, show compatible world snapshots available from participants.
 - Show useful metadata: owner, campaign identity, save/checkpoint time, schema version, revision, and progress summary.
 - Let the session admin/authorized selector choose the initial world snapshot.
-- Preserve a recoverable backup of each participant's current world component before replacement.
+- Before each participant applies the campaign world, show a short summary of meaningful differences and ask them to confirm. A simple confirmation prompt is an acceptable first implementation if a detailed comparison is too complex.
+- Preserve a recoverable backup of each participant's current WorldState before replacement.
 - Apply only the selected source's WorldState to participants; preserve every target's existing PlayerState.
+- A participant who declines must not have their local save or WorldState overwritten.
 - Make the selected snapshot the canonical session world and synchronize only the world layer to the group.
-- Reject incompatible campaign/schema revisions safely; visibly warn about stale snapshots and require deliberate confirmation if the owner approves that UX.
+- Reject incompatible campaign/schema revisions safely and visibly.
 
-**Exit condition:** Starting from Player A's world snapshot updates all participant world components without modifying any player component.
+**Exit condition:** Starting from Player A's world snapshot updates each accepting participant's world component without modifying any player component; declining leaves that participant's local data untouched.
 
 ## Phase 3 — Durable shared-world persistence and reconnect
 
@@ -49,25 +52,27 @@ This is an ordering proposal based on the confirmed decisions and current reposi
 
 **Exit condition:** Reproduce the four-player absent-player example across separate sessions, including a complete server restart and with no persistent server database, while proving each returning player's personal save is unchanged and already checkpointed world progress survives.
 
-## Phase 4 — Item claims, small keys, and doors
+## Phase 4 — Item claims, small keys, Skulltulas, and doors
 
-- Make each pickup location a stable, globally claimed ID.
-- Resolve simultaneous claims authoritatively so only one player receives a unique pickup.
-- Keep the item/key award in the claimant's personal inventory.
-- Keep the location empty for all players afterward.
-- When a player spends a small key, debit only that player's personal key count and synchronize the unlocked door as shared world state.
-- Test absent owners and ensure keys are not silently moved or duplicated.
+- Make globally unique pickup locations stable, globally claimed IDs.
+- Resolve simultaneous claims authoritatively so a unique pickup cannot be awarded twice.
+- Keep unique item/key awards in the claimant's personal inventory while consuming the shared pickup location.
+- Implement both approved Gold Skulltula modes: first-claim global consumption, or one personal claim per participant at the same location. Synchronize the selected campaign rule to all clients.
+- Keep a player's small-key count personal. When that player spends a key, debit only their inventory and synchronize the unlocked door as shared WorldState.
+- Support the per-player reward-claim model for collectibles that are individually claimable.
+- Test absent owners and ensure keys, tokens, and rewards are not silently transferred or duplicated.
 
-**Exit condition:** Concurrent pickup tests and key/door tests satisfy D-004.
+**Exit condition:** Concurrent pickup tests, both Skulltula modes, and key/door tests satisfy D-004 and D-018.
 
 ## Phase 5 — Shared dungeon exploration and mechanisms
 
 - Support players taking separate dungeon branches/rooms.
 - Synchronize appropriate shared switches, doors, barriers, chests, and mechanisms.
+- Synchronize room/floor exploration discoveries while retaining personal map/compass item ownership.
 - Ensure world flags remain consistent when players enter a room at different times.
 - Handle actor reinitialization when a player enters a scene after another player changed it.
 
-**Exit condition:** A dungeon can be explored concurrently without forcing player position/room synchronization.
+**Exit condition:** A dungeon can be explored concurrently without forcing player position/room synchronization, and map/compass ownership remains personal.
 
 ## Phase 6 — Shared ordinary enemies
 
@@ -83,18 +88,21 @@ This is an ordering proposal based on the confirmed decisions and current reposi
 
 - Synchronize boss identity, health, phases, vulnerability, attacks, and defeat state.
 - Define behavior when a player dies, disconnects, or enters late.
-- Award shared world completion while keeping player-specific rewards governed by the item rules.
+- Make boss/dungeon completion shared while recording and distributing each participant's personal reward claim separately.
+- Allow an eligible participant to claim their personal reward after the shared boss is already defeated, without respawning/replaying the boss.
 
-**Exit condition:** Representative boss fights complete reliably with two and four players.
+**Exit condition:** Representative boss fights complete reliably with two and four players; each eligible participant can claim their own reward once.
 
-## Phase 8 — Full quest progression and edge cases
+## Phase 8 — Full vanilla quest progression and edge cases
 
-- Cover story flags, dungeon completion, quest items, age changes, cutscenes, transitions, and other progression gates.
-- Resolve which rewards are per-player, globally unique, or governed by an SoH/co-op setting.
+- Cover shared story flags, dungeon completion, shared age/time-travel progression, shared day/night time, and player-specific cutscenes or reward claims.
+- Implement shared Epona unlock with independent player riding instances.
+- Keep scarecrow songs personal.
+- Resolve remaining heart, health, bottle, equipment, trade-item, and quest-reward ownership using the approved state model and save audit.
 - Test save/load, death, scene transitions, host loss, reconnect, and simultaneous actions.
-- Treat randomizer support as a separate compatibility effort unless explicitly brought into scope.
+- Complete the vanilla campaign cooperatively before beginning Randomizer compatibility.
 
-**Exit condition:** A vanilla campaign can be completed cooperatively without manual save editing or out-of-band state synchronization.
+**Exit condition:** A vanilla campaign can be completed cooperatively without manual save editing or out-of-band state synchronization. Randomizer support remains deferred.
 
 ## Phase 9 — Cross-platform compatibility and self-build experience
 
