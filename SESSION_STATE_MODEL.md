@@ -1,6 +1,6 @@
 # Session World-State Selection Model
 
-This document captures the owner's proposed session-start workflow and the required separation of persisted shared-world and individual-player data. It is a design model, not an implementation specification.
+This document captures the owner's session-start workflow and the required separation of persisted shared-world and individual-player data. It is a design model, not an implementation specification.
 
 ## Persistent save model
 
@@ -24,7 +24,33 @@ Each participant has two distinct, independently serializable save components:
 
 These must be separate data components with independent load/save/replace behaviour. They may ultimately be stored as separate files or as separate records/sections inside one save container; the physical layout is not decided yet.
 
-The shared WorldState includes campaign progression such as world/dungeon flags, shared mechanisms and doors, consumed pickup-location claims, and shared boss/world completion. The personal PlayerState includes that player's own inventory, rupees, ammunition, equipment, health, and individually owned items such as small keys. The precise field-by-field classification remains an open technical task.
+### WorldState — shared campaign data
+
+The working WorldState categories are:
+
+- Shared world clock and day/night cycle.
+- Shared current age (child/adult) and time-travel progression.
+- Shared campaign/story milestones, dungeon completion, world gates, switches, mechanisms, doors, and boss defeat state.
+- Shared room/floor exploration discoveries. This shares discovery information, not ownership of a map or compass item.
+- Globally consumed pickup locations and shared pickup-claim records.
+- Shared Epona availability/unlock.
+- Shared boss encounter state, including identity, health, phase, and defeat.
+- Campaign configuration, including the selected Gold Skulltula collection mode.
+- Campaign identity, schema/version metadata, and ordered world revision/checkpoint information.
+
+### PlayerState — individual participant data
+
+The working PlayerState categories are:
+
+- The participant's own inventory, rupees, ammunition, equipment, health, and other personal progression.
+- Personally owned dungeon maps, compasses, boss keys, and small keys.
+- Personal scarecrow-song recordings.
+- Personal Gold Skulltula token count and per-location claim record, regardless of the campaign's chosen collection mode.
+- Individually claimable story rewards, including each participant's own Spiritual Stone copy.
+- The participant's own Epona riding instance/state, separate from other players' horse instances.
+- Other personal reward and claim data identified by the field-by-field save audit.
+
+These are approved ownership directions, not a complete mapping of existing SoH fields. The source audit must still identify exact structs, bitfields, flags, serialization, and migration behaviour. Do not infer ownership of an entire existing struct from these examples.
 
 ## Session start: select a world source
 
@@ -32,10 +58,13 @@ The shared WorldState includes campaign progression such as world/dungeon flags,
 2. The game identifies compatible world snapshots for the intended campaign and shows who owns each snapshot and when it was saved.
 3. The session admin or another authorized decision-maker chooses which participant's WorldState becomes the starting world.
 4. The chosen WorldState is treated as the canonical starting snapshot for this session. This is a selection, not an automatic merge of divergent world histories.
-5. The selected world component is applied to each participant's saved world component. Each participant's own PlayerState is preserved exactly.
-6. The session begins from that canonical world, and accepted world changes become the new shared campaign progress.
+5. Before a participant's local world is replaced, show a short summary of meaningful differences between the selected campaign world and that participant's current world. The summary should cover key details such as current age/time, major story milestones, completed dungeons, and important unlocks.
+6. Ask that participant to confirm whether to proceed. If a trustworthy comparison summary is too complex to implement initially, a simple confirmation prompt is an acceptable fallback.
+7. If the participant declines, do not overwrite their local save or WorldState and do not silently put them into the campaign.
+8. If the participant accepts, preserve a recoverable backup of their current WorldState, then apply only the selected campaign WorldState. Their PlayerState remains unchanged.
+9. The selected WorldState becomes the canonical starting world, and accepted world changes become shared campaign progress.
 
-Before replacing a participant's world component, preserve a recoverable backup. Showing save time, campaign identity, revision/progress summary, and warning about an older snapshot is a strongly recommended safeguard. Exact UI and confirmation rules remain open.
+The selected source UI should identify the campaign, source participant, save/checkpoint time, and revision. Stale or incompatible snapshots must be clearly identified. The exact selector layout and campaign-branching workflow remain open.
 
 ## During the session
 
@@ -49,32 +78,71 @@ Before replacing a participant's world component, preserve a recoverable backup.
       world    world    world    world
       mirror   mirror   mirror   mirror
 
-      (each world component is a copy/checkpoint)
+      Player A events -> PlayerState A only
+      Player B events -> PlayerState B only
+      Player C events -> PlayerState C only
+      Player D events -> PlayerState D only
 
-    Player A events -> PlayerState A only
-    Player B events -> PlayerState B only
-    Player C events -> PlayerState C only
-    Player D events -> PlayerState D only
+Shared events update the canonical WorldState and are replicated/checkpointed to participant world components. Examples include shared time/age changes, dungeon switches, consumed unique pickup locations, unlocked doors, shared boss damage/defeat, and story milestones.
 
-Shared events (for example, a dungeon switch, consumed chest/key location, unlocked door, or defeated boss) update the canonical world state and are replicated/checkpointed to participants' world components. Personal events (for example, earning rupees, using Deku Nuts, receiving a personal item, taking damage, or owning/spending a key) update only the affected player's player component, except that an associated world effect such as an unlocked door is shared.
+Personal events update only the affected participant's PlayerState. Examples include earning rupees, using ammunition, receiving a personal item, taking damage, learning a scarecrow song, owning/spending a key, or claiming an individual reward. A personal event may cause a separate shared world effect: for example, spending a personal small key changes that player's key count, while the resulting unlocked door is shared.
 
-The system must ensure that a world-state update cannot accidentally copy a teammate's personal inventory or overwrite the local player's profile.
+The system must ensure that a WorldState update cannot accidentally copy a teammate's personal inventory or overwrite the local player's profile.
+
+## Specific campaign rules
+
+### Shared clock and age
+
+- All players use one campaign day/night cycle.
+- Child/adult age and time-travel progression are shared; players do not independently remain in different ages.
+- Exact clock advancement, pause, and simultaneous time-changing action rules remain technical design questions.
+
+### Exploration, dungeon items, and keys
+
+- Dungeon room/floor exploration discoveries are shared.
+- Map and compass item ownership is personal.
+- Dungeon maps, compasses, and boss keys are personal PlayerState data.
+- Small keys follow D-004: the first claimant receives the key personally, the pickup location becomes globally consumed, and the unlocked door is shared.
+- Shared discovery must not accidentally award a map/compass item or copy a teammate's keys.
+
+### Gold Skulltulas
+
+The campaign stores one selected collection mode, shared consistently across all clients:
+
+1. **Shared pickup mode:** First collector receives one token in their own personal count; the location is then globally consumed for everyone.
+2. **Individual pickup mode:** Each participant may collect the same location once and receive a token in their own personal count.
+
+In both modes, token counts are personal. The mode is a group/campaign choice, not an independent per-player option. Default mode and whether it can be changed after collection begins remain open.
+
+### Story rewards and bosses
+
+- Shared dungeon/story completion is recorded once in WorldState.
+- Rewards intended for each player are represented by individual claim records and stored in that player's PlayerState.
+- Example: player A completes a dungeon and defeats its boss. The dungeon completion and boss defeat become shared. Players B/C/D can later visit the completed dungeon and each claim their own Spiritual Stone copy without repeating the boss fight. Each player can claim their own copy once.
+- A boss is one shared encounter with synchronized health, phases, and defeat state. Each eligible player receives their own personal reward.
+
+### Epona and scarecrow songs
+
+- Epona's availability/unlock is shared campaign progression.
+- Each participant has their own riding instance/state; the design does not require one shared horse position controlled by all players.
+- Scarecrow-song recordings remain personal to the player who learned/recorded them.
 
 ## Reconnecting after missing a session
 
 A returning player receives:
 
-- The latest canonical/shared WorldState.
+- The latest compatible canonical WorldState, subject to the joining confirmation and backup flow.
 - Their own saved PlayerState.
 
-They do **not** receive the inventory, currency, ammo, keys, equipment, health, or personal progression of the player whose world snapshot was selected or of any teammate.
+They do not receive the inventory, currency, ammunition, keys, equipment, health, scarecrow songs, or personal reward ownership of the player whose world snapshot was selected or of any teammate.
 
 ## Example: four players, one absent
 
 - Session 1: A/B/C/D play together and reach 1/3 of a dungeon.
 - Session 2: A/B/C continue and reach 2/3. D is absent.
 - Session 3: A/B/C/D start again. The admin selects the latest compatible world snapshot, normally one of A/B/C's synchronized copies.
-- D's WorldState is brought to 2/3. D's PlayerState remains D's own and is not modified by what A/B/C earned during Session 2.
+- D reviews the campaign-world change summary and confirms. D's WorldState is brought to 2/3. D's PlayerState remains D's own and is not modified by what A/B/C earned during Session 2.
+- If D declines, D's local save remains untouched.
 
 ## Durability and recovery constraints
 
@@ -88,7 +156,7 @@ The intended recovery path is:
 4. Only that WorldState is copied to the other participants. Each local PlayerState remains unchanged.
 5. A missing or stale participant can catch up from the selected durable world snapshot, without querying a historical room on the relay.
 
-A server-side database is **not required** for this design. Avoid making a paid or always-on host a requirement. A campaign export/import file can be an additional recovery/backup tool, but it should not be the only normal persistence mechanism if every participant already has local durable save storage.
+A server-side database is not required for this design. Avoid making a paid or always-on host a requirement. A campaign export/import file can be an additional recovery/backup tool, but it should not be the only normal persistence mechanism if every participant already has local durable save storage.
 
 The implementation still needs to define and test:
 
