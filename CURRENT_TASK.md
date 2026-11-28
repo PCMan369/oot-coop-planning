@@ -1,83 +1,67 @@
 # Current Task — Cross-Account Work Checkpoint
 
-This file is the live status board for the active AI-assisted task and the durable handoff point between Claude accounts. Update it at meaningful checkpoints; do not rely on chat history.
+This is the live task and handoff source. Follow its sequence; do not rely on chat history.
 
 ## Active task
 
-- **Task ID:** TASK-002
-- **Title:** WorldState / PlayerState schema and ownership-mask RFC (RFC-001)
-- **Status:** COMPLETE (2026-11-28; source pin `ad4168a4e46be941e51965c6b9ad7ad891310030`; no source changes)
-- **Task type:** Design/RFC only — no implementation
-- **Last checkpoint:** 2026-11-28 03:50 UTC — final review; [RFC-001_SAVE_SCHEMA.md](RFC-001_SAVE_SCHEMA.md)
-- **Prior task:** TASK-001 (save audit) — COMPLETE, final commit `b7a5291`; report [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md) is now read-only evidence. Its checkpoint history is in git.
+- **Task ID:** TASK-002R
+- **Title:** RFC-001 review corrections and focused source audits
+- **Status:** READY FOR CLAUDE — owner-authorized sequence
+- **Task type:** RFC correction + read-only source investigation; no game-code implementation
+- **Prior task:** TASK-002 — COMPLETE at `404ec8959d5791445027a47478143655e6f2e424`. Do not reopen it.
+- **Current RFC:** [RFC-001_SAVE_SCHEMA.md](RFC-001_SAVE_SCHEMA.md), status **Needs review**; not owner-approved.
 
 ## Fixed source references
 
-- **Shipwright:** https://github.com/PCMan369/Shipwright · branch `anchor-ios-networking` · commit `ad4168a4e46be941e51965c6b9ad7ad891310030` (read-only). Re-verify the pin before source reads; do not substitute.
-- **Planning repository:** https://github.com/PCMan369/oot-coop-planning (main)
-- Other source repositories (libultraship, HarkinianPad, Anchor): read-only.
+- **Shipwright:** https://github.com/PCMan369/Shipwright · branch `anchor-ios-networking` · commit `ad4168a4e46be941e51965c6b9ad7ad891310030` (read-only). Verify this exact pin before source reads; do not substitute another branch or revision.
+- **Planning repository:** https://github.com/PCMan369/oot-coop-planning · `main`
+- Other source repositories (libultraship, HarkinianPad, Anchor): read-only and only consult if directly needed.
 
-## Goals
+## Required sequence
 
-1. Finalize the field/bit ownership table; list unresolved source ambiguities instead of guessing.
-2. Define concise `WorldState` and `PlayerState` schemas: campaign metadata, Skulltula modes, individual reward claims.
-3. Define ownership-mask versioning, legacy-save migration, and safe checkpoint behavior.
-4. Specify a read-only round-trip test (split and recombine existing vanilla saves without losing persistent data).
-5. Conclude with a concise RFC and a recommended next implementation task.
+### 1. Make five targeted corrections to RFC-001
 
-Owner-accepted inputs: D-001…D-029 in [DECISIONS.md](DECISIONS.md) (D-024 ownership defaults; D-025 unverified bits are preserved, not synchronized).
+1. **Unresolved claim-list locations:** Remove the blanket rule that unresolved entries stay on the W-consumed side. Any location whose reward/ownership is not verified remains U/unsynchronized and is excluded from the active W/P claim table until classified. Do not silently convert an unknown reward into a globally consumed pickup.
+2. **Small-key spending:** A key spend changes personal PlayerState (key count) and shared WorldState (door state). Persist both changes in the same atomic save write. A door/switch-only event may be world-only only when it has no personal-state effect.
+3. **Legacy Skulltula seeding:** For a legacy save founding a **shared-mode** campaign, initialize `world.gsConsumed` from the founder's existing `gsFlags`, while retaining the founder's personal token count/claims in PlayerState. For **individual** mode, leave `world.gsConsumed` empty. Follow D-029.
+4. **Unsupported versions vs recovery:** An unknown/mismatched schema or mask version must not trigger automatic fallback to `.prev`; preserve the unsupported file and require a compatible build or explicit recovery choice. Use `.prev` fallback only when the current file is demonstrably corrupt/truncated, not merely newer or unsupported.
+5. **Stats/section duplication:** Clarify the logical ownership and physical SaveManager layout without representing the same section twice. Keep `ship.stats` and local file metadata player-local. Keep separate SaveManager sections (including `sohStats`, trackers and `speedrun`, plus `randomizer` where applicable) as sibling sections, unchanged and not nested again under `player.stats`. Preserve the existing no-randomizer-splitting rule.
 
-**Owner clarifications (checkpoint 2):** design-only — do not request save files or create a splitter script; the round-trip test is specified, never claimed as passed. Core personal progression (heart containers, max health, heart pieces, wallet upgrades, rupees, capacity upgrades, individual equipment) must be explicit in the ownership table.
+Keep the edits targeted; do not redesign the RFC or weaken the W allow-list/U-by-default rule.
 
-## Allowed changes
+### 2. Finish the three focused audits, in this order
 
-- Only these planning-repository files: `CURRENT_TASK.md`, `RFC-001_SAVE_SCHEMA.md`, and the protocol-required bookkeeping already made at checkpoint 1 (`DECISIONS.md` D-024/D-025, `CONVERSATION_LOG.md`, `FEATURE_RFCS.md` RFC-001 status, `OPEN_QUESTIONS.md` resolution notes). Do not add other files without owner approval.
-- No code, no source-repository changes, no builds, no changes to game saves, no source-pin changes.
-- Do not claim a round-trip test passed unless it was actually run on suitable real vanilla saves.
+- **AUD-SW (R4):** Trace `sceneFlags[].swch` and `.clear` consumers bit-by-bit. Separate stable shared mechanism/progression state from transient state. Keep any unverified bit U; cite exact source paths and line/function evidence. Recheck the listed Water Temple, Forest Temple and collapse-timer cases.
+- **AUD-BIT (R1, R3, R9):** Trace relevant unnamed `eventChkInf`, `itemGetInf`, `infTable`, `sceneFlags.unk` and `cutsceneIndex` consumers as practical; distinguish blue-warp/dungeon completion from personal reward claims; locate the fourth-heart-piece rollover path and classify planted-bean scene state. Do not force a classification when evidence is insufficient.
+- **AUD-CL (R2, R6, R7):** Verify `Location` constructor argument meanings in `location_list.cpp`; classify Frog-song/minigame rewards by actual reward; inspect whether personal chest-claim flags affect actor/display logic. Produce a source-backed proposed claim table with unresolved entries clearly marked U. Runtime testing can remain a later test requirement.
 
-## Progress checklist
+Record findings in the relevant RFC sections/tables; do not create a separate report unless genuinely necessary. Do not modify Shipwright or any other source repository.
 
-- [x] Read required docs; sync planning repo; verify source pin.
-- [x] Record D-024 and D-025.
-- [x] Ownership rules and table: classes W/P/T/U, allow-list, core personal progression, bit groups, unresolved register R1–R10 (RFC §1).
-- [x] Schemas `world`/`player` (RFC §2); mask versioning (§3); legacy migration (§4); checkpoint behavior (§5).
-- [x] Round-trip test specification P1–P10 — **NOT RUN, by owner instruction** (§6).
-- [x] Next implementation task recommendation (§7).
-- [x] Final review: cited lines re-verified at the pin (`z_parameter.c` L2317/L2320–2323, `macros.h` L74/L77–78, `z_inventory.c` L18–36, `z_player.c` L14039, `z64item.h` L109–115); upstream D-026…D-029 owner edits to the RFC reviewed and kept.
+### 3. Stop for owner review
 
-## Blockers and needs from the owner
+After the five corrections and all three audits:
+- Update this file with a concise checkpoint and exact remaining owner decisions.
+- Keep RFC-001 and `FEATURE_RFCS.md` at **Needs review**.
+- Hand back the proposed individual-claim categories for owner review and the checkpoint policy questions in `OPEN_QUESTIONS.md` → Durability #1–#4.
+- Do **not** approve RFC-001, start TASK-003, create `tools/`, or change source code. Wait for explicit owner review/approval.
 
-- Remaining owner review: individual-claim list (§1.4), checkpoint trigger set and acceptable loss window (OPEN_QUESTIONS Durability #1–#4). D-026…D-029 resolve the map/compass and Skulltula questions.
+## Allowed changes and hard limits
 
-## Checkpoint log
+- Planning repo only: `CURRENT_TASK.md`, `RFC-001_SAVE_SCHEMA.md`, and a short dated `CONVERSATION_LOG.md` checkpoint if needed. Do not edit other planning files unless required to keep task status accurate.
+- Shipwright source is strictly read-only at the pinned commit above. Other source repositories are read-only.
+- No code implementation, builds, save-file edits, real-save requests, protocol changes, source pin changes, or custom test tooling.
+- No re-auditing completed TASK-001/TASK-002 work except where directly needed to answer one of the named audit items.
+- Preserve all files and existing history. Keep diffs small and checkpoint before usage limits.
 
-### 2026-11-28 03:50 UTC — final review
-- RFC-001 reviewed; status COMPLETE. Follow-ups (not started): TASK-003 offline mask table + split/recombine validator; audit tasks AUD-BIT, AUD-SW, AUD-CL; remaining owner review listed in RFC §7.
-- Round-trip test: specified only, NOT RUN.
-- Any source files changed: NO.
+## Completion checklist
 
-### 2026-11-28 03:34 UTC — checkpoint 2
-- Source commit: `ad4168a4e46be941e51965c6b9ad7ad891310030` (read-only; no source changes).
-- Verified this checkpoint: heart pieces are `questItems & 0xF0000000` (bits 28–31; `z_parameter.c` L2317), correcting bit 0x18; upgrade masks/shifts and wallet capacities (`z_inventory.c` L18–36); wallet/heart container item paths (`z_parameter.c` L2068–2079, L2320–2324); startup scan reads `sections["base"]` (`SaveManager.cpp` L694–723) so a split file needs a new meta feed.
-- Not verified: 4th heart-piece rollover site; `Location::Chest` argument meanings; per-bit consumers (kept as unresolved).
-- Exact next action: final review of `RFC-001_SAVE_SCHEMA.md` (consistency; confirm cited line numbers), then mark COMPLETE. Do not start TASK-003.
-- Any source files changed: NO.
+- [ ] Five RFC corrections made and checked for internal consistency.
+- [ ] AUD-SW complete or each unresolved bit explicitly retained as U with reason.
+- [ ] AUD-BIT complete or each unresolved item explicitly retained as U with reason.
+- [ ] AUD-CL complete or each unresolved item explicitly retained as U with reason.
+- [ ] Evidence paths/line references recorded; no source files changed.
+- [ ] Owner-review handoff prepared; RFC remains **Needs review**; TASK-003 not started.
 
-### 2026-11-28 03:26 UTC — checkpoint 1
-- Account/session label: Claude Code session (cloud)
-- Source commit: `ad4168a4e46be941e51965c6b9ad7ad891310030` (local clone HEAD verified equal to pin)
-- Areas inspected: planning docs (`CURRENT_TASK.md`, `DECISIONS.md`, `SESSION_STATE_MODEL.md`, `AI_HANDOFF.md`, `FEATURE_RFCS.md`, `OPEN_QUESTIONS.md`, `CONVERSATION_LOG.md` tail, `TEST_MATRIX.md` save rows); Shipwright `soh/soh/Enhancements/randomizer/location_list.cpp`, `location.h`; filesystem search for saves.
-- Verified findings: `locationTable` has 745 entries with check type, scene, actor params, flag and vanilla item — usable as a read-only catalogue for the individual-claim list (field semantics partly unverified); no real SoH saves available in the workspace.
-- Open questions: ambiguities A1–A7 in RFC §1.2; real-save availability.
-- Progress checklist updated: see above.
-- Report sections updated: RFC §1 (deltas, ambiguities), status table, §6 prerequisite.
-- Exact next action: (1) trace A2–A6: grep `Flags_GetEventChkInf`/`Flags_GetInfTable`/`Flags_GetItemGetInf` consumers (and `GET_*_FLAG` macros) for the named bit groups in `z64save.h` L496–909, and read `location_list.cpp`'s `Location::` constructors for field meanings (A1); (2) finalize RFC §1 as a compact mask table (per field; per bit group for mixed words); (3) write §2 schemas; (4) checkpoint and push.
-- Any source files changed: NO.
+## Handoff rule
 
-## Handoff instructions
-
-When usage is running low or work must stop: update the checklist and log, save verified findings to the RFC, set status **PAUSED — HANDOFF READY**, write the exact next action and blockers, and give the owner a short handoff note. If GitHub writing is unavailable, output the complete checkpoint text for the owner to save. The next account must read this file and the RFC first, compare the latest checkpoint to the source pin, and continue from the first unchecked item without redoing completed work.
-
-## Completion
-
-When every checklist item is complete and the RFC is reviewed: set status **COMPLETE**, record the final source commit and date, and list follow-up tasks separately without starting them.
+Before stopping, record what changed, evidence/source pin, completed and incomplete audit items, exact next action, and whether any source files changed. If the work cannot be finished, mark **PAUSED — HANDOFF READY** and leave the next exact action.
