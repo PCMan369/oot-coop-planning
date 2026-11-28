@@ -2,19 +2,26 @@
 
 ## Goal
 
-Plan and build shared-world, not shared-progression co-op for Ocarina of Time using Ship of Harkinian (SoH), Anchor, and the existing iOS/iPadOS port (HarkinianPad).
+Plan and build shared-world, individual-progression co-op for Ocarina of Time using Ship of Harkinian (SoH), Anchor, and the existing iOS/iPadOS port (HarkinianPad).
 
 ## Confirmed design rules
 
 - Each participant's persistent save data keeps two independently serializable components: shared WorldState and personal PlayerState. Their physical storage as separate files versus separate sections/records is still open.
-- At the beginning of each multiplayer session, an authorized session admin/host selects one participant's saved world state as the starting world state.
-- The selected world component seeds the shared session and is synchronized to participants' saved world-state components. Each participant's own player-state component is preserved and never replaced by the selected source's player state.
-- If a player misses a session, they receive the latest shared world state when they return, but their own personal inventory/progression remains theirs.
-- Small-key pickup locations are globally one-time. The first player to claim a key receives it personally; the location is empty for everyone else.
-- Small keys remain with their owner. Spending a key consumes it from that player's inventory; the corresponding locked door becomes unlocked for everyone.
-- Where behaviour is uncertain or a multiplayer rule intentionally differs from normal SoH, consider a session-wide SoH behaviour / Co-op behaviour setting. Do not make every rule optional: core anti-duplication and save-separation rules remain mandatory.
-- Supported targets: iOS/iPadOS, macOS Intel and Apple Silicon, Windows, and Linux generally (CachyOS is a priority local test). Consoles are out of scope for now.
+- At the beginning of each multiplayer session, an authorized session admin/host selects one participant's saved WorldState as the starting world.
+- The selected world component seeds the shared session and is synchronized to participants' saved WorldState components. Each participant's own PlayerState is preserved and never replaced by the selected source's player state.
+- A joining participant should see a short summary of meaningful campaign-world changes and confirm before their WorldState is replaced. If a reliable summary is too difficult initially, a simple confirmation prompt is acceptable. Declining leaves local data untouched; accepting imports only WorldState after preserving a recoverable backup.
+- If a player misses a session, they receive the latest shared WorldState when they return, but their own personal inventory/progression remains theirs.
+- The campaign has one shared day/night clock and one shared current age/time-travel progression. Players do not independently remain child/adult in the same campaign.
+- Scarecrow songs are personal. Epona's availability/unlock is shared, but each participant has their own riding instance/state.
+- Dungeon room/floor exploration discoveries are shared. Map and compass ownership is personal.
+- Dungeon maps, compasses, and boss keys are personal. Small-key pickup locations are globally one-time: the first player to claim a key receives it personally; the location is empty for everyone else. Small keys remain with their owner, while the corresponding unlocked door becomes shared.
+- Gold Skulltula collection is a campaign-level group choice: either first collector receives a personal token and globally consumes the location, or every participant can claim the same location once for their own personal token. Token counts are personal in both modes.
+- Shared story/dungeon milestones are recorded once in WorldState, while individually claimable rewards are stored per player. For example, one player can complete a dungeon and defeat its boss; other players can later visit the completed dungeon and claim their own Spiritual Stone copy without replaying the boss.
+- Bosses are one shared encounter with shared health, phases, and defeat state; eligible participants receive individual personal rewards.
+- The first complete target is reliable vanilla OoT co-op. Randomizer support is deferred until vanilla co-op works reliably.
+- Keep campaign settings small and understandable. The Skulltula collection mode is an explicitly approved campaign-level option. Core requirements such as WorldState/PlayerState separation, unique small-key claims, compatible versions, and durability are not optional settings.
 - All players must run the same multiplayer/gameplay version. A client with a mismatched version should be prevented from joining or loading the campaign.
+- Supported targets: iOS/iPadOS, macOS Intel and Apple Silicon, Windows, and Linux generally (CachyOS is a priority local test). Consoles are out of scope for now.
 - No paid services, subscriptions, paid runners, or required paid hosting. Do not require GitHub ARM64 runners; previous attempts to start those jobs failed for the owner.
 - Desktop family members should be able to build their own copy from source using a guided, preferably one-click workflow. Do not assume the owner will distribute prebuilt desktop executables. Mobile may be handled differently.
 
@@ -22,7 +29,11 @@ Plan and build shared-world, not shared-progression co-op for Ocarina of Time us
 
 Persist WorldState and PlayerState as separate components for every participant. At session start, the authorized person chooses one participant's compatible world snapshot. Only that selected WorldState is propagated to the group; every recipient's PlayerState remains unchanged. During play, one canonical session world is updated by accepted shared events and checkpointed to participant world copies. On reconnect, restore the latest canonical world layer alongside the returning player's own personal layer.
 
-Before applying a selected snapshot, show its owner, campaign identity, save time/revision, and progress summary. Preserve a rollback copy before replacing any participant's world component. These are proposed safeguards; exact UI details remain open.
+WorldState includes shared clock/day-night, shared age/time-travel progression, exploration discoveries, story/dungeon milestones, door/mechanism state, globally consumed pickup locations, shared boss state, Epona unlock, and campaign rules. PlayerState includes personal inventory/progression, maps/compasses/boss keys/small keys, scarecrow songs, individual Skulltula counts/claims, personal Epona riding state, and individual reward claims. These are working ownership categories, not a substitute for the remaining field-by-field source audit.
+
+Before applying a selected snapshot, show the joining participant a short difference summary and ask for confirmation; a basic confirmation prompt is an acceptable fallback. Preserve a rollback copy before replacing any participant's WorldState. Accepting imports only WorldState. Declining leaves local data untouched.
+
+The campaign's Gold Skulltula mode is chosen by the group and synchronized to every client. In shared pickup mode, the first claim consumes the location globally. In individual pickup mode, each participant may claim a location once. Both modes award personal token counts.
 
 ## Existing code reality
 
@@ -31,7 +42,7 @@ Before applying a selected snapshot, show its owner, campaign identity, save tim
 - Anchor room/server state is temporary session infrastructure, not the campaign's permanent home. Per D-011, already checkpointed WorldState and each participant's PlayerState must survive room closure and server restarts; no permanent server-side database is required. Uncheckpointed events still need a defined crash-safe checkpoint/acknowledgment policy. The server removes inactive rooms after five minutes and its 512-entry team event queue can discard older events.
 - Current dungeon-item synchronization sends dungeon item and key counts. It does not yet implement the agreed unique pickup-location ledger with personal key ownership.
 - Current actor hooks synchronize selected mechanisms/doors and remote player avatars. Do not assume generic ordinary-enemy or boss state synchronization already exists.
-- Current room settings include a broad syncItemsAndFlags option. A more granular, documented co-op settings model may be needed.
+- Current room settings include a broad syncItemsAndFlags option. The desired settings model should remain small and include the approved campaign-level Skulltula mode.
 
 ## Repository map at the time of the initial audit (2026-11-27)
 
@@ -48,7 +59,7 @@ Always re-check branch heads and sources.lock.json before basing a code change o
 
 - Start every AI work session by reading CURRENT_TASK.md, then follow AI_HANDOFF.md. The task tracker is the cross-account source of truth; private chat history is not shared.
 - Read this file, DECISIONS.md, SESSION_STATE_MODEL.md, and OPEN_QUESTIONS.md before proposing architecture or changing code.
-- Treat only entries marked **Confirmed** in DECISIONS.md as owner requirements. Keep proposals separate in OPEN_QUESTIONS.md or FEATURE_RFCS.md until the owner approves them.
+- Treat only entries marked Confirmed in DECISIONS.md as owner requirements. Keep proposals separate in OPEN_QUESTIONS.md or FEATURE_RFCS.md until the owner approves them.
 - When the owner clarifies or decides something, update DECISIONS.md, append to CONVERSATION_LOG.md, and update affected design/test/build docs in the same work session.
 - For an active task, keep CURRENT_TASK.md and its linked report updated at meaningful checkpoints. Before an AI account stops, mark the task PAUSED — HANDOFF READY and record the exact next action. A new account must read the checkpoint and continue rather than restart.
 - For a proposed substantial feature, create/update an RFC before implementation.
