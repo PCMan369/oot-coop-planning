@@ -38,7 +38,6 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 
 1. Which additional mechanics, if any, genuinely need a SoH behaviour versus Co-op behaviour option?
 2. Should campaign rules be locked at campaign creation, or can the host change permitted options later? Any change must be synchronized and clearly presented to all participants.
-3. What should the default be for the Gold Skulltula mode in a new campaign?
 
 ## Durability, checkpointing, and authority
 
