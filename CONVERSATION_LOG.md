@@ -71,3 +71,13 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 ## 2026-11-28 — TASK-002R audits complete
 
 - Five RFC-001 corrections applied; AUD-SW, AUD-BIT and AUD-CL results recorded in the RFC. RFC-001 remains Needs review. Owner decisions are listed in `CURRENT_TASK.md`.
+
+
+## 2026-11-28 — Owner approval of RFC-001 audit decisions
+
+- Approved conservative scene-flag ownership: Water Temple `swch` 0x1C–0x1E is W; Forest Temple Poe-fight marker `swch` 0x1B is T; other untraced `swch` and all `clear` bits remain U pending runtime observation. Word-level sharing is rejected (D-030).
+- Approved the RFC-001 A/B/C/U reward categories and boundaries, including Great Fairy rewards, static bottle reward chests, the Frog minigame rupee/heart-piece split, and the rule that mechanism-coupled or otherwise unclassified locations remain U (D-031).
+- Confirmed `infTable[26]` dungeon-entrance discovery as shared W; `sohStats` discovery statistics remain personal (D-032).
+- Approved disabling Bottle Adventure during co-op while preserving affected data locally as U; ordinary single-player behavior remains available (D-033).
+- Approved v1 checkpoint policy: durable critical writes before broadcast with zero acknowledged-loss window; at most 30 seconds for noncritical WorldState-only batching; full snapshots plus verified `.prev`; non-authoritative participant mirrors do not block play; Anchor remains relay. Platform file/directory sync durability must be verified (D-034).
+- RFC-001 remains **Needs review** pending a final consistency pass. TASK-003, tooling, and all source-code changes remain unauthorized and unstarted.
