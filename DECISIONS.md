@@ -257,3 +257,62 @@ The campaign's Gold Skulltula collection mode may be changed only before the fir
 **Date: 2026-11-27**
 
 When a campaign is founded from a participant's legacy save in **shared** Skulltula mode, initialize the `world.gsConsumed` set from that founding save's existing `gsFlags`. This prevents locations already collected by the founding player from becoming available to the rest of the group. The founding player's personal token count remains personal.
+
+
+## D-030 — Conservative ownership for dungeon switch and clear flags
+
+**Status: Confirmed**  
+**Date: 2026-11-28**
+
+Use only the specifically supported bit-level classifications; do not share entire `swch` or `clear` words.
+
+- Water Temple `sceneFlags[5].swch` bits `0x1C–0x1E` represent persistent water-level progress and are **W**.
+- Forest Temple `swch` bit `0x1B` is the temporary Poe Sisters fight marker and is **T**.
+- All other untraced persisted `swch` bits remain **U** pending runtime flag observation.
+- All `clear` bits remain **U** pending runtime flag observation because the flag is not uniformly monotonic.
+- No word-level W classification or exception-list shortcut is approved.
+
+## D-031 — Approve the RFC-001 A/B/C/U individual-claim categories
+
+**Status: Confirmed**  
+**Date: 2026-11-28**
+
+Approve the proposed claim categories in RFC-001 §1.4 with these boundaries:
+
+- **A — personal, individually claimable:** heart pieces and containers; Spiritual Stones and medallions; boss keys, maps and compasses; essential equipment and upgrades; key-item and gift rewards; learned songs; and Great Fairy rewards. Static bottle reward chests are A. The reward itself is personal; any separate shared access/unlock remains WorldState.
+- **B — globally consumed ordinary pickups:** rupees, ammunition/refills, and ordinary unique pickups. Small-key pickup locations are globally consumed, while the key remains personal, and spending it changes the personal key count plus shared door state atomically (D-004).
+- **C — Gold Skulltulas:** follow D-018 and D-027–D-029; no change to the approved campaign modes.
+- **U — unclassified and unsynchronized:** trade-chain rewards (including bottles obtained through trade), shops, merchants, scrubs, chest-game rewards, carpenter-key rewards, unverified RandomizerInf entries, and any location whose reward/ownership is not established.
+- For Frog minigame rewards, the five first-time purple-rupee rewards (Zelda's Lullaby, Epona's Song, Sun's Song, Saria's Song, and Song of Time) are B; Song of Storms and the frog choir heart-piece rewards are A.
+- Great Fairy rewards are A; six catalogue locations are included in the current proposal.
+- A chest flag that also drives a world mechanism remains U until that specific location's mechanism coupling is resolved. Category membership alone does not override this safeguard.
+- Unknown locations are never defaulted to W-consumed. This decision approves the categories, not an unsafe blanket mapping of every catalogue entry.
+
+## D-032 — Share dungeon-entrance discovery
+
+**Status: Confirmed**  
+**Date: 2026-11-28**
+
+Classify `infTable[26]` dungeon-entrance discovery bits as **W**. They represent shared campaign exploration/discovery and support map entrance icons. The `sohStats` entrance/scene discovery statistics remain personal statistics and are not synchronized (D-024).
+
+## D-033 — Disable Bottle Adventure during co-op campaigns
+
+**Status: Confirmed**  
+**Date: 2026-11-28**
+
+Bottle Adventure restoration must be disabled while a co-op campaign is active because it repurposes scene-flag storage for item-ID payloads. Ordinary single-player Bottle Adventure behavior remains available. Any affected scene-flag payloads must be retained locally as U and must not be synchronized as co-op progress.
+
+## D-034 — Owner-approved checkpoint, authority, and recovery policy
+
+**Status: Confirmed design requirements**  
+**Date: 2026-11-28**
+
+- A critical event is committed only after its required save data passes serialization/re-parse validation and a durable atomic write succeeds on the current authoritative participant's device. When an event affects both WorldState and PlayerState, both are committed together.
+- Critical claims and progression milestones (including unique pickups/rewards, songs, heart pieces, equipment, key spends, and boss/dungeon completion) must be durably saved **before** they are broadcast or reported as committed. The accepted loss window for an acknowledged critical event is zero.
+- A key spend atomically decreases the owner's personal key count and updates the shared door state. A pure door/switch event with no personal-state effect may be saved as WorldState only.
+- Noncritical WorldState-only changes may be batched for at most **30 seconds**, and must also be flushed sooner on scene exit, explicit save, app backgrounding, or clean shutdown. A sudden crash may lose only uncommitted changes inside this window.
+- Version 1 uses a full atomic snapshot plus a verified `.prev` copy; no journal/event log is required.
+- The current authoritative participant writes critical progress locally before broadcasting. Other participants may persist their local WorldState mirrors and acknowledge after receipt; all participants' acknowledgements are not a prerequisite for gameplay to continue.
+- Anchor remains a relay, not the durable authority or campaign database.
+- Implementation must verify platform-appropriate file and directory flush/sync behavior. Re-parse and rename alone must not be treated as proof of power-loss durability.
+- Host/coordinator handoff, server-side authorization, and reconciliation of stale/offline mirrors remain separate open design questions.
