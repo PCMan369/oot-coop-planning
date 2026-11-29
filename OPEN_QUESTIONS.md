@@ -8,7 +8,7 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 2. What existing SoH save slots, file formats, versioning, and platform storage rules constrain the design?
 3. What is the exact field-by-field ownership map, including mixed bitfields and fields whose meaning changes by context?
 4. How should older vanilla/Anchor saves migrate into the separated format without losing, duplicating, or incorrectly classifying progress?
-5. Which health upgrades, heart pieces/containers, bottles, equipment, trade items, songs other than scarecrow songs, and other quest rewards are personal, shared, or individually claimable? *(Partly resolved by D-024: songs, heart pieces, essential equipment and major rewards are personal and individually claimable. Bottles, trade items and the exact "major reward" list remain open — see RFC-001 §1.2.)*
+5. Which health upgrades, heart pieces/containers, bottles, equipment, trade items, songs and other quest rewards are personal or shared? *(The owner-approved A/B/C/U categories and boundaries are now in D-031 and RFC-001 §1.4. Trade-chain bottles and other U-class rewards remain unsynchronized until separately classified.)*
 
 ## Session world-source selection and joining
 
@@ -28,8 +28,8 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 
 ## Collectibles and reward claims
 
-1. Which other collectible locations are globally unique versus independently claimable by each player? *(Default per D-024; maps and compasses are individually claimable per D-026. The remaining explicit list is being reviewed in RFC-001.)*
-2. Beyond the Spiritual Stones example, which major rewards should use per-player claim records, and which story milestones should be shared?
+1. Which other collectible locations are globally unique versus independently claimable by each player? *(The owner-approved A/B/C/U categories are in D-031 and RFC-001 §1.4. Remaining U entries and chest/world-mechanism coupling still require technical classification; they must not be synchronized by default.)*
+2. Are there additional non-catalogue story rewards that need per-player claim records beyond the owner-approved categories in D-031? Classify any additions before adding them to a mask version.
 3. How should player-specific reward presentation work when a shared dungeon/boss is already complete before a player reaches the reward location?
 
 ## Co-op settings
