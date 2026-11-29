@@ -6,7 +6,7 @@ This is the live task and handoff source. Follow its sequence; do not rely on ch
 
 - **Task ID:** TASK-002R
 - **Title:** RFC-001 review corrections and focused source audits
-- **Status:** READY FOR CLAUDE — owner-authorized sequence
+- **Status:** AWAITING OWNER REVIEW — corrections and AUD-SW/BIT/CL done (2026-11-29 04:15 UTC); no further work until the owner responds
 - **Task type:** RFC correction + read-only source investigation; no game-code implementation
 - **Prior task:** TASK-002 — COMPLETE at `404ec8959d5791445027a47478143655e6f2e424`. Do not reopen it.
 - **Current RFC:** [RFC-001_SAVE_SCHEMA.md](RFC-001_SAVE_SCHEMA.md), status **Needs review**; not owner-approved.
@@ -44,6 +44,18 @@ After the five corrections and all three audits:
 - Keep RFC-001 and `FEATURE_RFCS.md` at **Needs review**.
 - Hand back the proposed individual-claim categories for owner review and the checkpoint policy questions in `OPEN_QUESTIONS.md` → Durability #1–#4.
 - Do **not** approve RFC-001, start TASK-003, create `tools/`, or change source code. Wait for explicit owner review/approval.
+
+## Checkpoint — 2026-11-29 04:15 UTC (TASK-002R complete, awaiting owner)
+
+- **Done:** five RFC corrections (commit `820b3e5`); AUD-SW, AUD-BIT, AUD-CL recorded in RFC §1.3–§1.5 with source paths and lines. Shipwright untouched, pin verified `ad4168a4e46be941e51965c6b9ad7ad891310030`. RFC-001 and `FEATURE_RFCS.md` stay **Needs review**; not approved; TASK-003 not started; no `tools/`.
+- **Headline results:** (1) per-bit `swch`/`clear` tracing is impossible from the pinned source (flag ids are ROM-side actor params), so both stay U; persisted vs temp split and exceptions verified. (2) The `USED_*_BLUE_WARP` bit is both reward gate and completion flag; hooks exist to separate them. (3) `randomizerInf` is written by vanilla play (Audit §2.1 was incomplete). (4) Catalogue flags are real `(scene, flag)` pairs for ~380 entries; 140 entries carry randomizer-only flags; songs are not in it. (5) Heart-piece rollover is at text-box close.
+- **Owner decisions needed (concise):**
+  1. R4: keep `swch`/`clear` U until a runtime flag-logging observation task (recommended), or accept word-level W with an exception register.
+  2. Approve, edit or reject the RFC §1.4 individual-claim categories (A/B/C/U), including frog rupee vs heart-piece split, Great Fairy rewards in A, and trade/shop/scrub/chest-game items left U.
+  3. Confirm that `infTable[26]` dungeon-entrance discovery counts as shared (R5).
+  4. Bottle Adventure restoration: disable in co-op or treat affected scenes as U.
+  5. Checkpoint policy (OPEN_QUESTIONS Durability #1–#4). Proposal: a *committed* event is one whose two-section atomic write was re-parsed and renamed on the authoritative device (#1); claim events (key, pickup, reward, song, heart piece, equipment) write durably **before** broadcast, door/switch-only events may batch (#2); loss window 0 for claims and about 30 s or the next scene exit/explicit save for world-only events, a number the owner must choose (#3); full snapshot plus `.prev` per write, no journal in v1 (#4). Note: vanilla saves only on explicit player saves (Audit §6), so event-triggered writes are new behaviour.
+- **Next action for a new session:** wait for the owner's answers; then apply them to RFC §1.3/§1.4/§5 and, only on explicit instruction, mark RFC-001 approved or start TASK-003.
 
 ## Allowed changes and hard limits
 

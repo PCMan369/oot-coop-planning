@@ -67,3 +67,7 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 - Confirmed maps and compasses can each be claimed once by every participant at the same reward location (D-026).
 - Set individual Skulltula collection as the new-campaign default (D-027); the group can change modes only until the first claim, which locks the mode (D-028).
 - Confirmed that a legacy save founding a shared-mode campaign seeds the shared consumed-location set from its existing `gsFlags`, while token counts remain personal (D-029).
+
+## 2026-11-28 — TASK-002R audits complete
+
+- Five RFC-001 corrections applied; AUD-SW, AUD-BIT and AUD-CL results recorded in the RFC. RFC-001 remains Needs review. Owner decisions are listed in `CURRENT_TASK.md`.
