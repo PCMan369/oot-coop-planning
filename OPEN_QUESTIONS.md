@@ -39,14 +39,15 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 
 ## Durability, checkpointing, and authority
 
-The design direction is confirmed: Anchor's room/server lifetime must not determine campaign durability. The server can remain a temporary relay; participant-local WorldState and PlayerState save components are the durable copies. No paid always-on server or permanent Anchor database is required merely to retain progress.
+The v1 policy for questions 1–4 is owner-approved in D-034:
+
+1. A critical event is committed only after its required data is validated and durably written on the current authoritative participant's device. When both WorldState and PlayerState change, both are committed together.
+2. Critical claims and progression milestones are durably written before broadcast. Other participants may persist and acknowledge their mirrors after receipt; their acknowledgements do not block continued play.
+3. Acknowledged critical claims and milestones have a zero-loss window. Noncritical WorldState-only changes may batch for at most 30 seconds, with earlier flushes on scene exit, explicit save, app backgrounding, or clean shutdown.
+4. Version 1 uses full atomic snapshots plus a verified `.prev` copy, not a journal. The implementation must verify platform-appropriate file and directory flush/sync behavior; re-parse and rename alone are insufficient proof of power-loss durability.
 
 Still unresolved:
 
-1. What exactly counts as a committed world event, and at what point can the UI tell players it is saved?
-2. Is the authoritative participant required to write the world event durably before broadcasting it, or should the event be committed only after one or more participant devices acknowledge their local checkpoint?
-3. What is the intended maximum loss window for a sudden app/device/server crash? Should each unique pickup/door/boss transition be synchronously checkpointed, with less critical world data batched?
-4. Should durable writes use a full snapshot each time, a journal/event log plus periodic snapshots, or a hybrid?
 5. How should a host/admin handoff work if the current coordinator disconnects or shuts down?
 6. Should a campaign export/import file be offered as an additional backup/recovery mechanism?
 7. What exact server-side authorization is needed for selecting a world source, changing session rules, and accepting authoritative world events? The current Anchor room owner controls only client UI visibility; the relay does not enforce owner-only updates.
