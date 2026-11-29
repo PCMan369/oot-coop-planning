@@ -81,3 +81,7 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 - Approved disabling Bottle Adventure during co-op while preserving affected data locally as U; ordinary single-player behavior remains available (D-033).
 - Approved v1 checkpoint policy: durable critical writes before broadcast with zero acknowledged-loss window; at most 30 seconds for noncritical WorldState-only batching; full snapshots plus verified `.prev`; non-authoritative participant mirrors do not block play; Anchor remains relay. Platform file/directory sync durability must be verified (D-034).
 - RFC-001 remains **Needs review** pending a final consistency pass. TASK-003, tooling, and all source-code changes remain unauthorized and unstarted.
+
+## 2026-11-29 — TASK-002R final RFC consistency pass
+
+- Applied D-030–D-034 to RFC-001: `randomizerInf` all U in `player.local` (no P field), per-dungeon `Door_Warp1` table and corrected R3, D-031 categories with mechanism-coupled chests U, Water 0x1C–0x1E W / Forest 0x1B T, `infTable[26]` W, Bottle Adventure disabled in co-op, D-034 critical-vs-batched policy in §5, W-consumed fallback removed from §7. Edited `z_door_warp1.c` citations re-verified at the pin. RFC-001 remains Needs review; no approval, TASK-003, tooling or source change.

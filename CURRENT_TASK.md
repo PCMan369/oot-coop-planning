@@ -6,7 +6,7 @@ This file is the live task and handoff source. Follow it instead of relying on c
 
 - **Task ID:** TASK-002R
 - **Title:** Final RFC-001 consistency pass after owner review
-- **Status:** READY FOR CLAUDE — owner decisions recorded; targeted RFC cleanup only
+- **Status:** **AWAITING OWNER RFC APPROVAL** — final consistency pass applied; do not start TASK-003 or any implementation until the owner explicitly approves RFC-001 and gives a new instruction.
 - **Prior work:** TASK-002 complete at `404ec8959d5791445027a47478143655e6f2e424`. TASK-002R's five corrections and AUD-SW/AUD-BIT/AUD-CL completed at `ecfc05afb69f96bb484832f977b9e060a9e10469`.
 - **Current RFC:** [RFC-001_SAVE_SCHEMA.md](RFC-001_SAVE_SCHEMA.md), still **Needs review**. It is not yet approved for implementation.
 
@@ -25,7 +25,11 @@ Read the latest `DECISIONS.md` entries D-030–D-034. They are confirmed require
 - D-033: Bottle Adventure disabled during co-op; affected payloads remain local U; ordinary single-player use remains available.
 - D-034: Critical events commit durably on the current authoritative participant before broadcast; zero acknowledged-loss for claims/critical milestones; noncritical WorldState-only changes batch ≤30 seconds with earlier flush triggers; full snapshots + verified `.prev`; Anchor is relay; verify platform file and directory sync durability.
 
-## Exact next action — RFC consistency pass
+## Result of the RFC consistency pass (completed; instructions below kept for the record)
+
+All six items were applied to `RFC-001_SAVE_SCHEMA.md` (commit recorded in `CONVERSATION_LOG.md` and `git log`). `randomizerInf` is U in `player.local` (no P field; Great Fairy = `itemGetInf`); §7 no longer has a W-consumed fallback; D-030–D-033 are in §1.3/§1.4/R3–R7; per-dungeon `Door_Warp1` behavior is tabulated after §1.3; D-034 is in §5 rules 7–10. All edited `z_door_warp1.c` citations were re-run with `grep`/`sed` at pin `ad4168a4…` and the pin was re-verified. **Citations not re-run in this pass** (repeated unchanged from earlier verified audit rounds): the non-`Door_Warp1` line numbers in §1.3 (e.g. `z_en_zl1.c`, `z_en_fr.c`, boss-actor `swch` setters, `z_demo.c`), and `hook_handlers.cpp` L1890. RFC-001 stays **Needs review**; `FEATURE_RFCS.md` is unchanged.
+
+## Exact next action — RFC consistency pass (completed)
 
 Make only these targeted changes to `RFC-001_SAVE_SCHEMA.md`, then verify internal consistency and cited source lines:
 
