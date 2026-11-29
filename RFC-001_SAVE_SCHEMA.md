@@ -84,7 +84,7 @@ D-024 requires a claim list ("explicitly classified as individual rewards"); the
 
 Rules:
 1. A claim-list location's chest/collect/`itemGetInf` bit is routed to **P** (a *personal claim*): another player can still open that chest and get their own reward (D-019).
-2. Default membership proposal for review (owner-editable table): songs, heart pieces, heart containers, dungeon rewards (medallions/stones), boss keys, bottles, trade items, equipment items (swords, shields, tunics, boots, bags, wallets, quivers, strength/scale), key-item chests (ocarina, bow, hookshot, etc.). Everything else (rupee, ammo, small-key, map/compass-location treatment per D-004/D-017 aside) is W-consumed. Where one location can yield an ordinary or an individual reward by context, the table decides; unresolved entries stay on the W-consumed side but are listed for owner review **(proposal)**.
+2. Default membership proposal for review (owner-editable table): songs, heart pieces, heart containers, dungeon rewards (medallions/stones), boss keys, bottles, trade items, equipment items (swords, shields, tunics, boots, bags, wallets, quivers, strength/scale), key-item chests (ocarina, bow, hookshot, etc.). Rupee, ammo and small-key pickup locations are W-consumed (D-004, D-024). **A location whose reward or ownership is not verified stays U (unsynchronized) and is excluded from the active W and P claim tables until it is classified; it is never silently treated as a globally consumed pickup.** Where one location can yield an ordinary or an individual reward by context, the table decides, and an undecided entry is U.
 3. Small keys follow D-004 (W-consumed location, P key). Maps and compasses and their reward locations are personal/individually claimable (D-026); each participant can claim the same location once.
 4. Claim bits are the original scene-flag / `itemGetInf` bits, only routed to `player`, so no new encoding is needed (§2.3).
 
@@ -164,19 +164,19 @@ player {
     unresolved { <same word layout as flags/scenes, mask(U)> }
     transient  { <same layout, mask(T)> }
   }
-  stats { ship.stats, sections sohStats/entrances/scenes ... }  // untouched sections stay as they are
+  // Not nested here: `ship.stats` is serialized by the sibling `sohStats` section (SaveManager sections below), not by `player`.
 }
 ```
 
 Runtime view: effective `gSaveContext.gsFlags` = `player.claims.gsFlags` in *individual* mode, or `player.claims.gsFlags | world.gsConsumed` in *shared* mode. When a legacy save founds a campaign in shared mode, seed `world.gsConsumed` from that save's existing `gsFlags` (D-029); keep the founder's personal token count in PlayerState.
 
-All other SaveManager sections (`randomizer`, `sohStats`, trackers, `speedrun`) remain separate sections, unchanged (Audit §1); trackers are per-player views.
+**Physical layout of non-`base` data.** `ship.stats` (including `firstInput`, `fileCreatedAt`, `heartPieces`, `heartContainers`, `dungeonKeys`; saved at `gameplaystats.cpp` L331–345) is logically player-local and is physically written by the existing `sohStats` SaveManager section (`entrances`/`scenes` are its subsections, `gameplaystats.cpp` L980–985). It is **not** duplicated or nested under `player`. The existing sections `sohStats`, `trackerData`, `itemTrackerData`, `hintTrackerData`, `speedrun` and (rando files only) `randomizer` stay as sibling sections, written and loaded unchanged and copied byte-for-byte by migration. They are never touched by world replacement or the wire. `fileMetaInfo` is derived local metadata and `global.sav` is device settings; both are player-local. Rando files are not split (D-021).
 
 ## 3. Ownership-mask versioning
 
 1. The mask table is **data in source**, one immutable table per `maskVersion` (`1, 2, …`). A bit is `(field, word, bit) → {W|P|T}`; everything else is U. The claim-list (§1.4) is part of the table version.
 2. **Totality and disjointness** are tested per table: for every field word, `W ∩ P = ∅`, `W ∩ T = ∅`, `P ∩ T = ∅`, `W ∪ P ∪ T ∪ U = all bits` (§6 P1).
-3. Both sections carry `maskVersion`. **Load rule:** if the two values differ, or either exceeds the version the build knows, **refuse to apply that save, leave the file untouched, show an "update required / damaged" message, and try `.prev`** (§5). This replaces `assert(false)` behavior for unknown versions **[U release-build effect]** (Audit §1) and implements D-007 for saves.
+3. Both sections carry `maskVersion`. **Load rule:** if the two values differ, or either exceeds the version the build knows, **refuse to apply that save, leave the file untouched, and show "requires a compatible build, or explicit recovery". Do not fall back to `.prev` automatically** (§5.3–5.4). This replaces `assert(false)` behavior for unknown versions **[U release-build effect]** (Audit §1) and implements D-007 for saves.
 4. **Reclassification** (e.g. U→W after tracing) = new `maskVersion` + a pure function `Remap(old → new)` that moves the affected bits between `world` and `player.local` on load. Remaps never invent bits: they only move existing ones. Because W is shared, remapping U→W on a participant's own save is local; it only influences others after the next accepted world revision.
 5. `schemaVersion` changes (structure) are separate from `maskVersion` (meaning). Loaders are tolerant: missing key → explicit default; unknown key → preserved in memory and re-written **[U — SaveManager passes unknown keys through only in whole sections; per-key passthrough needs design]**.
 6. The wire format reuses the same two versions in the handshake (D-007, Audit §5). Mismatch → no snapshot is applied.
@@ -189,7 +189,7 @@ Order (all in memory first, original file untouched until the final rename):
 
 1. **Backup.** Write `file<N>.pre-split.bak` via the safe-write path and verify by re-parse (Audit §5). Skip if it already exists.
 2. **Load** `base` with the existing versioned loaders into `gSaveContext` (Audit §5). Nothing in the legacy path changes.
-3. **Split** with mask table v1: `player`, `world`, and `player.local` (U/T bits, verbatim). `world.campaign` is created: new `id`, `createdAt` = `ship.stats.fileCreatedAt` if present, else migration time (**proposal**); `revision = 0`; `quest` from `ship.quest`; `skulltulaMode` per owner default; `gsConsumed` empty.
+3. **Split** with mask table v1: `player`, `world`, and `player.local` (U/T bits, verbatim). `world.campaign` is created: new `id`, `createdAt` = `ship.stats.fileCreatedAt` if present, else migration time (**proposal**); `revision = 0`; `quest` from `ship.quest`; `skulltulaMode` default `individual` (D-027) unless the group chose otherwise; `gsConsumed` is **empty in individual mode**, and in **shared mode** is initialized from the founder's existing `gsFlags` while the founder's `gsFlags` and token count stay in `player` (D-029).
 4. **Self-check in the same process before commit:** recombine and compare against the loaded image (the §6 identity check on live data). On any mismatch **abort the conversion, keep the legacy file, log, and continue playing in legacy format.**
 5. **Commit** with `WriteFileSafely` as one file containing both sections (Audit §4). Preserve all non-`base` sections byte-for-byte.
 6. **Startup scan must change:** `StartupCheckAndInitMeta` / `InitMeta` read `sections["base"]["data"]` (`SaveManager.cpp` L694–723, including `deaths`, `playerName`, `healthCapacity`, `questItems`, inventory, `rupees`, `randomizerInf` for rando). A split file has no `base`; the existing `try/catch` would **hide the slot as invalid** (L691–693 comment). The split loader must feed the same `fileMetaInfo` from `player`/`world` — an additional required change not in Audit §5.
@@ -203,10 +203,10 @@ Equality contract for "no loss": after migration, recombined `base.data` equals 
 
 Builds on Audit §6; only rules added or made precise.
 
-1. **Always write both sections together** in one `WriteFileSafely`, except world-only saves for events that give no personal gain (e.g. key spend, door, switch). Any claim event (key, pickup, reward, song, heart piece, equipment) saves both, avoiding the "consumed but not received" crash window (Audit §6.2).
+1. **Always write both sections together** in one `WriteFileSafely`. A world-only save is allowed only for an event with **no personal-state effect** (e.g. a switch or door change by itself). Any event that changes both components is one atomic write of both: key claim (consumed location + personal key), **key spend (personal key count decreases + shared door state changes)**, pickup, reward, song, heart piece, equipment. This avoids both crash windows: consumed-but-not-received and door-open-but-key-still-held (Audit §6.2, corrected: a key spend is not world-only).
 2. **Verify before rename:** serialize, re-parse the bytes in memory, run the §6 identity check against the live image; only then rename. A failed check writes nothing and reports an error rather than a silently bad file.
-3. **Keep last good:** rotate `file<N>.prev` (copy of the previous file before rename; Audit §6.3). On load failure order of recovery: current → `.prev` → `.pre-split.bak`; never overwrite a file that failed only a *version* check.
-4. **Version failures are not corruption:** unknown `maskVersion`/`schemaVersion` leaves the file as is (no `.bak` rename). Only a JSON parse failure follows the existing rename-to-`.bak` path (Audit §6.5, to be aligned with the startup scan).
+3. **Keep last good:** rotate `file<N>.prev` (copy of the previous file before rename; Audit §6.3). Recovery order applies **only when the current file is demonstrably corrupt or truncated** (JSON parse failure, or a section that fails the in-file checks of §5.2): current → `.prev` → `.pre-split.bak`. A file that is merely newer or unsupported is never "recovered" automatically.
+4. **Version failures are not corruption:** an unknown or mismatched `maskVersion`/`schemaVersion` leaves the file untouched (no `.bak` rename, no automatic `.prev` fallback, no overwrite). The user must run a compatible build or choose an explicit recovery action (e.g. restore `.prev` or `.pre-split.bak` by name). Only a JSON parse failure or truncation follows the corrupt-file path (Audit §6.5, to be aligned with the startup scan).
 5. **Revision rules:** `world.revision` increments only on an accepted world change; applying a world with revision ≤ current is a no-op (idempotent); unknown-higher revision from a different `campaign.id` follows the join flow (D-023), not silent merge.
 6. **U/T are never touched** by world apply, wire apply or Anchor handlers; they are written back exactly as loaded.
 7. **Trigger set and acceptable loss window are owner decisions** (OPEN_QUESTIONS Durability #1–#4) and are not settled here.
@@ -228,7 +228,7 @@ Builds on Audit §6; only rules added or made precise.
 | P5 | World replacement | Replace `world` of A with `world` of B: `player` and `player.local` of A byte-identical; recombined W bits equal B's; P/T/U bits equal A's |
 | P6 | Order independence | Applying `player`, `world`, `local` in any order yields the same image |
 | P7 | Other sections | `randomizer`, `sohStats`, trackers unchanged byte-for-byte |
-| P8 | Crash/recovery | For a truncated/partial output at each write step, load either yields the old valid image or recovers from `.prev`; never a partial image |
+| P8 | Crash/recovery | For a truncated/partial output at each write step, load either yields the old valid image or recovers from `.prev` (corrupt/truncated only); never a partial image. An unsupported-version file is left untouched with no fallback (see P10) |
 | P9 | Metadata | `fileMetaInfo` derived from the split file equals that derived from the original (covers §4 step 6) |
 | P10 | Version refusal | Unknown or mismatched `maskVersion` loads nothing and leaves the file bit-identical |
 
