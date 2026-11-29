@@ -85,3 +85,7 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 ## 2026-11-29 — TASK-002R final RFC consistency pass
 
 - Applied D-030–D-034 to RFC-001: `randomizerInf` all U in `player.local` (no P field), per-dungeon `Door_Warp1` table and corrected R3, D-031 categories with mechanism-coupled chests U, Water 0x1C–0x1E W / Forest 0x1B T, `infTable[26]` W, Bottle Adventure disabled in co-op, D-034 critical-vs-batched policy in §5, W-consumed fallback removed from §7. Edited `z_door_warp1.c` citations re-verified at the pin. RFC-001 remains Needs review; no approval, TASK-003, tooling or source change.
+
+## 2026-11-29 — §1.2 heart-piece row corrected
+
+- Heart-piece row now records the verified 0–4 packed count and the text-box-close rollover (`z_message_PAL.c` L4667–4672, checked at the pin). Nothing else changed; RFC-001 remains Needs review.
