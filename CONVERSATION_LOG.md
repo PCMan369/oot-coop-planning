@@ -108,3 +108,11 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 
 - Owner selected **Option A**: create TASK-003 tooling under `PCMan369/oot-coop-planning/tools/`.
 - No separate repository will be created. TASK-003 is ready for Claude; the implementation must follow the scope and hard limits in `CURRENT_TASK.md`.
+
+
+## 2026-11-30 — TASK-003 review and TASK-004 planning
+
+- Independently inspected TASK-003 at `dd64211` and the pinned SaveManager baseline at `PCMan369/Shipwright@ad4168a4e46be941e51965c6b9ad7ad891310030`. The isMasterQuest inference is correct when no explicit quest override is supplied; however, `run_real()` still passes fixture params with `quest="vanilla"`, bypassing inference. Correct that runner before a future real MQ validation.
+- Clarified that CLI totals are 52 synthetic PASS + 18 real-save PASS = 70 PASS, 0 FAIL, 1 table-only real P1 NOT RUN. Real P8 is a Python scratch model, and P9 is still approximate; the only real samples are two early vanilla saves.
+- Added `TASK-004_SAVE_MANAGER_PLAN.md` as a proposal covering the C++ codec, split-aware SaveManager read/write, developer-gated legacy migration, startup metadata, backup/recovery, platform durability, tests, checkpoints, and strict non-goals.
+- Updated `CURRENT_TASK.md` to make TASK-004 planning the active checkpoint. **No TASK-004 source implementation or builds are approved.** The owner must separately approve the plan before Shipwright changes.
