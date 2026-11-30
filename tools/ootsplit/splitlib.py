@@ -248,6 +248,11 @@ def split_state(container):
     return "legacy" if hb else "unknown"
 
 
+def derive_quest(data):
+    """Campaign quest from a legacy base.data: 'mq' iff isMasterQuest is exactly True."""
+    return "mq" if type(data) is dict and data.get("isMasterQuest") is True else "vanilla"
+
+
 def Split(container, mt, *, campaign_id, created_at, player_id, updated_at,
           source_player_id=None, skulltula_mode="individual", quest=None,
           last_campaign_id=None):
@@ -266,7 +271,7 @@ def Split(container, mt, *, campaign_id, created_at, player_id, updated_at,
         raise SplitError("sections.base has no data")
     W, P, T, U = split_data(base["data"], mt)
     if quest is None:      # real saves carry isMasterQuest (stays U); derive the campaign quest from it
-        quest = "mq" if base["data"].get("isMasterQuest") is True else "vanilla"
+        quest = derive_quest(base["data"])
     gs_consumed = []
     if skulltula_mode == "shared":          # D-029: seed from the founding save
         gs = base["data"].get("gsFlags")

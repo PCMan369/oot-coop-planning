@@ -8,7 +8,7 @@ This is the live task and handoff source. Follow it instead of relying on chat h
 - **Title:** SaveManager split-save integration
 - **Status:** **PROPOSED PLAN READY — awaiting separate owner approval. No Shipwright edits, SaveManager integration, or builds are authorized.**
 - **Plan:** [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md)
-- **Predecessor:** TASK-003 complete at `dd6421118c907a1856d3c1cb75a5e32054524bad`; see the historical record below and `tools/README.md`.
+- **Predecessor:** TASK-003 complete at `dd6421118c907a1856d3c1cb75a5e32054524bad`; followed by a small quest-runner correction commit (see "Correction (2026-11-30)" below); see the historical record below and `tools/README.md`.
 - **Approved design:** RFC-001 approved by the owner on 2026-11-29; D-035 authorizes TASK-003 only.
 - **Planning repository:** https://github.com/PCMan369/oot-coop-planning · `main`.
 - **Target source pin:** `PCMan369/Shipwright` · branch `anchor-ios-networking` · commit `ad4168a4e46be941e51965c6b9ad7ad891310030`. Branch head verified at this exact commit. Keep it read-only until TASK-004 is separately approved.
@@ -104,3 +104,9 @@ Implementation commits on `main`: `61989ba` (mask table, claim list, library, fi
 Two owner-supplied vanilla `file1.sav` copies (one new-file-like; one early save with Deku Tree progress and 2 GS tokens) were run via `python3 tools/run_validator.py --saves <scratch dir>`: P2–P10 passed on both, including P5 in both directions; originals were SHA-256-identical before/after. **The CLI total PASS 70 = 52 synthetic PASS + 18 real-save PASS; FAIL 0; NOT RUN 1 (real P1 is table-only).** These results apply only to these two vanilla samples. No MQ, mid/late-game, or Anchor-era save and no real-game .prev/crash artifact was tested. P8 remains a Python scratch-directory model, not a C++ or power-loss durability proof. P9 remains an approximation of the actual C++ InitMeta read set.
 
 Key-name reconciliation (findings 4 above): real `base.data` keys match the table; the inferred top-level names `defenseHearts`, `healthAccumulator`, `magicCapacity`, `respawn`, `rupeeAccumulator` do not occur in these saves (harmless, absent). Keys that land wholly in U: `cutsceneIndex`, `filenameLanguage`, `isMasterQuest`, `randomizerInf`, `unk_54`. `fileType` is `0` for vanilla. Fix made: `Split` now derives `campaign.quest` from `isMasterQuest` (default `"mq"`/`"vanilla"`) instead of hard-coding `"vanilla"`, so an MQ save cannot join a vanilla world; unit test added (24 tests OK).
+
+### Correction (2026-11-30): real-save runner now exercises quest detection
+
+The 2026-11-30 real-save run above called `run_real()` with `F.default_params()`, which hard-coded `quest="vanilla"` and so **bypassed** the new `isMasterQuest` inference in `Split()`. Both supplied saves are non-MQ (`isMasterQuest: false`), so their results are unaffected, but the detection was not exercised by that run. Fixed: `run_real()` now uses `fixtures.real_params()` (no `quest`), `splitlib.derive_quest()` is the single source of the rule, and mixed-quest pairs report P5 `NOT RUN` with the refusal verified. Regression tests added (`TestRunRealQuestDetection`; confirmed to fail if the explicit quest is restored). 26 unit tests OK; synthetic PASS 52 / FAIL 0 / NOT RUN 10; the two real saves re-run PASS 70 / FAIL 0 / NOT RUN 1.
+
+**Not claimed:** no real Master Quest save has been validated. MQ handling is verified only on synthetic data; real MQ validation still needs an actual MQ save.

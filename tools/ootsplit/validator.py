@@ -434,7 +434,7 @@ def run_real(mt, save_paths):
             except (ValueError, UnicodeDecodeError) as ex:
                 for prop in ("P2", "P3", "P4", "P6", "P7", "P9"):
                     results[prop].append((os.path.basename(p), NOT_RUN, "not valid JSON: %s" % ex))
-        pa = F.default_params("A")
+        pa = F.real_params("A")        # no explicit quest: exercises Split()'s isMasterQuest detection
         for name, c in containers:
             if S.split_state(c) != "legacy":
                 for prop in ("P2", "P3", "P4", "P6", "P7", "P9"):
@@ -448,7 +448,7 @@ def run_real(mt, save_paths):
                     st, det = FAIL, "%s: %s" % (type(ex).__name__, ex)
                 results[prop].append((name, st, det))
         ok = [(n, c) for n, c in containers if S.split_state(c) == "legacy"]
-        pb = F.default_params("B")
+        pb = F.real_params("B")
         for i, (name, c) in enumerate(ok):
             for prop, fn in (("P8", p8_crash), ("P10", p10_versions)):
                 other = ok[(i + 1) % len(ok)][1] if len(ok) > 1 else c
@@ -460,11 +460,20 @@ def run_real(mt, save_paths):
         if len(ok) >= 2:
             for i, (name, c) in enumerate(ok):
                 other = ok[(i + 1) % len(ok)]
+                label = "%s <- world of %s" % (name, other[0])
+                qa, qb = S.derive_quest(c["sections"]["base"]["data"]), S.derive_quest(other[1]["sections"]["base"]["data"])
+                if qa != qb:       # RFC s2.2: quest must match on join. Verify the refusal; replace itself is not exercised.
+                    try:
+                        S.ReplaceWorld(S.Split(c, mt, **pa), S.Split(other[1], mt, **pb), mt, join=True)
+                        results["P5"].append((label, FAIL, "quest mismatch (%s vs %s) was NOT refused" % (qa, qb)))
+                    except S.SplitError:
+                        results["P5"].append((label, NOT_RUN, "quests differ (%s vs %s): refusal verified; world replace not exercised" % (qa, qb)))
+                    continue
                 try:
                     st, det = p5_world_replace(mt, c, other[1], pa, pb)
                 except Exception as ex:
                     st, det = FAIL, "%s: %s" % (type(ex).__name__, ex)
-                results["P5"].append(("%s <- world of %s" % (name, other[0]), st, det))
+                results["P5"].append((label, st, det))
         else:
             results["P5"].append(("real saves", NOT_RUN, "needs at least two real saves"))
     finally:

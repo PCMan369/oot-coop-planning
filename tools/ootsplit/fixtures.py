@@ -154,6 +154,13 @@ def default_params(tag="A", mode="individual"):
                 updated_at=1700000100, skulltula_mode=mode, quest="vanilla")  # explicit; real runs derive it
 
 
+def real_params(tag="A", mode="individual"):
+    """Split() arguments for real-save runs: NO explicit quest, so Split() must derive it."""
+    p = default_params(tag, mode)
+    del p["quest"]
+    return p
+
+
 def pair_for_replace():
     """Two different synthetic saves for the P5 world-replacement test."""
     return build(("a", dict(seed=11, density=0.5))), build(("b", dict(seed=12, density=0.5)))

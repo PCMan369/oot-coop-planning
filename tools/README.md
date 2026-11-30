@@ -13,6 +13,8 @@ python3 tools/run_validator.py --json out.json   # machine-readable results
 python3 -m unittest discover -s tools/tests -v   # unit + negative/mutation tests
 ```
 
+Real-save runs pass no explicit quest to `Split()`: the campaign quest is derived from the save's `isMasterQuest` (`mq` if exactly `true`, else `vanilla`). If two saves' quests differ, P5 is reported `NOT RUN` (the quest-mismatch refusal is verified; world replace is not exercised). No real Master Quest save has been tested yet; MQ detection is covered only by unit tests on synthetic data.
+
 `--saves` reads **copies**: each file is copied to a scratch directory first, and
 the originals are hashed before and after (the run prints
 `original save files unchanged: True`). Give it copies of legacy vanilla saves

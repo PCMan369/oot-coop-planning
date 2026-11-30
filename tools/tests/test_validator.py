@@ -260,6 +260,60 @@ class TestMutants(unittest.TestCase):
         self.assertTrue(any(st == V.FAIL for _, st, _ in res["P2"]))
 
 
+class TestRunRealQuestDetection(unittest.TestCase):
+    """Regression: the real-save runner must not pass an explicit quest to Split()."""
+
+    def _write(self, d, name, c):
+        p = os.path.join(d, name)
+        with open(p, "w") as f:
+            json.dump(c, f)
+        return p
+
+    def test_runner_omits_quest_and_detects_mq(self):
+        self.assertNotIn("quest", F.real_params("A"))
+        seen = []
+        orig = S.Split
+
+        def spy(container, mt, **kw):
+            out = orig(container, mt, **kw)
+            q = out["sections"]["world"]["data"]["campaign"]["quest"]
+            seen.append(("quest" in kw, q, q == S.derive_quest(container["sections"]["base"]["data"])))
+            return out
+        mq = F.make_container(seed=41)
+        mq["sections"]["base"]["data"]["isMasterQuest"] = True
+        van = F.make_container(seed=42)
+        van["sections"]["base"]["data"]["isMasterQuest"] = False
+        with tempfile.TemporaryDirectory() as d:
+            paths = [self._write(d, "mq.sav", mq), self._write(d, "van.sav", van)]
+            S.Split = spy
+            try:
+                res, unchanged = V.run_real(MT, paths)
+            finally:
+                S.Split = orig
+        self.assertTrue(unchanged)
+        self.assertTrue(seen)
+        # every Split used the quest the container's own isMasterQuest implies (old bug: always "vanilla")
+        self.assertTrue(all(ok for _, _, ok in seen), seen)
+        # the runner's own Split calls pass no quest; only P3's replay of params_of() (already derived) does
+        fresh = [q for explicit, q, _ in seen if not explicit]
+        self.assertIn("mq", fresh)
+        self.assertIn("vanilla", fresh)
+        for prop in ("P2", "P3", "P4", "P6", "P7", "P8", "P9", "P10"):
+            for _, st, det in res[prop]:
+                self.assertEqual(st, V.PASS, "%s %s" % (prop, det))
+        # mixed quests: the refusal is verified, replace is reported NOT RUN (never a silent pass or a crash)
+        self.assertEqual([st for _, st, _ in res["P5"]], [V.NOT_RUN, V.NOT_RUN])
+        self.assertTrue(all("refusal verified" in det for _, _, det in res["P5"]))
+
+    def test_two_mq_saves_run_p5(self):
+        a, b = F.make_container(seed=43), F.make_container(seed=44)
+        for c in (a, b):
+            c["sections"]["base"]["data"]["isMasterQuest"] = True
+        with tempfile.TemporaryDirectory() as d:
+            res, _ = V.run_real(MT, [self._write(d, "a.sav", a), self._write(d, "b.sav", b)])
+        self.assertEqual([st for _, st, _ in res["P5"]], [V.PASS, V.PASS])
+
+
 class TestRealPathWithCopies(unittest.TestCase):
     """The real-save runner on synthetic files standing in for owner copies (never real evidence)."""
 
