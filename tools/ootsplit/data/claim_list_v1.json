@@ -1,0 +1,40 @@
+{
+  "_comment": "Approved individual-claim list v1. Only owner-approved, individually classified entries are active (D-031, RFC-001 s1.4). An entry becomes active only when it has an explicit storage location, status Approved, and is not mechanism-coupled. The categories were approved, not a blanket mapping of the 745-entry location catalogue: unclassified locations are U. A missing or incomplete claim list never makes anything W-consumed. kind 'flag' entries are consistency-checked against mask_table_v1 (their bits are applied there); kind 'scene' entries (chest/collect bits) are applied to the mask ONLY from this list.",
+  "claimListVersion": 1,
+  "maskVersion": 1,
+  "entries": [
+    {"id": "song-a", "category": "A", "class": "P", "active": true, "status": "Approved", "decisions": ["D-024", "D-031"],
+     "evidence": "RFC-001 s1.3 learned-song bits; songs are not in the location catalogue",
+     "storage": [{"kind": "flag", "field": "eventChkInf", "bits": "0x50-0x5B,0xA9,0xAC"}]},
+    {"id": "frog-b", "category": "B", "class": "W", "active": true, "status": "Approved", "decisions": ["D-031"],
+     "evidence": "z_en_fr.c L950-985: first-time purple-rupee rewards (ZL, Epona, Sun, Saria, Time)",
+     "storage": [{"kind": "flag", "field": "eventChkInf", "bits": "0xD1-0xD5"}]},
+    {"id": "frog-a", "category": "A", "class": "P", "active": true, "status": "Approved", "decisions": ["D-031"],
+     "evidence": "z_en_fr.c L950-985: Song of Storms and choir heart pieces",
+     "storage": [{"kind": "flag", "field": "eventChkInf", "bits": "0xD0,0xD6"}]}
+  ],
+
+  "pending": [
+    {"group": "Great Fairy rewards", "category": "A", "count": 6, "reason": "RFC-001 s1.4 names itemGetInf[1] but does not enumerate the per-location bits; stays U until individually classified"},
+    {"group": "Heart pieces / containers", "category": "A", "count": 44, "reason": "catalogue (scene,flag) pairs not individually classified; stays U"},
+    {"group": "Dungeon rewards, boss keys, maps, compasses", "category": "A", "count": 60, "reason": "not individually classified; blue-warp-gated rewards also wait for R3"},
+    {"group": "Equipment, upgrades, key-item and gift chests (incl. static bottle reward chests)", "category": "A", "count": 84, "reason": "not individually classified"},
+    {"group": "Rupees, ammo and refills, small-key pickup locations, other ordinary pickups", "category": "B", "count": 226, "reason": "not individually classified; globally consumed is never a default (D-031)"}
+  ],
+
+  "forcedU": [
+    "trade-chain / quest-chain rewards including bottles obtained through trades",
+    "shops (64)", "merchants (4)", "scrubs (46)", "chest-game rewards (11)",
+    "Gerudo-fortress carpenter-key rewards (4)",
+    "all 140 RandomizerInf-flag catalogue entries and unverified RandomizerInf bits",
+    "mechanism-coupled chest locations (RFC-001 s1.4 rule 4; D-031)",
+    "blue-warp-gated dungeon rewards until the R3 split exists",
+    "any location whose reward or ownership is not established"
+  ],
+
+  "goldSkulltulas": {
+    "category": "C",
+    "governedBy": ["D-018", "D-027", "D-028", "D-029"],
+    "note": "Kept separate from this list. gsFlags is P (personal set) in the mask table. World gsConsumed is a world header field used only in shared mode and seeded from the founding save's gsFlags; individual is the default and the mode locks after the first claim. No scene chest/collect or flag bit is classified for Skulltulas here."
+  }
+}
