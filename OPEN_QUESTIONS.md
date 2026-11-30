@@ -4,7 +4,7 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 
 ## Persisted world/player save layout
 
-1. Should the implementation use TASK-001's recommended single save container with separate versioned `world` and `player` sections? RFC-001 adopts this as the current proposal; confirm during RFC review. (The save audit is complete.)
+1. **Resolved by approved RFC-001 (D-035):** use one save container with separate versioned `world` and `player` sections, plus preserved local U/T data and unchanged sibling SaveManager sections. (TASK-003 will validate the offline split/recombine model before any SaveManager integration.)
 2. What existing SoH save slots, file formats, versioning, and platform storage rules constrain the design?
 3. What is the exact field-by-field ownership map, including mixed bitfields and fields whose meaning changes by context?
 4. How should older vanilla/Anchor saves migrate into the separated format without losing, duplicating, or incorrectly classifying progress?
