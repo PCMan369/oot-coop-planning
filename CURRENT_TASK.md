@@ -97,7 +97,7 @@ Implementation commits on `main`: `61989ba` (mask table, claim list, library, fi
 6. `Recombine` restores the personal `gsFlags`; the shared-mode runtime union with `world.gsConsumed` is the separate `effective_gs_flags` helper.
 7. P9's field list is an approximation of SaveManager's `InitMeta` read set.
 
-**TASK-003 closeout:** The owner supplied two vanilla save copies and Claude ran the validator successfully on both. TASK-003 is complete for the supplied sample. The independent review found one narrow test-runner correction: `run_real()` currently passes an explicit fixture quest value, bypassing the new `isMasterQuest` inference. Correct that runner before using a future MQ save to validate quest detection. See [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md) for the independent review and proposed next task.
+**TASK-003 closeout:** The owner supplied two vanilla save copies and Claude ran the validator successfully on both. TASK-003 is complete for the supplied sample. The real-save quest-override bug was corrected in `5dc5101`: `run_real()` now omits the explicit quest so `Split()` derives it from `isMasterQuest`. Independent review found one additional narrow hardening item: isolate the mixed-quest P5 refusal check so a `SplitError` from building either input cannot be mistaken for a verified `ReplaceWorld()` quest-mismatch refusal. See [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md) for the independent review and proposed next task.
 
 ## Real-save run (2026-11-30, owner-supplied copies)
 
