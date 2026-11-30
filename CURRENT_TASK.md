@@ -68,7 +68,7 @@ Claude should read `CURRENT_TASK.md`, `AI_HANDOFF.md`, `PROJECT_CONTEXT.md`, `DE
 
 ## Progress and results (2026-11-29)
 
-Implementation commits on `main`: `4062d72` (mask table, claim list, library, fixtures), `df00641` (P1–P10 validator, crash model, CLI, tests); docs commit follows. Tooling is `tools/` (Python stdlib only); see `tools/README.md`. No Shipwright/source, SaveManager, Anchor, gameplay or build changes; no original save touched.
+Implementation commits on `main`: `61989ba` (mask table, claim list, library, fixtures), `d75f39a` (P1–P10 validator, crash model, CLI, tests); usage README + this record in `f31bede`. Tooling is `tools/` (Python stdlib only); see `tools/README.md`. No Shipwright/source, SaveManager, Anchor, gameplay or build changes; no original save touched.
 
 | Deliverable | State |
 |---|---|
