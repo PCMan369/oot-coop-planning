@@ -99,6 +99,11 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 - TASK-003 files have not been created. The owner must choose the tooling location (planning repository `tools/` directory or a separate repository) before implementation begins.
 
 
+## 2026-11-29 — Small-key disconnect soft-lock concern
+
+- Logged an unresolved risk with D-004: because the first collector owns the small key and the pickup spot is globally consumed, a disconnected or unavailable key-holder could potentially block the remaining party.
+- Revisit individual small-key claims versus another recovery rule, including dungeon-balance implications. No decision made; D-004 remains unchanged for now.
+
 ## 2026-11-29 — TASK-003 tooling location selected
 
 - Owner selected **Option A**: create TASK-003 tooling under `PCMan369/oot-coop-planning/tools/`.
