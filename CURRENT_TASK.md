@@ -6,7 +6,7 @@ This is the live task and handoff source. Follow it instead of relying on chat h
 
 - **Task ID:** TASK-003
 - **Title:** Offline ownership-mask and save validation tooling
-- **Status:** **READY — WAITING FOR TOOLING LOCATION**
+- **Status:** **READY FOR CLAUDE — Option A location approved**
 - **Approved design:** RFC-001 approved by the owner on 2026-11-29; D-035. RFC approval commit: `b6cd081df964c4a7c861038907a4d98fb6809577`.
 - **Planning repository:** https://github.com/PCMan369/oot-coop-planning · `main`.
 - **Shipwright source pin:** `PCMan369/Shipwright` · branch `anchor-ios-networking` · commit `ad4168a4e46be941e51965c6b9ad7ad891310030` (strictly read-only).
@@ -50,13 +50,9 @@ Build a small, offline toolset that validates RFC-001's ownership masks and spli
 - Do not silently classify uncertain flags or locations. When evidence is missing, leave them U and report the gap.
 - Keep the toolset minimal; avoid introducing dependencies unless clearly needed.
 
-## Repository location — owner choice required
+## Approved repository location
 
-Choose one before creating files:
-- **Option A:** add a `tools/` directory to `PCMan369/oot-coop-planning`. This keeps the validator and its RFC/acceptance spec together; recommended for the first offline prototype.
-- **Option B:** create a separate dedicated repository for the validator.
-
-Until the owner chooses, do not create code, directories, or a new repository. After location is chosen, record it here and begin TASK-003. If Option A is chosen, preserve every existing planning file and avoid unrelated doc edits.
+**Option A approved by the owner:** create the tooling under `PCMan369/oot-coop-planning/tools/` on `main`. Keep the validator, mask data, claim list, fixtures, tests and minimal usage documentation together in this repository. Do not create a separate repository. Preserve every existing planning file and avoid unrelated documentation edits.
 
 ## Acceptance / completion
 
