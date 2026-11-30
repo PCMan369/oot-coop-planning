@@ -97,3 +97,9 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 - Resolved OPEN_QUESTIONS persisted-layout question 1: use one save container with separate versioned `world` and `player` sections, retaining local U/T data and unchanged sibling sections.
 - Next: TASK-003 — offline ownership-mask and save validation tooling (mask table, classified claim list, pure split/recombine/replace-world library, P1–P10 tests). No Shipwright/game-source changes or SaveManager integration are authorized.
 - TASK-003 files have not been created. The owner must choose the tooling location (planning repository `tools/` directory or a separate repository) before implementation begins.
+
+
+## 2026-11-29 — TASK-003 tooling location selected
+
+- Owner selected **Option A**: create TASK-003 tooling under `PCMan369/oot-coop-planning/tools/`.
+- No separate repository will be created. TASK-003 is ready for Claude; the implementation must follow the scope and hard limits in `CURRENT_TASK.md`.
