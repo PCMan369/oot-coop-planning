@@ -169,6 +169,25 @@ def p5_world_replace(mt, a, b, pa, pb):
     return _res(not problems, "; ".join(problems[:4]) or "player/local byte-identical; W bits from B; P/T/U from A; world-only inputs rejected")
 
 
+def p5_quest_mismatch(mt, a, b, pa, pb, qa, qb):
+    """Mixed-quest pair: NOT RUN only if ReplaceWorld() itself raises QuestMismatchError.
+
+    Both Split() inputs are built OUTSIDE the try, so a Split failure (or any other
+    error) is a FAIL and can never be mistaken for a verified quest-mismatch refusal.
+    """
+    try:
+        sa, sb = S.Split(a, mt, **pa), S.Split(b, mt, **pb)
+    except Exception as ex:
+        return FAIL, "could not build split inputs for quest-mismatch check: %s: %s" % (type(ex).__name__, ex)
+    try:
+        S.ReplaceWorld(sa, sb, mt, join=True)
+    except S.QuestMismatchError:
+        return NOT_RUN, "quests differ (%s vs %s): refusal verified; world replace not exercised" % (qa, qb)
+    except Exception as ex:
+        return FAIL, "ReplaceWorld failed for a reason other than quest mismatch: %s: %s" % (type(ex).__name__, ex)
+    return FAIL, "quest mismatch (%s vs %s) was NOT refused" % (qa, qb)
+
+
 # ------------------------------------------------------------------ P6
 def p6_order(mt, c, params):
     s = S.Split(c, mt, **params)
@@ -463,11 +482,7 @@ def run_real(mt, save_paths):
                 label = "%s <- world of %s" % (name, other[0])
                 qa, qb = S.derive_quest(c["sections"]["base"]["data"]), S.derive_quest(other[1]["sections"]["base"]["data"])
                 if qa != qb:       # RFC s2.2: quest must match on join. Verify the refusal; replace itself is not exercised.
-                    try:
-                        S.ReplaceWorld(S.Split(c, mt, **pa), S.Split(other[1], mt, **pb), mt, join=True)
-                        results["P5"].append((label, FAIL, "quest mismatch (%s vs %s) was NOT refused" % (qa, qb)))
-                    except S.SplitError:
-                        results["P5"].append((label, NOT_RUN, "quests differ (%s vs %s): refusal verified; world replace not exercised" % (qa, qb)))
+                    results["P5"].append((label, *p5_quest_mismatch(mt, c, other[1], pa, pb, qa, qb)))
                     continue
                 try:
                     st, det = p5_world_replace(mt, c, other[1], pa, pb)

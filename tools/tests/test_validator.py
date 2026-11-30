@@ -305,6 +305,79 @@ class TestRunRealQuestDetection(unittest.TestCase):
         self.assertEqual([st for _, st, _ in res["P5"]], [V.NOT_RUN, V.NOT_RUN])
         self.assertTrue(all("refusal verified" in det for _, _, det in res["P5"]))
 
+    def _mixed_pair(self):
+        mq = F.make_container(seed=51)
+        mq["sections"]["base"]["data"]["isMasterQuest"] = True
+        van = F.make_container(seed=52)
+        van["sections"]["base"]["data"]["isMasterQuest"] = False
+        return mq, van
+
+    def test_failed_split_is_not_a_verified_quest_mismatch(self):
+        mq, van = self._mixed_pair()
+        orig = S.Split
+        for failing in (0, 1):          # fail the first, then the second Split()
+            calls = []
+
+            def flaky(container, mt, **kw):
+                calls.append(1)
+                if len(calls) == failing + 1:
+                    raise S.SplitError("simulated split failure")
+                return orig(container, mt, **kw)
+            S.Split = flaky
+            try:
+                st, det = V.p5_quest_mismatch(MT, mq, van, F.real_params("A"), F.real_params("B"), "mq", "vanilla")
+            finally:
+                S.Split = orig
+            self.assertEqual(st, V.FAIL, det)
+            self.assertNotIn("refusal verified", det)
+            self.assertIn("simulated split failure", det)
+
+    def test_only_quest_mismatch_counts_as_refusal(self):
+        mq, van = self._mixed_pair()
+        pa, pb = F.real_params("A"), F.real_params("B")
+        self.assertEqual(V.p5_quest_mismatch(MT, mq, van, pa, pb, "mq", "vanilla")[0], V.NOT_RUN)   # real refusal
+        orig = S.ReplaceWorld
+        try:
+            for exc in (S.SplitError("other split error"), S.JoinRequired("x"), S.OwnershipError("x"), RuntimeError("x")):
+                def boom(*a, _e=exc, **k):
+                    raise _e
+                S.ReplaceWorld = boom
+                st, det = V.p5_quest_mismatch(MT, mq, van, pa, pb, "mq", "vanilla")
+                self.assertEqual(st, V.FAIL, det)
+                self.assertNotIn("refusal verified", det)
+            S.ReplaceWorld = lambda *a, **k: {}          # no refusal at all
+            self.assertEqual(V.p5_quest_mismatch(MT, mq, van, pa, pb, "mq", "vanilla")[0], V.FAIL)
+        finally:
+            S.ReplaceWorld = orig
+
+    def test_runner_reports_failed_split_as_fail(self):
+        mq, van = self._mixed_pair()
+        orig, state = S.Split, {"armed": False}
+
+        def flaky(container, mt, **kw):
+            if state["armed"]:
+                raise S.SplitError("simulated split failure")
+            return orig(container, mt, **kw)
+        with tempfile.TemporaryDirectory() as d:
+            paths = [self._write(d, "mq.sav", mq), self._write(d, "van.sav", van)]
+            # arm only after the earlier per-file checks: patch the P5 helper's view via a wrapper
+            real_p5 = V.p5_quest_mismatch
+
+            def armed(*a, **k):
+                S.Split = flaky
+                state["armed"] = True
+                try:
+                    return real_p5(*a, **k)
+                finally:
+                    S.Split = orig
+            V.p5_quest_mismatch = armed
+            try:
+                res, _ = V.run_real(MT, paths)
+            finally:
+                V.p5_quest_mismatch = real_p5
+                S.Split = orig
+        self.assertEqual([st for _, st, _ in res["P5"]], [V.FAIL, V.FAIL])
+
     def test_two_mq_saves_run_p5(self):
         a, b = F.make_container(seed=43), F.make_container(seed=44)
         for c in (a, b):

@@ -31,6 +31,10 @@ class SplitError(SaveToolError):
     pass
 
 
+class QuestMismatchError(SplitError):
+    """ReplaceWorld refused because the incoming world's quest differs (RFC s2.2)."""
+
+
 class VersionError(SaveToolError):
     pass
 
@@ -368,7 +372,7 @@ def ReplaceWorld(container, new_world_section, mt, *, join=False):
         if k not in wd:
             raise DamagedError("incoming world lacks %s" % k)
     if wd["campaign"].get("quest") != cur["campaign"].get("quest"):
-        raise SplitError("quest mismatch: cannot apply a %r world to a %r save" % (wd["campaign"].get("quest"), cur["campaign"].get("quest")))
+        raise QuestMismatchError("quest mismatch: cannot apply a %r world to a %r save" % (wd["campaign"].get("quest"), cur["campaign"].get("quest")))
     same = wd["campaign"].get("id") == cur["campaign"].get("id")
     if not same and not join:
         raise JoinRequired("different campaign id: use the join flow")
