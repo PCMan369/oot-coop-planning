@@ -6,7 +6,7 @@ This is the live task and handoff source. Follow it instead of relying on chat h
 
 - **Task ID:** TASK-003
 - **Title:** Offline ownership-mask and save validation tooling
-- **Status:** **READY FOR CLAUDE — Option A location approved**
+- **Status:** **COMPLETE — offline validator delivered (synthetic P1–P10 PASS); real-save P2/P8 NOT RUN pending owner-supplied copies. No integration started.**
 - **Approved design:** RFC-001 approved by the owner on 2026-11-29; D-035. RFC approval commit: `b6cd081df964c4a7c861038907a4d98fb6809577`.
 - **Planning repository:** https://github.com/PCMan369/oot-coop-planning · `main`.
 - **Shipwright source pin:** `PCMan369/Shipwright` · branch `anchor-ios-networking` · commit `ad4168a4e46be941e51965c6b9ad7ad891310030` (strictly read-only).
@@ -65,3 +65,28 @@ Build a small, offline toolset that validates RFC-001's ownership masks and spli
 ## Handoff
 
 Claude should read `CURRENT_TASK.md`, `AI_HANDOFF.md`, `PROJECT_CONTEXT.md`, `DECISIONS.md`, and `RFC-001_SAVE_SCHEMA.md` first. Verify main HEAD and source pin. Do not re-audit completed TASK-001/TASK-002/AUD work unless TASK-003 exposes a concrete inconsistency.
+
+## Progress and results (2026-11-29)
+
+Implementation commits on `main`: `4062d72` (mask table, claim list, library, fixtures), `df00641` (P1–P10 validator, crash model, CLI, tests); docs commit follows. Tooling is `tools/` (Python stdlib only); see `tools/README.md`. No Shipwright/source, SaveManager, Anchor, gameplay or build changes; no original save touched.
+
+| Deliverable | State |
+|---|---|
+| 1 Mask table v1 | Done — `tools/ootsplit/data/mask_table_v1.json` (W/P/T allow-list with status + evidence; D-030–D-032 applied; Provisional W rejected at load) |
+| 2 Claim list | Done — `claim_list_v1.json`: only songs (A), frog B/A entries active; **no chest/collect location is active**; forced-U groups and Skulltula note recorded; missing list ⇒ chest/collect stay U (tested) |
+| 3 Library | Done — pure `Split`/`Recombine`/`ReplaceWorld` (`splitlib.py`) |
+| 4 P1–P10 tests | Done on synthetic fixtures; `python3 tools/run_validator.py` → **PASS 52, FAIL 0, NOT RUN 10**; `python3 -m unittest discover -s tools/tests` → 23 tests OK (includes negative and broken-splitter mutation tests) |
+| 5 Usage doc | Done — `tools/README.md` |
+
+**Test status.** P1–P10 PASS on 7 synthetic fixtures (new, early, mid, late, all-ones, adversarial, minimal) plus a synthetic pair for P5/P8/P10; P8 is a scratch-directory model (35 crash/corruption cases) and proves nothing about power-loss durability. **NOT RUN:** every property on real saves (none supplied); P5 additionally needs two real saves. Synthetic results are not real-save P2/P8 evidence.
+
+**Findings for owner/next-task review (no silent classification was made):**
+1. Section payloads are validator-internal *trees mirroring `base.data` addresses* (`world.data`, `player.data`, `player.local.{transient,unresolved}`), not the RFC §2 grouping (clock/flags/scenes/claims/progress). Mapping is a presentation concern for integration.
+2. `eventChkInf` 0xAA (W, Named), 0xA9/0xAC (P songs) lie inside RFC §1.3's "entered area 0xA0–0xBA" U range; classified by their specific entries. Audit §2.2 lists trial bits 0xAD/0xBB–0xBF as W; RFC §1.3 (traced) says U; table follows the RFC.
+3. Forest Temple scene index 3 (swch bit 0x1B = T) is the vanilla scene order, not stated in the RFC and not verified against `scene_table.h`.
+4. Base-data key names (e.g. `magicLevel`, flat `maskMemory`/`backupFW`/`respawn`) and bit numbers were copied from RFC/Audit and **not verified against real JSON saves or source**. A wrong key name fails safe (data lands in U, preserved); the first real-save run should review which keys fell into U.
+5. `questItems` bit 23 (skull-token flag) and 24–27 are unlisted in RFC §1.2 and stay U.
+6. `Recombine` restores the personal `gsFlags`; the shared-mode runtime union with `world.gsConsumed` is the separate `effective_gs_flags` helper.
+7. P9's field list is an approximation of SaveManager's `InitMeta` read set.
+
+**Next exact action (not started; needs owner instruction):** (a) owner supplies copies of vanilla `file<N>.sav` (new/early/mid/late, MQ, Anchor-era) and Claude runs `python3 tools/run_validator.py --saves <dir>` to close real-save P2/P8 and reconcile the key-name findings; then (b) a separate integration task, ideally "TASK-004 — SaveManager `world`/`player` sections behind a developer flag, including the startup-scan/`InitMeta` change (RFC §4 step 6) and the durable-write fsync fix (§5.9)", with its own approved scope and source pin.
