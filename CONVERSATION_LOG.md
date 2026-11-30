@@ -116,3 +116,10 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 - Clarified that CLI totals are 52 synthetic PASS + 18 real-save PASS = 70 PASS, 0 FAIL, 1 table-only real P1 NOT RUN. Real P8 is a Python scratch model, and P9 is still approximate; the only real samples are two early vanilla saves.
 - Added `TASK-004_SAVE_MANAGER_PLAN.md` as a proposal covering the C++ codec, split-aware SaveManager read/write, developer-gated legacy migration, startup metadata, backup/recovery, platform durability, tests, checkpoints, and strict non-goals.
 - Updated `CURRENT_TASK.md` to make TASK-004 planning the active checkpoint. **No TASK-004 source implementation or builds are approved.** The owner must separately approve the plan before Shipwright changes.
+
+
+## 2026-11-30 — Review of TASK-003 quest-runner correction
+
+- Verified `main` at `5dc5101`; quest inference is now exercised by real-save paths because `real_params()` omits `quest`. The added tests cover vanilla/MQ inference, same-MQ P5, and mixed-quest P5 reporting.
+- Found one remaining test-reporting edge case: mixed-quest P5 catches `SplitError` around both `Split()` and `ReplaceWorld()`. A failure while constructing either split input could be mislabeled as a verified quest-mismatch refusal. Narrow the try/catch to `ReplaceWorld()` after both split inputs are built successfully, and add a regression test.
+- Corrected the stale TASK-003 closeout sentence in `CURRENT_TASK.md`. TASK-004 remains proposal-only and unauthorized for source edits/builds.
