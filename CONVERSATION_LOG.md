@@ -89,3 +89,11 @@ Append dated entries whenever the project owner adds a decision or clarifies an 
 ## 2026-11-29 — §1.2 heart-piece row corrected
 
 - Heart-piece row now records the verified 0–4 packed count and the text-box-close rollover (`z_message_PAL.c` L4667–4672, checked at the pin). Nothing else changed; RFC-001 remains Needs review.
+
+
+## 2026-11-29 — RFC-001 formally approved
+
+- Owner formally approved RFC-001 as written at `b6cd081df964c4a7c861038907a4d98fb6809577`; recorded as D-035. RFC-001 status and FEATURE_RFCS index updated to **Approved**.
+- Resolved OPEN_QUESTIONS persisted-layout question 1: use one save container with separate versioned `world` and `player` sections, retaining local U/T data and unchanged sibling sections.
+- Next: TASK-003 — offline ownership-mask and save validation tooling (mask table, classified claim list, pure split/recombine/replace-world library, P1–P10 tests). No Shipwright/game-source changes or SaveManager integration are authorized.
+- TASK-003 files have not been created. The owner must choose the tooling location (planning repository `tools/` directory or a separate repository) before implementation begins.
