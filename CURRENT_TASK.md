@@ -4,14 +4,22 @@ This is the live task and handoff source. Follow it instead of relying on chat h
 
 ## Active task
 
-- **Task ID:** TASK-003
-- **Title:** Offline ownership-mask and save validation tooling
-- **Status:** **COMPLETE — offline validator delivered (synthetic P1–P10 PASS); real-save P2/P8 NOT RUN pending owner-supplied copies. No integration started.**
-- **Approved design:** RFC-001 approved by the owner on 2026-11-29; D-035. RFC approval commit: `b6cd081df964c4a7c861038907a4d98fb6809577`.
+- **Task ID:** TASK-004
+- **Title:** SaveManager split-save integration
+- **Status:** **PROPOSED PLAN READY — awaiting separate owner approval. No Shipwright edits, SaveManager integration, or builds are authorized.**
+- **Plan:** [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md)
+- **Predecessor:** TASK-003 complete at `dd6421118c907a1856d3c1cb75a5e32054524bad`; see the historical record below and `tools/README.md`.
+- **Approved design:** RFC-001 approved by the owner on 2026-11-29; D-035 authorizes TASK-003 only.
 - **Planning repository:** https://github.com/PCMan369/oot-coop-planning · `main`.
-- **Shipwright source pin:** `PCMan369/Shipwright` · branch `anchor-ios-networking` · commit `ad4168a4e46be941e51965c6b9ad7ad891310030` (strictly read-only).
+- **Target source pin:** `PCMan369/Shipwright` · branch `anchor-ios-networking` · commit `ad4168a4e46be941e51965c6b9ad7ad891310030`. Branch head verified at this exact commit. Keep it read-only until TASK-004 is separately approved.
 
-## Goal
+**Current boundary:** Planning only. Do not start implementation or builds. The proposed task excludes Anchor/network/gameplay changes and does not enable migration by default.
+
+## Completed predecessor record — TASK-003
+
+The following sections preserve the original TASK-003 scope, deliverables, and historical implementation record. TASK-003 is complete; its current live status is summarized in the real-save results section below.
+
+## TASK-003 goal (historical)
 
 Build a small, offline toolset that validates RFC-001's ownership masks and split-save model **before any game-code integration**. The tool must operate on the audited JSON save representation. Keep the task small, deterministic, testable and easy for Claude to maintain.
 
@@ -64,7 +72,7 @@ Build a small, offline toolset that validates RFC-001's ownership masks and spli
 
 ## Handoff
 
-Claude should read `CURRENT_TASK.md`, `AI_HANDOFF.md`, `PROJECT_CONTEXT.md`, `DECISIONS.md`, and `RFC-001_SAVE_SCHEMA.md` first. Verify main HEAD and source pin. Do not re-audit completed TASK-001/TASK-002/AUD work unless TASK-003 exposes a concrete inconsistency.
+No TASK-004 implementation handoff is authorized yet. If the owner approves the plan, Claude must read `TASK-004_SAVE_MANAGER_PLAN.md`, `AI_HANDOFF.md`, `PROJECT_CONTEXT.md`, `DECISIONS.md`, and `RFC-001_SAVE_SCHEMA.md`; re-verify the exact Shipwright source pin and inspect the scoped call paths before editing.
 
 ## Progress and results (2026-11-29)
 
@@ -89,10 +97,10 @@ Implementation commits on `main`: `61989ba` (mask table, claim list, library, fi
 6. `Recombine` restores the personal `gsFlags`; the shared-mode runtime union with `world.gsConsumed` is the separate `effective_gs_flags` helper.
 7. P9's field list is an approximation of SaveManager's `InitMeta` read set.
 
-**Next exact action (not started; needs owner instruction):** (a) owner supplies copies of vanilla `file<N>.sav` (new/early/mid/late, MQ, Anchor-era) and Claude runs `python3 tools/run_validator.py --saves <dir>` to close real-save P2/P8 and reconcile the key-name findings; then (b) a separate integration task, ideally "TASK-004 — SaveManager `world`/`player` sections behind a developer flag, including the startup-scan/`InitMeta` change (RFC §4 step 6) and the durable-write fsync fix (§5.9)", with its own approved scope and source pin.
+**TASK-003 closeout:** The owner supplied two vanilla save copies and Claude ran the validator successfully on both. TASK-003 is complete for the supplied sample. The independent review found one narrow test-runner correction: `run_real()` currently passes an explicit fixture quest value, bypassing the new `isMasterQuest` inference. Correct that runner before using a future MQ save to validate quest detection. See [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md) for the independent review and proposed next task.
 
 ## Real-save run (2026-11-30, owner-supplied copies)
 
-Two owner-supplied vanilla `file1.sav` copies (new-file-like save; early save with Deku Tree progress, 2 GS tokens) were run via `python3 tools/run_validator.py --saves <scratch dir>`: **P2–P10 PASS on both, P5 PASS in both directions; originals sha256-identical before/after.** Result line: PASS 70, FAIL 0, NOT RUN 1 (the `P1` real row is table-only, covered by the synthetic table check). This closes the real-save P2/P8 requirement for these two files only; it is a small sample (no MQ, mid/late-game or Anchor-era save, no `.prev`/crash artifacts from the real game). P8 remains a scratch-directory model, not a durability proof. P9's field list is still an approximation of `InitMeta`.
+Two owner-supplied vanilla `file1.sav` copies (one new-file-like; one early save with Deku Tree progress and 2 GS tokens) were run via `python3 tools/run_validator.py --saves <scratch dir>`: P2–P10 passed on both, including P5 in both directions; originals were SHA-256-identical before/after. **The CLI total PASS 70 = 52 synthetic PASS + 18 real-save PASS; FAIL 0; NOT RUN 1 (real P1 is table-only).** These results apply only to these two vanilla samples. No MQ, mid/late-game, or Anchor-era save and no real-game .prev/crash artifact was tested. P8 remains a Python scratch-directory model, not a C++ or power-loss durability proof. P9 remains an approximation of the actual C++ InitMeta read set.
 
 Key-name reconciliation (findings 4 above): real `base.data` keys match the table; the inferred top-level names `defenseHearts`, `healthAccumulator`, `magicCapacity`, `respawn`, `rupeeAccumulator` do not occur in these saves (harmless, absent). Keys that land wholly in U: `cutsceneIndex`, `filenameLanguage`, `isMasterQuest`, `randomizerInf`, `unk_54`. `fileType` is `0` for vanilla. Fix made: `Split` now derives `campaign.quest` from `isMasterQuest` (default `"mq"`/`"vanilla"`) instead of hard-coding `"vanilla"`, so an MQ save cannot join a vanilla world; unit test added (24 tests OK).
