@@ -1,6 +1,6 @@
 # RFC-001 — WorldState / PlayerState Schema and Ownership Masks
 
-**Status:** Needs review — final TASK-002R consistency pass applied; awaiting owner RFC approval. Design only; not owner-approved; no implementation authorized.
+**Status:** Approved — formally approved by the owner on 2026-11-29 (D-035). Design approval authorizes TASK-003 planning/implementation of the offline validator only; no Shipwright/game-source integration is authorized.
 **Source pin:** `PCMan369/Shipwright` · `anchor-ios-networking` · `ad4168a4e46be941e51965c6b9ad7ad891310030` (read-only). Paths are under `soh/`.
 **Builds on:** [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md) (cited *Audit §n*), D-001…D-034, [SESSION_STATE_MODEL.md](SESSION_STATE_MODEL.md). Decisions and audit findings are referenced, not restated. **[U]** = not verified in source.
 
