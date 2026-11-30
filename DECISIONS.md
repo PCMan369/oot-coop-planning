@@ -316,3 +316,16 @@ Bottle Adventure restoration must be disabled while a co-op campaign is active b
 - Anchor remains a relay, not the durable authority or campaign database.
 - Implementation must verify platform-appropriate file and directory flush/sync behavior. Re-parse and rename alone must not be treated as proof of power-loss durability.
 - Host/coordinator handoff, server-side authorization, and reconciliation of stale/offline mirrors remain separate open design questions.
+
+
+## D-035 — RFC-001 approved
+
+**Status: Confirmed owner approval**  
+**Date: 2026-11-29**
+
+The owner formally approves **RFC-001 — WorldState / PlayerState Schema and Ownership Masks** as written at commit `b6cd081df964c4a7c861038907a4d98fb6809577`.
+
+- The approved design includes the versioned `world` and `player` components, the W/P/T/U ownership rules, legacy migration requirements, approved claim categories, and D-030–D-034.
+- U-class data remains preserved locally and unsynchronized; approval does not reclassify unresolved bits or locations.
+- RFC approval authorizes the next planned offline validation-tooling task (TASK-003), but does not itself authorize modifying Shipwright/game source, integrating the schema into SaveManager, or beginning later gameplay/network implementation.
+- TASK-003 must implement the RFC's acceptance checks; its repository location must be chosen before files are created.
