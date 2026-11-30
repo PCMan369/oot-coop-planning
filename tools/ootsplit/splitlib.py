@@ -349,6 +349,8 @@ def ReplaceWorld(container, new_world_section, mt, *, join=False):
     _check_state_for_recombine(container)
     check_versions(container, mt)
     if "sections" in new_world_section and "world" in new_world_section.get("sections", {}):
+        _check_state_for_recombine(new_world_section)
+        check_versions(new_world_section, mt)      # refuse a source file with ANY version problem
         new_world_section = new_world_section["sections"]["world"]
     nw = copy.deepcopy(new_world_section)
     tmp = {"sections": {"world": nw, "player": container["sections"]["player"]}}

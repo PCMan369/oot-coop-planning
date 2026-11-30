@@ -1,0 +1,276 @@
+"""Unit tests (stdlib unittest). Run: python3 -m unittest discover -s tools/tests -v
+
+Synthetic fixtures only; these tests prove the validator logic and that its checks
+CAN fail. They are not real-save evidence.
+"""
+import copy
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+from ootsplit import fixtures as F            # noqa: E402
+from ootsplit import splitlib as S            # noqa: E402
+from ootsplit import validator as V           # noqa: E402
+from ootsplit.masks import MaskTable, MaskError, check_table   # noqa: E402
+
+MT = MaskTable.load()
+PA, PB = F.default_params("A"), F.default_params("B")
+
+
+def base_dict():
+    with open(os.path.join(os.path.dirname(__file__), "..", "ootsplit", "data", "mask_table_v1.json")) as f:
+        return json.load(f)
+
+
+class TestSyntheticProperties(unittest.TestCase):
+    def test_all_properties_pass_on_synthetic(self):
+        res = V.run_synthetic(MT)
+        for prop, lst in res.items():
+            self.assertTrue(lst, prop)
+            for subj, st, det in lst:
+                self.assertEqual(st, V.PASS, "%s %s: %s" % (prop, subj, det))
+
+    def test_golden_decision_checks(self):
+        for name, (st, det) in V.extra_checks(MT):
+            self.assertEqual(st, V.PASS, name)
+
+
+class TestP1CanFail(unittest.TestCase):
+    def test_overlapping_classes_rejected(self):
+        d = base_dict()
+        d["bits"].append({"field": "eventChkInf", "bits": "0x05", "class": "P", "status": "Named", "evidence": "x"})
+        with self.assertRaises(MaskError):
+            MaskTable.from_dict(d)
+        self.assertTrue(check_table(MaskTable.from_dict(d, strict=False)))
+
+    def test_provisional_w_rejected(self):
+        d = base_dict()
+        d["bits"].append({"field": "eventChkInf", "bits": "0x10", "class": "W", "status": "Provisional", "evidence": "x"})
+        with self.assertRaises(MaskError):
+            MaskTable.from_dict(d)
+
+    def test_missing_evidence_and_bad_bits_rejected(self):
+        d = base_dict()
+        d["bits"].append({"field": "eventChkInf", "bits": "0x10", "class": "P", "status": "Named", "evidence": ""})
+        with self.assertRaises(MaskError):
+            MaskTable.from_dict(d)
+        d = base_dict()
+        d["bits"].append({"field": "eventChkInf", "bits": "0x400", "class": "P", "status": "Named", "evidence": "x"})
+        with self.assertRaises(MaskError):
+            MaskTable.from_dict(d)
+
+    def test_mask_corruption_detected(self):
+        mt = MaskTable.load()
+        mt.masks[("eventChkInf", 0)]["P"] |= mt.masks[("eventChkInf", 0)]["W"]
+        self.assertTrue(check_table(mt))
+
+
+class TestClaimList(unittest.TestCase):
+    def _claims(self, **entry):
+        e = {"id": "t", "category": "A", "class": "P", "active": True, "status": "Approved",
+             "evidence": "synthetic test entry", "storage": [{"kind": "scene", "scene": 10, "key": "chest", "bits": "4"}]}
+        e.update(entry)
+        return {"entries": [e]}
+
+    def load(self, claims, strict=True):
+        with open(os.path.join(os.path.dirname(__file__), "..", "ootsplit", "data", "mask_table_v1.json")) as f:
+            return MaskTable.from_dict(json.load(f), claims=claims, strict=strict)
+
+    def test_missing_claim_list_never_defaults_to_w(self):
+        mt = self.load(None)
+        for s in range(124):
+            for k in ("chest", "collect"):
+                self.assertEqual(mt.class_masks(("sceneFlags", s, k)), (0, 0, 0))
+
+    def test_shipped_claim_list_has_no_scene_entries(self):
+        mt = MaskTable.load()
+        self.assertEqual(mt.claim_scene_entries, [])
+
+    def test_active_scene_claim_routes_by_category(self):
+        a = self.load(self._claims())                                   # A -> P
+        b = self.load(self._claims(category="B", **{"class": "W"}))      # B -> W
+        self.assertEqual(a.class_masks(("sceneFlags", 10, "chest")), (0, 0x10, 0))
+        self.assertEqual(b.class_masks(("sceneFlags", 10, "chest")), (0x10, 0, 0))
+        for mt, want in ((a, "P"), (b, "W")):       # and it round-trips
+            c = F.make_container(seed=9, density=0.5)
+            s = S.Split(c, mt, **PA)
+            self.assertEqual(S.canon(S.Recombine(s, mt)), S.canon(c))
+            tree = s["sections"]["world" if want == "W" else "player"]["data"]["data"]
+            self.assertIsNotNone(tree["sceneFlags"][10]["chest"])
+
+    def test_unsafe_claims_rejected(self):
+        for bad in (dict(mechanismCoupled=True), dict(category="U"), dict(category="C"),
+                    dict(status="Provisional"), {"class": "W"}):
+            with self.assertRaises(MaskError, msg=str(bad)):
+                self.load(self._claims(**bad))
+
+    def test_inactive_entry_changes_nothing(self):
+        mt = self.load(self._claims(active=False))
+        self.assertEqual(mt.class_masks(("sceneFlags", 10, "chest")), (0, 0, 0))
+
+    def test_flag_claim_must_match_mask(self):
+        claims = {"entries": [{"id": "x", "category": "B", "class": "W", "active": True, "status": "Approved",
+                               "evidence": "e", "storage": [{"kind": "flag", "field": "eventChkInf", "bits": "0x50"}]}]}
+        with self.assertRaises(MaskError):          # 0x50 is P in the mask table
+            self.load(claims)
+
+
+class TestSplitBehavior(unittest.TestCase):
+    def setUp(self):
+        self.c = F.make_container(seed=21, density=0.5)
+
+    def test_u_by_default_for_unknown_keys_and_bits(self):
+        s = S.Split(self.c, MT, **PA)
+        U = s["sections"]["player"]["data"]["local"]["unresolved"]
+        base = self.c["sections"]["base"]["data"]
+        for k in ("randomizerInf", "cutsceneIndex", "ship", "unknownFutureField"):
+            self.assertEqual(S.canon(U[k]), S.canon(base[k]))
+        W = s["sections"]["world"]["data"]["data"]
+        self.assertNotIn("randomizerInf", W)
+        # an unlisted eventChkInf word (index 7) lives wholly in U
+        self.assertEqual(U["eventChkInf"][7], base["eventChkInf"][7])
+        self.assertIsNone(W["eventChkInf"][7])
+
+    def test_water_and_forest_swch(self):
+        c = copy.deepcopy(self.c)
+        sc = c["sections"]["base"]["data"]["sceneFlags"]
+        sc[5]["swch"] = 0xFFFFFFFF
+        sc[3]["swch"] = 0xFFFFFFFF
+        s = S.Split(c, MT, **PA)
+        W = s["sections"]["world"]["data"]["data"]["sceneFlags"]
+        T = s["sections"]["player"]["data"]["local"]["transient"]["sceneFlags"]
+        U = s["sections"]["player"]["data"]["local"]["unresolved"]["sceneFlags"]
+        self.assertEqual(W[5]["swch"], 0x70000000)
+        self.assertEqual(T[3]["swch"], 0x08000000)
+        self.assertEqual(U[5]["swch"], 0xFFFFFFFF & ~0x70000000)
+        self.assertEqual(U[3]["swch"], 0xFFFFFFFF & ~0x08000000)
+        self.assertNotIn("swch", W[3])
+
+    def test_personal_never_in_world(self):
+        s = S.Split(self.c, MT, **PA)
+        W = s["sections"]["world"]["data"]["data"]
+        for k in ("rupees", "inventory", "health", "healthCapacity", "gsFlags", "deaths", "playerName"):
+            self.assertNotIn(k, W)
+        self.assertNotIn("questItems", json.dumps(W))
+
+    def test_gold_skulltula_modes(self):
+        ind = S.Split(self.c, MT, **PA)
+        self.assertEqual(ind["sections"]["world"]["data"]["campaign"]["skulltulaMode"], "individual")
+        self.assertEqual(ind["sections"]["world"]["data"]["gsConsumed"], [])
+        sh = S.Split(self.c, MT, **F.default_params("A", mode="shared"))
+        gs = self.c["sections"]["base"]["data"]["gsFlags"]
+        self.assertEqual(sh["sections"]["world"]["data"]["gsConsumed"], gs)         # D-029 seed
+        self.assertEqual(sh["sections"]["player"]["data"]["data"]["gsFlags"], gs)    # founder keeps personal set
+        self.assertEqual(S.effective_gs_flags(sh, MT), gs)
+        self.assertEqual(S.Recombine(sh, MT)["sections"]["base"]["data"]["gsFlags"], gs)
+
+    def test_refusals(self):
+        s = S.Split(self.c, MT, **PA)
+        with self.assertRaises(S.SplitError):
+            S.Split(s, MT, **PA)                                  # already split
+        rando = copy.deepcopy(self.c)
+        rando["sections"]["randomizer"] = {"version": 1, "data": {}}
+        with self.assertRaises(S.SplitError):
+            S.Split(rando, MT, **PA)                              # D-021
+        dam = copy.deepcopy(s)
+        del dam["sections"]["world"]
+        with self.assertRaises(S.DamagedError):
+            S.Recombine(dam, MT)
+        with self.assertRaises(S.SplitError):
+            S.Recombine(self.c, MT)                               # legacy, not split
+
+    def test_inputs_not_mutated(self):
+        snap = S.canon(self.c)
+        s = S.Split(self.c, MT, **PA)
+        self.assertEqual(S.canon(self.c), snap)
+        s["sections"]["sohStats"]["data"]["z"] = 999
+        s["sections"]["player"]["data"]["local"]["unresolved"]["randomizerInf"][0] = -1
+        self.assertEqual(S.canon(self.c), snap)
+
+    def test_tampered_components_rejected_by_recombine(self):
+        s = S.Split(self.c, MT, **PA)
+        for mutate in (
+            lambda x: x["sections"]["world"]["data"]["data"].__setitem__("rupees", 5),
+            lambda x: x["sections"]["world"]["data"]["data"]["eventChkInf"].__setitem__(0, 0xFFFF),
+            lambda x: x["sections"]["player"]["data"]["data"]["eventChkInf"].__setitem__(1, 0x0001),
+            lambda x: x["sections"]["player"]["data"]["local"]["unresolved"]["eventChkInf"].__setitem__(0, 0xFFFF),
+        ):
+            t = copy.deepcopy(s)
+            mutate(t)
+            with self.assertRaises(S.OwnershipError):
+                S.Recombine(t, MT)
+
+    def test_replace_world_rules(self):
+        a, b = F.pair_for_replace()
+        sa, sb = S.Split(a, MT, **PA), S.Split(b, MT, **PB)
+        q = copy.deepcopy(sb)
+        q["sections"]["world"]["data"]["campaign"]["quest"] = "mq"
+        with self.assertRaises(S.SplitError):
+            S.ReplaceWorld(sa, q, MT, join=True)                  # quest must match
+        same = copy.deepcopy(sa)                                   # same campaign: higher revision applies, lower is a no-op
+        same["sections"]["world"]["data"]["revision"] = 3
+        up = S.ReplaceWorld(sa, same, MT)
+        self.assertEqual(up["sections"]["world"]["data"]["revision"], 3)
+        down = S.ReplaceWorld(up, sa, MT)
+        self.assertEqual(S.canon(down), S.canon(up))
+
+
+class TestMutants(unittest.TestCase):
+    """A deliberately broken splitter must be caught (the properties can fail)."""
+
+    def run_with(self, broken):
+        orig = S.split_data
+        S.split_data = broken
+        try:
+            return V.run_synthetic(MT)
+        finally:
+            S.split_data = orig
+
+    def test_dropping_unresolved_data_fails_p2_p4(self):
+        def broken(data, mt):
+            W, P, T, U = orig(data, mt)
+            U.pop("randomizerInf", None)
+            return W, P, T, U
+        orig = S.split_data
+        res = self.run_with(broken)
+        self.assertTrue(any(st == V.FAIL for _, st, _ in res["P2"]))
+        self.assertTrue(any(st == V.FAIL for _, st, _ in res["P4"]))
+
+    def test_leaking_personal_data_into_world_fails(self):
+        def broken(data, mt):
+            W, P, T, U = orig(data, mt)
+            W["rupees"] = P.pop("rupees", 0)
+            return W, P, T, U
+        orig = S.split_data
+        res = self.run_with(broken)
+        self.assertTrue(any(st == V.FAIL for _, st, _ in res["P4"]))
+        self.assertTrue(any(st == V.FAIL for _, st, _ in res["P2"]))
+
+
+class TestRealPathWithCopies(unittest.TestCase):
+    """The real-save runner on synthetic files standing in for owner copies (never real evidence)."""
+
+    def test_runner_reads_copies_and_leaves_originals(self):
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            for i, seed in enumerate((31, 32)):
+                p = os.path.join(d, "file%d.sav" % i)
+                with open(p, "w") as f:
+                    json.dump(F.make_container(seed=seed), f)
+                paths.append(p)
+            res, unchanged = V.run_real(MT, paths)
+            self.assertTrue(unchanged)
+            for prop in ("P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10"):
+                self.assertTrue(res[prop], prop)
+                for _, st, det in res[prop]:
+                    self.assertEqual(st, V.PASS, "%s %s" % (prop, det))
+            res1, _ = V.run_real(MT, paths[:1])
+            self.assertEqual(res1["P5"][0][1], V.NOT_RUN)
+
+
+if __name__ == "__main__":
+    unittest.main()
