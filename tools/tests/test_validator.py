@@ -168,6 +168,15 @@ class TestSplitBehavior(unittest.TestCase):
         self.assertEqual(S.effective_gs_flags(sh, MT), gs)
         self.assertEqual(S.Recombine(sh, MT)["sections"]["base"]["data"]["gsFlags"], gs)
 
+    def test_quest_derived_from_is_master_quest(self):
+        c = copy.deepcopy(self.c)
+        kw = {k: v for k, v in PA.items() if k != "quest"}
+        self.assertEqual(S.Split(c, MT, **kw)["sections"]["world"]["data"]["campaign"]["quest"], "vanilla")
+        c["sections"]["base"]["data"]["isMasterQuest"] = True
+        s = S.Split(c, MT, **kw)
+        self.assertEqual(s["sections"]["world"]["data"]["campaign"]["quest"], "mq")
+        self.assertEqual(S.canon(S.Recombine(s, MT)), S.canon(c))
+
     def test_refusals(self):
         s = S.Split(self.c, MT, **PA)
         with self.assertRaises(S.SplitError):

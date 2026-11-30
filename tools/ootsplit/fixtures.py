@@ -151,7 +151,7 @@ def all_fixtures():
 
 def default_params(tag="A", mode="individual"):
     return dict(campaign_id="camp-" + tag, created_at=1700000000, player_id="player-" + tag,
-                updated_at=1700000100, skulltula_mode=mode, quest="vanilla")
+                updated_at=1700000100, skulltula_mode=mode, quest="vanilla")  # explicit; real runs derive it
 
 
 def pair_for_replace():
