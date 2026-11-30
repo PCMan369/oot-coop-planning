@@ -19,6 +19,10 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 5. How should stale snapshots and deliberately branching/reseeding a campaign be represented?
 6. What should happen to session membership when a participant declines the joining confirmation? The local save must remain untouched; whether they can remain in the room as a spectator is not yet decided.
 
+## Small-key availability and disconnect soft-locks
+
+1. Under D-004, the first player to collect a small key owns it personally, while the pickup location becomes unavailable to everyone else. Could this leave the rest of the party unable to progress if that player disconnects or keeps the key? Revisit whether small-key locations should be individually claimable (as maps/compasses are under D-026) or whether another recovery rule is needed. Consider dungeon key-balance/challenge implications before changing D-004. **No decision made; current D-004 remains in force.**
+
 ## Shared clock, age, and world interactions
 
 1. What exact clock rules should apply during pauses, menus, scene transitions, and when all players are inactive?
