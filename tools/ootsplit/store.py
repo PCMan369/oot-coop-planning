@@ -37,7 +37,7 @@ def _fsync_dir(d):
 
 def paths(directory, name):
     p = os.path.join(directory, name)
-    return p, p + ".tmp", p + ".prev", os.path.splitext(p)[0] + ".pre-split.bak"
+    return p, p + ".temp", p + ".prev", os.path.splitext(p)[0] + ".pre-split.bak"
 
 
 def write_safely(directory, name, data, crash=None):

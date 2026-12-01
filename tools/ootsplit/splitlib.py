@@ -35,6 +35,10 @@ class QuestMismatchError(SplitError):
     """ReplaceWorld refused because the incoming world's quest differs (RFC s2.2)."""
 
 
+class UnsupportedFileTypeError(SplitError):
+    """The save's top-level fileType is not a supported vanilla save (rando, speedrun, ...)."""
+
+
 class VersionError(SaveToolError):
     pass
 
@@ -218,10 +222,42 @@ def _sections(container):
     return container["sections"]
 
 
-def is_rando(container):
-    secs = container.get("sections", {})
-    ft = container.get("fileType")
-    return "randomizer" in secs or (isinstance(ft, str) and "rando" in ft.lower())
+# Pinned source (Shipwright ad4168a, soh/soh/util.h `FileType`): the top-level "fileType" is an integer;
+# SaveManager.cpp writes it from IS_RANDO / IS_SPEEDRUN, and LoadFile treats a missing key as vanilla.
+FILE_TYPE_NAMES = {0: "vanilla", 1: "rando", 2: "preset", 3: "spoiler", 4: "speedrun"}
+
+
+def unsupported_reason(container):
+    """None if the legacy container is a splittable vanilla save, else a human-readable reason.
+
+    Only fileType == 0 (or a missing key, which the pinned loader treats as vanilla) is supported.
+    Speedrun (4), rando (1) and every other value are refused. isMasterQuest alone is never used to
+    classify a file: speedrun-master saves also write isMasterQuest=true.
+    """
+    secs = container.get("sections") if type(container) is dict else None
+    if "fileType" in container:
+        ft = container["fileType"]
+        if not _isint(ft):
+            return "fileType %r is not an integer (pinned loader expects the FileType enum)" % (ft,)
+        if ft != 0:
+            return "fileType %d (%s) is not split; only vanilla (0) is supported" % (ft, FILE_TYPE_NAMES.get(ft, "unknown"))
+        return None
+    if type(secs) is dict and "randomizer" in secs:
+        # Pinned startup scan infers rando-ness from the section when fileType is absent: ambiguous, so refuse.
+        return "fileType absent and a randomizer section is present (ambiguous legacy file)"
+    return None
+
+
+def derive_quest(container):
+    """Campaign quest for a SUPPORTED vanilla container: 'mq' iff base.data.isMasterQuest is exactly True.
+
+    Refuses unsupported file types first, so isMasterQuest is never read from a speedrun/rando file.
+    """
+    reason = unsupported_reason(container)
+    if reason:
+        raise UnsupportedFileTypeError(reason)
+    data = container.get("sections", {}).get("base", {}).get("data")
+    return "mq" if type(data) is dict and data.get("isMasterQuest") is True else "vanilla"
 
 
 def check_versions(container, mt):
@@ -252,11 +288,6 @@ def split_state(container):
     return "legacy" if hb else "unknown"
 
 
-def derive_quest(data):
-    """Campaign quest from a legacy base.data: 'mq' iff isMasterQuest is exactly True."""
-    return "mq" if type(data) is dict and data.get("isMasterQuest") is True else "vanilla"
-
-
 def Split(container, mt, *, campaign_id, created_at, player_id, updated_at,
           source_player_id=None, skulltula_mode="individual", quest=None,
           last_campaign_id=None):
@@ -264,8 +295,9 @@ def Split(container, mt, *, campaign_id, created_at, player_id, updated_at,
     state = split_state(container)
     if state != "legacy":
         raise SplitError("cannot split a container in state %r" % state)
-    if is_rando(container):
-        raise SplitError("randomizer saves are not split (D-021)")
+    reason = unsupported_reason(container)
+    if reason:
+        raise UnsupportedFileTypeError("not split: " + reason + " (D-021)")
     if skulltula_mode not in ("individual", "shared"):
         raise SplitError("skulltula_mode must be 'individual' or 'shared'")
     src = copy.deepcopy(container)
@@ -275,7 +307,7 @@ def Split(container, mt, *, campaign_id, created_at, player_id, updated_at,
         raise SplitError("sections.base has no data")
     W, P, T, U = split_data(base["data"], mt)
     if quest is None:      # real saves carry isMasterQuest (stays U); derive the campaign quest from it
-        quest = derive_quest(base["data"])
+        quest = derive_quest(container)
     gs_consumed = []
     if skulltula_mode == "shared":          # D-029: seed from the founding save
         gs = base["data"].get("gsFlags")

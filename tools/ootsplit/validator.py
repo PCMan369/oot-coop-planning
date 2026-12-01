@@ -459,6 +459,18 @@ def run_real(mt, save_paths):
                 for prop in ("P2", "P3", "P4", "P6", "P7", "P9"):
                     results[prop].append((name, NOT_RUN, "not a legacy single-base save (state %s)" % S.split_state(c)))
                 continue
+            reason = S.unsupported_reason(c)
+            if reason:      # rando/speedrun/etc.: the tool must REFUSE. Verify the refusal; anything else is a FAIL.
+                try:
+                    S.Split(c, mt, **pa)
+                    st, det = FAIL, "unsupported save was split instead of refused (%s)" % reason
+                except S.UnsupportedFileTypeError:
+                    st, det = NOT_RUN, "unsupported: %s; refusal verified" % reason
+                except Exception as ex:
+                    st, det = FAIL, "refusal check raised %s: %s" % (type(ex).__name__, ex)
+                for prop in ("P2", "P3", "P4", "P6", "P7", "P9"):
+                    results[prop].append((name, st, det))
+                continue
             for prop, fn in (("P2", p2_roundtrip), ("P3", p3_idempotence), ("P4", p4_preservation),
                              ("P6", p6_order), ("P7", p7_sections), ("P9", p9_meta)):
                 try:
@@ -466,7 +478,7 @@ def run_real(mt, save_paths):
                 except Exception as ex:
                     st, det = FAIL, "%s: %s" % (type(ex).__name__, ex)
                 results[prop].append((name, st, det))
-        ok = [(n, c) for n, c in containers if S.split_state(c) == "legacy"]
+        ok = [(n, c) for n, c in containers if S.split_state(c) == "legacy" and not S.unsupported_reason(c)]
         pb = F.real_params("B")
         for i, (name, c) in enumerate(ok):
             for prop, fn in (("P8", p8_crash), ("P10", p10_versions)):
@@ -480,7 +492,7 @@ def run_real(mt, save_paths):
             for i, (name, c) in enumerate(ok):
                 other = ok[(i + 1) % len(ok)]
                 label = "%s <- world of %s" % (name, other[0])
-                qa, qb = S.derive_quest(c["sections"]["base"]["data"]), S.derive_quest(other[1]["sections"]["base"]["data"])
+                qa, qb = S.derive_quest(c), S.derive_quest(other[1])
                 if qa != qb:       # RFC s2.2: quest must match on join. Verify the refusal; replace itself is not exercised.
                     results["P5"].append((label, *p5_quest_mismatch(mt, c, other[1], pa, pb, qa, qb)))
                     continue

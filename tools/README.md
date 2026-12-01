@@ -13,6 +13,8 @@ python3 tools/run_validator.py --json out.json   # machine-readable results
 python3 -m unittest discover -s tools/tests -v   # unit + negative/mutation tests
 ```
 
+**Supported file types.** `Split()` accepts only a top-level integer `fileType` of `0` (vanilla), or a missing `fileType` (the pinned loader treats it as vanilla). Rando (1), preset (2), spoiler (3), speedrun (4) and any other or non-integer value raise `UnsupportedFileTypeError`, as does a missing `fileType` combined with a `randomizer` section (ambiguous; the pinned startup scan infers rando-ness there). `isMasterQuest` is never used on its own to classify a file: speedrun-master saves also write `isMasterQuest: true`. In `--saves` runs an unsupported file is reported `NOT RUN` with "refusal verified" (and `FAIL` if it would have been split). Enum values are from the pinned Shipwright source (`soh/soh/util.h`, commit ad4168a).
+
 Real-save runs pass no explicit quest to `Split()`: the campaign quest is derived from the save's `isMasterQuest` (`mq` if exactly `true`, else `vanilla`). If two saves' quests differ, P5 is reported `NOT RUN` (only a `QuestMismatchError` raised by `ReplaceWorld()` counts as the verified refusal; both `Split()` inputs are built first, and a failed `Split()` or any other error is a FAIL, never NOT RUN; world replace itself is not exercised). No real Master Quest save has been tested yet; MQ detection is covered only by unit tests on synthetic data.
 
 `--saves` reads **copies**: each file is copied to a scratch directory first, and

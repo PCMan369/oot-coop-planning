@@ -182,8 +182,8 @@ class TestSplitBehavior(unittest.TestCase):
         with self.assertRaises(S.SplitError):
             S.Split(s, MT, **PA)                                  # already split
         rando = copy.deepcopy(self.c)
-        rando["sections"]["randomizer"] = {"version": 1, "data": {}}
-        with self.assertRaises(S.SplitError):
+        rando["fileType"] = 1
+        with self.assertRaises(S.UnsupportedFileTypeError):
             S.Split(rando, MT, **PA)                              # D-021
         dam = copy.deepcopy(s)
         del dam["sections"]["world"]
@@ -260,6 +260,117 @@ class TestMutants(unittest.TestCase):
         self.assertTrue(any(st == V.FAIL for _, st, _ in res["P2"]))
 
 
+class TestFileTypeGate(unittest.TestCase):
+    """Pinned source (ad4168a): top-level int fileType; 0 vanilla, 1 rando, 2 preset, 3 spoiler, 4 speedrun."""
+
+    def setUp(self):
+        self.c = F.make_container(seed=61)
+
+    def _with(self, **top):
+        c = copy.deepcopy(self.c)
+        c.update(top)
+        return c
+
+    def test_only_vanilla_filetype_is_split(self):
+        for ft in (1, 2, 3, 4, 5, -1, 99):
+            c = self._with(fileType=ft)
+            self.assertIsNotNone(S.unsupported_reason(c), ft)
+            with self.assertRaises(S.UnsupportedFileTypeError):
+                S.Split(c, MT, **PA)
+        for bad in ("vanilla", "0", True, False, 0.0, None, [0]):
+            with self.assertRaises(S.UnsupportedFileTypeError, msg=repr(bad)):
+                S.Split(self._with(fileType=bad), MT, **PA)
+        s = S.Split(self._with(fileType=0), MT, **PA)
+        self.assertEqual(S.canon(S.Recombine(s, MT)), S.canon(self._with(fileType=0)))
+
+    def test_speedrun_never_inferred_from_is_master_quest(self):
+        for mq in (False, True):
+            c = self._with(fileType=4)
+            c["sections"]["base"]["data"]["isMasterQuest"] = mq
+            with self.assertRaises(S.UnsupportedFileTypeError):
+                S.Split(c, MT, **PA)
+            with self.assertRaises(S.UnsupportedFileTypeError):
+                S.derive_quest(c)
+            with self.assertRaises(S.UnsupportedFileTypeError):      # even with an explicit quest override
+                S.Split(c, MT, **dict(PA, quest="mq"))
+
+    def test_missing_filetype_is_vanilla_unless_ambiguous(self):
+        c = copy.deepcopy(self.c)
+        del c["fileType"]
+        self.assertIsNone(S.unsupported_reason(c))
+        self.assertEqual(S.canon(S.Recombine(S.Split(c, MT, **PA), MT)), S.canon(c))
+        c["sections"]["randomizer"] = {"version": 1, "data": {}}
+        with self.assertRaises(S.UnsupportedFileTypeError):          # pinned loader infers rando-ness here
+            S.Split(c, MT, **PA)
+
+    def test_stray_randomizer_section_on_vanilla_filetype_is_preserved(self):
+        c = self._with(fileType=0)
+        c["sections"]["randomizer"] = {"version": 1, "data": {"keep": [1, 2]}}
+        s = S.Split(c, MT, **PA)
+        self.assertEqual(S.exact(s["sections"]["randomizer"]), S.exact(c["sections"]["randomizer"]))
+        self.assertEqual(S.canon(S.Recombine(s, MT)), S.canon(c))
+
+    def test_runner_refuses_speedrun_and_rando_files(self):
+        sp = F.make_container(seed=62)
+        sp["fileType"] = 4
+        sp["sections"]["base"]["data"]["isMasterQuest"] = True
+        ra = F.make_container(seed=63)
+        ra["fileType"] = 1
+        van = F.make_container(seed=64)
+        spy = []
+        orig = S.Split
+
+        def watch(container, mt, **kw):
+            try:
+                out = orig(container, mt, **kw)
+                spy.append((container["fileType"], "split"))
+                return out
+            except S.UnsupportedFileTypeError:
+                spy.append((container["fileType"], "refused"))
+                raise
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            for n, c in (("speedrun.sav", sp), ("rando.sav", ra), ("van.sav", van)):
+                p = os.path.join(d, n)
+                with open(p, "w") as f:
+                    json.dump(c, f)
+                paths.append(p)
+            S.Split = watch
+            try:
+                res, unchanged = V.run_real(MT, paths)
+            finally:
+                S.Split = orig
+        self.assertTrue(unchanged)
+        self.assertNotIn((4, "split"), spy)
+        self.assertNotIn((1, "split"), spy)
+        for prop in ("P2", "P3", "P4", "P6", "P7", "P9"):
+            rows = {n: (st, det) for n, st, det in res[prop]}
+            for n in ("speedrun.sav", "rando.sav"):
+                self.assertEqual(rows[n][0], V.NOT_RUN, (prop, n, rows[n]))
+                self.assertIn("refusal verified", rows[n][1])
+            self.assertEqual(rows["van.sav"][0], V.PASS)
+        # unsupported files never reach the replace/crash/version checks or the P5 pairing
+        for prop in ("P8", "P10"):
+            self.assertEqual([n for n, _, _ in res[prop]], ["van.sav"])
+        self.assertEqual(res["P5"][0][1], V.NOT_RUN)                 # only one supported save: needs two
+        self.assertIn("two real saves", res["P5"][0][2])
+
+    def test_runner_fails_if_an_unsupported_file_would_be_split(self):
+        sp = F.make_container(seed=65)
+        sp["fileType"] = 4
+        orig = S.Split
+        S.Split = lambda c, mt, **kw: {"fake": "split succeeded"}
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                p = os.path.join(d, "speedrun.sav")
+                with open(p, "w") as f:
+                    json.dump(sp, f)
+                res, _ = V.run_real(MT, [p])
+        finally:
+            S.Split = orig
+        self.assertTrue(all(st == V.FAIL for _, st, _ in res["P2"]))
+
+
 class TestRunRealQuestDetection(unittest.TestCase):
     """Regression: the real-save runner must not pass an explicit quest to Split()."""
 
@@ -277,7 +388,7 @@ class TestRunRealQuestDetection(unittest.TestCase):
         def spy(container, mt, **kw):
             out = orig(container, mt, **kw)
             q = out["sections"]["world"]["data"]["campaign"]["quest"]
-            seen.append(("quest" in kw, q, q == S.derive_quest(container["sections"]["base"]["data"])))
+            seen.append(("quest" in kw, q, q == S.derive_quest(container)))
             return out
         mq = F.make_container(seed=41)
         mq["sections"]["base"]["data"]["isMasterQuest"] = True

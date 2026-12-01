@@ -124,7 +124,7 @@ def make_container(seed=1, density=0.5, profile="normal", base_version=4, quest=
     # base is not the first section on purpose
     items = list(others.items())
     secs = dict([items[0], ("base", base)] + items[1:])
-    return {"version": 1, "fileType": "vanilla", "sections": secs, "_synthetic": True}
+    return {"version": 1, "fileType": 0, "sections": secs, "_synthetic": True}
 
 
 FIXTURES = [
@@ -141,7 +141,7 @@ FIXTURES = [
 def build(name_kwargs):
     name, kw = name_kwargs
     if kw is None:
-        return {"version": 1, "fileType": "vanilla", "sections": {"base": {"version": 4, "data": {}}}}
+        return {"version": 1, "fileType": 0, "sections": {"base": {"version": 4, "data": {}}}}
     return make_container(**kw)
 
 
