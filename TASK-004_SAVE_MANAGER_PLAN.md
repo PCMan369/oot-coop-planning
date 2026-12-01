@@ -1,12 +1,14 @@
 # TASK-004 — SaveManager split-save integration
 
-**Status: PROPOSED PLAN, revision 2 (2026-11-30) — not approved for source implementation.** RFC-001 approval (D-035) authorized TASK-003 only. The owner must separately approve this task (checklist in section 9) before any Shipwright source edits or builds. Shipwright remains read-only until that approval is recorded.
+**Status: PROPOSED PLAN, revision 3 (2026-11-30) — Checkpoint 1 (read-only preflight) COMPLETE; stopped for owner review. Not approved for source implementation.** RFC-001 approval (D-035) authorized TASK-003 only. The owner must separately approve this task (checklist in section 9) before any Shipwright source edits or builds. Shipwright remains read-only until that approval is recorded.
 
-**Planning base:** planning repo `main` at `43bb73b` (TASK-003 speedrun/rando refusal by `fileType`); earlier base `dd6421118c907a1856d3c1cb75a5e32054524bad` (TASK-003 complete).
+**Planning base:** planning repo `main` at `655060d` (plan revision 2); TASK-003 code at `43bb73b` (speedrun/rando refusal by `fileType`). Checkpoint 1 findings: `TASK-004_CHECKPOINT1_AUDIT.md`. A1 proposal: `RFC-001_AMENDMENT_PROPOSAL_A1.md`.
 
 **Target source:** `PCMan369/Shipwright`, branch `anchor-ios-networking`, exact commit `ad4168a4e46be941e51965c6b9ad7ad891310030` (read-only; this revision read it at exactly that commit). Do not substitute another branch or commit. HarkinianPad and libultraship remain untouched.
 
-**This revision** incorporates the 2026-11-30 plan review. RFC-001 and DECISIONS.md are **not** edited; items that need an RFC change are recorded as amendment requests in section 4.3 and require owner approval.
+**This revision (3)** records the owner's decision on A1, adds the Checkpoint 1 audit results (section 6) and the resulting plan corrections, and refines the checklist. Revision 2 incorporated the 2026-11-30 plan review. RFC-001 and DECISIONS.md are **not** edited; items that need an RFC change are amendment proposals (section 4.3) and require owner approval before anything is applied.
+
+**Recorded owner decisions (the only ones stated so far):** (1) **A1:** use `player.baseSection { index, meta }`: `index` preserves the original base section's position; `meta` preserves every key of the original base section other than `data` (including `version`). The earlier `{version, index}` sketch is superseded. Claude prepares the RFC amendment as a proposal only (`RFC-001_AMENDMENT_PROPOSAL_A1.md`); the approved RFC and DECISIONS are not edited yet. (2) Checkpoint 1 only: no Shipwright edits, C++, builds or migration. **All other checklist rows (section 9) remain recommendations until the owner states a choice; none is recorded as approved.**
 
 ## 1. TASK-003 evidence (current)
 
@@ -73,9 +75,10 @@ The C++ codec must reproduce the golden vectors byte-for-byte; the unit tests co
 
 ### 4.3 RFC amendment requests (**owner approval required**; RFC-001 and DECISIONS are not edited by this plan)
 
-- **A1 — base section metadata (blocking).** RFC s2.3 has no place for what `Recombine` needs to rebuild the legacy file: the base section's own `version` and its position among the sections. Proposed addition to `player`: `baseSection { version: int, index: int }` (extra non-`data` keys of the base section, if any, are carried verbatim in a `meta` object). The Python library already stores `baseSection { index, meta }` in `player`; `schemaVersion` stays 1 because nothing has shipped.
+- **A1 — base section metadata (blocking; structure agreed by the owner, amendment text proposed in `RFC-001_AMENDMENT_PROPOSAL_A1.md`, RFC not yet edited).** RFC s2.3 has no place for what `Recombine` needs to rebuild the legacy file. Agreed addition to `player`: `baseSection { index: int, meta: object }` where `index` is the original base section's position among `sections` and `meta` holds **every key of the original base section except `data`**, verbatim (today `{"version": 4}`). `schemaVersion` stays 1 because nothing has shipped. The Python library already implements this shape.
 - **A2 — fork semantics (deferred, not needed for TASK-004).** Copying a slot keeps `campaign.id` but gives the copy a new `playerId`, so two files can share `campaign.id` and `revision` with diverging worlds, and the RFC s5.5 rule "revision <= current is a no-op" would then misjudge them. Needs a rule (for example a world content digest or fork marker) in the later world-replacement task. TASK-004 only preserves `campaign.id` on copy and does not implement replacement.
 - **A3 — `createdAt` units.** RFC says `int64`. Proposal: Unix **milliseconds**, matching `sohStats.fileCreatedAt` (real saves hold values like 1795565964546); at migration use `fileCreatedAt` if positive, else migration time.
+- **A5 — `base` beside split sections (new, from audit finding F1).** RFC s4 says a split file's `base` is ignored. A build without split support loads a split file as a blank game, and its next save writes `base` beside `world`/`player`. Recommendation: a reader that finds `base` **and** `world`/`player` refuses the file as inconsistent (leave untouched) instead of ignoring `base`, so a downgrade-then-upgrade cannot silently discard progress. Needs its own approval; not applied.
 - **A4 — `playerId` scope.** RFC says "local, random, stable". Proposal: one random 128-bit id **per save file**, generated at migration, regenerated on copy.
 
 ## 5. Proposed implementation scope
@@ -130,19 +133,35 @@ The C++ codec must reproduce the golden vectors byte-for-byte; the unit tests co
 - Sanitizer (planning repo tool, checkpoint 2): replaces `playerName`, timestamps and statistics that identify a session with fixed values while keeping structure and the flag words the tests need; deterministic output. The owner reviews the first sanitized fixture before anything is committed; a test scans committed fixtures for the real files' distinctive values (name bytes, `fileCreatedAt`, `firstInput`) and fails if any appear.
 - `git ls-files` currently shows no `.sav` / `.bak` files in the planning repo.
 
-## 6. Preflight audits (checkpoint 1; read-only on the pin)
+## 6. Checkpoint 1 results (read-only audit of the pin, 2026-11-30)
 
-1. **Exact metadata read set.** Re-verify the section 2 list against the complete `StartupCheckAndInitMeta` and live `InitMeta`, and find every consumer of `fileMetaInfo` (file-select UI, copy, hooks).
-2. **All `base` consumers.** Full-tree search for `sections["base"]`, `SECTION_ID_BASE`, `"base"` loaders, Anchor, save editor, trackers and any external readers. So far only the startup scan reads it in `SaveManager.cpp`.
-3. **Partial-save and thread safety.** Every `SaveSection` caller with a non-base ID; `saveBlock` lifetime and slot association; `saveMtx` coverage (held by load, startup scan and save; **not** by copy/erase); thread-pool task lifetime; `InitMeta`/hook calls on the worker thread; behavior if a detached save finishes after an erase.
-4. **Mask-table verification (read-only against the pin).** Confirm: Forest Temple scene index 3 (`swch` bit 0x1B = T); `eventChkInf` 0xAA, 0xA9, 0xAC versus the RFC "entered area 0xA0–0xBA" U range; trial bits 0xAD and 0xBB–0xBF (RFC: U); `questItems` bit 23 and 24–27 (left U); the top-level names inferred for fields absent from the sample saves (`defenseHearts`, `healthAccumulator`, `magicCapacity`, `respawn`, `rupeeAccumulator`); all hex bit numbers copied from the RFC/Audit. Findings go to the owner; corrections are made in the planning repo (data + Python tests) only.
-5. **New-slot creation and empty slots.** Trace `InitFile`/file creation, first-save timing, and how an empty slot is represented.
-6. **Section and loader behavior.** Which sections are registered/saved with base (`speedrun` only when `IS_SPEEDRUN`, `randomizer` only when `IS_RANDO`), release-build effect of `assert(false)` on unknown section versions, and Anchor's use of `SaveManager`.
-7. **Platform sync APIs.** Confirm `F_FULLFSYNC` availability and behavior under the iOS/iPadOS sandbox and `MoveFileExW` write-through semantics; no claims until verified on device.
+Full evidence and line references: `TASK-004_CHECKPOINT1_AUDIT.md`. Summary:
+
+| Audit | Result |
+|---|---|
+| 1. Exact `InitMeta` read set | Done. Startup scan reads top-level `version`/`fileType`, `base` fields (deaths, name, health, healthCapacity, questItems, items, equipment, upgrades, gsTokens, defenseHearts, magic flags, rupees, `filenameLanguage`, `isMasterQuest`) and `sohStats.buildVersion*`. The list in section 2 stands. Python P9 must be extended to the full list (checkpoint 2). |
+| 2. All `base` consumers | Done. Only three production users: startup scan, `LoadFile`, `SaveFileThreaded`, plus the v0 conversion writer. Anchor never touches saves; no external save tooling in the pin. |
+| 3. Partial saves and thread safety | Done. Findings F3/F4: one global `saveBlock` not keyed by slot and not reset on creation/erase; worker thread reads live `gSaveContext`. Partial saves are reachable in vanilla (item tracker notes). Single-worker pool; copy/erase take no lock. |
+| 4. Mask-table verification | Done. Forest Temple scene 3 and Water Temple scene 5 **verified**; `swch` 0x1B transient confirmed; 0xA9/0xAC/0xAA names confirmed; trial bits stay U (set-then-cleared in `z_demo.c`, open item O-1); five table entries name keys `SaveBase` v4 never writes (harmless, documentation fix). No real classification changes. |
+| 5. New-slot creation | Done. Creation does `InitFile` then a full threaded save then a wait; `saveBlock` is not reset, so a previously loaded slot can leak into the new one (F3). |
+| 6. Section and loader behavior | Done. Unknown top-level `version` loads defaults without quarantine (F5); unknown section versions are logged and skipped in release builds. |
+| 7. Platform sync APIs | **Not done.** Needs on-device verification; no claims made. |
+| `LoadFile` quarantine | Done. Any exception renames the file to `.bak`; version/validation checks must run before that `try`; a validated split file must not be quarantined if only a base loader fails (F2). |
+
+**Open findings** (details and defaults in the audit, section 8): F1 old build opens a split file as a blank game and later writes `base` beside the split sections (high; mitigated by developer-only default-OFF migration, documented "no downgrade", and A5); F2 quarantine of a validated file; F3 stale/global `saveBlock`; F4 live-context reads on the worker; F5/F6 pre-existing behaviors (low); O-1 trial bits; O-2 individual overrides inside the RFC's U range.
+
+**Plan corrections adopted by this revision (proposals until the owner approves the plan):**
+- Reset `saveBlock` on new-file creation and after erase; never reuse a block across slots.
+- Derive `fileType` and slot metadata from the save snapshot, not live `gSaveContext`, on the worker (the synchronous commit path does so by construction).
+- A split write removes `base` and any partial save writes the split form; the split read path must never run the base loader on an unvalidated file.
+- Quarantine only after parse/in-file-validation failure and an exhausted recovery chain; never for version/validation refusal, and not for a file that validated but whose base loader failed (surface a distinct error, keep the file).
+- Mask table: documentation corrections only (scene-index evidence, dead entries, override note); v1 stays immutable; no reclassification.
+
+**Remaining preflight item:** platform sync APIs (audit 7), to be settled with on-device testing or owner-provided results.
 
 ## 7. Checkpoint order
 
-1. **Preflight and design (read-only):** run the section 6 audits, settle the migration-setting location, test harness, and any amendment wording; deliver an audit report to the planning repo. **No source edits.** Stop for the owner.
+1. **Preflight and design (read-only) — COMPLETE (2026-11-30), awaiting owner review:** the section 6 audits were run (platform sync APIs excluded) and the report is `TASK-004_CHECKPOINT1_AUDIT.md`. Still open for the owner: migration-setting location, test harness choice, amendment wording (A1 proposal written). **No source edits were made.** Stopped for the owner.
 2. **Planning-repo Python work:** RFC-layout mapper, exact-metadata P9, sanitizer, golden vectors, mask header generator, speedrun/rando vectors, and any owner-approved mask corrections. Tests pass; no Shipwright edits.
 3. **Pure C++ codec:** on the feature branch; host tests against the golden vectors; SaveManager not wired.
 4. **Read path and metadata:** classification, version-before-catch ordering, staged application, split-aware startup scan. Test before enabling writes.
@@ -168,18 +187,21 @@ Each row is an unresolved choice. "Default" is the recommendation; approve it or
 |---|---|---|
 | 1 | Implementation scope and checkpoint sequence (sections 5 and 7) | Approve as written; implementation starts only after checkpoint 1 and 2 results are reviewed |
 | 2 | Codec approach | JSON-level over existing `SaveBase` output and v1–v4 loaders (4.1) |
-| 3 | RFC amendments A1 (blocking), A3, A4; A2 deferred | Approve A1, A3, A4 now; record A2 for the world-replacement task |
+| 3 | RFC amendments | **A1 structure agreed** (`player.baseSection { index, meta }`); owner still to approve the amendment text in `RFC-001_AMENDMENT_PROPOSAL_A1.md` before RFC-001/DECISIONS are edited. Recommend approving A3, A4 and A5 now; A2 deferred to the world-replacement task |
 | 4 | Supported file types | `fileType == 0` (or absent) only; speedrun/rando refused and left legacy; new slots created legacy and migrated at first full save when the setting is ON |
 | 5 | Migration setting | Developer-only, default OFF, runtime-checked; already-split slots always supported |
 | 6 | Copy/erase behavior (5.F) | As written: new `playerId`, retained `campaign.id`, no sidecars copied, erase removes `.temp`/`.prev`/`.pre-split.bak`, quarantine `.bak` kept, locking added |
-| 7 | Existing quarantine rename for a corrupt split file | Keep, but only after `.prev` and `.pre-split.bak` fail; never for version or validation failures |
+| 7 | Existing quarantine rename (audit F2) | Quarantine only after parse/in-file-validation failure and an exhausted recovery chain (current, `.prev`, `.pre-split.bak`); never for version/validation refusal; never for a validated file whose base loader fails (keep the file, distinct error) |
 | 8 | Durability APIs (5.E) | As proposed; claims only after on-device verification |
 | 9 | Synchronous durable-commit primitive in this task | Yes (5.B); scheduling/batching is a later task |
-| 10 | Mask-table corrections found in audit 4 | Claude may correct v1 in the planning repo with owner notification until any family save is migrated; v1 is immutable afterward |
+| 10 | Mask-table corrections (audit 4) | Documentation-only corrections in the planning repo (scene-index evidence, five dead entries, override note); no reclassification; v1 stays immutable. Trial bits stay U (O-1). Confirm 0xAA (W) and 0xA9/0xAC (P) override the RFC's U range (O-2) |
 | 11 | Builds and tests Claude may run | Host-only Linux x86_64 test executables; no full-game, macOS, Windows, iOS/iPadOS or CI builds without separate approval |
 | 12 | Branch workflow | `task-004-split-save` cut from the pin; no merge/PR without approval; push access requested only after approval |
 | 13 | Fixtures and real saves | Real saves local only; sanitized fixtures and golden vectors only; owner reviews the first sanitized fixture |
 | 14 | Test mechanism | Assert-based host executables; no new framework unless the preflight finds an existing harness |
 | 15 | `createdAt` units | Milliseconds (A3) |
+| 16 | Old-build downgrade hazard (F1) | Accept as a documented limitation: migration developer-only and default OFF, `.pre-split.bak` as recovery, "no downgrade" rule, plus A5 (refuse `base` beside split sections) |
+| 17 | Stale global `saveBlock` and worker-thread live reads (F3, F4) | Reset the block on create/erase; derive `fileType` and metadata from the snapshot; in scope of the split work |
+| 18 | Remaining preflight: platform sync APIs (audit 7) | Verify on device (owner-provided results) before any durability claim; not blocking checkpoint 2 |
 
 Until approval is recorded, Shipwright remains read-only.

@@ -121,3 +121,6 @@ The TASK-004 review found that `derive_quest()` treated `isMasterQuest: true` as
 
 ## TASK-004 plan revision 2 (2026-11-30)
 `TASK-004_SAVE_MANAGER_PLAN.md` revised to incorporate the plan review (pinned-source facts, JSON-level codec, Python mapper + golden vectors first, RFC amendment requests A1–A4, copy/erase rules, preflight audits, durability APIs, fixtures policy, owner checklist). **Not approved; no Shipwright edits, builds or implementation.** RFC-001 and DECISIONS.md unchanged. TASK-003 tests re-run: 35 OK; synthetic PASS 52/FAIL 0/NOT RUN 10; real saves PASS 70/FAIL 0/NOT RUN 1.
+
+## TASK-004 Checkpoint 1 — complete (2026-11-30), stopped for owner review
+Read-only audit of the exact Shipwright pin `ad4168a4e46be941e51965c6b9ad7ad891310030` (verified `HEAD` of the scratch checkout). Report: `TASK-004_CHECKPOINT1_AUDIT.md`. Plan revision 3: `TASK-004_SAVE_MANAGER_PLAN.md` (records the A1 decision and 18-row checklist; only A1 is a recorded decision). A1 amendment proposal: `RFC-001_AMENDMENT_PROPOSAL_A1.md`; **RFC-001 and DECISIONS.md unedited.** No Shipwright edits, C++, builds or migration. Mask table and TASK-003 code untouched (35 tests unchanged). Platform sync APIs not verified. Next: owner review of F1–F6, A1/A5, checklist.
