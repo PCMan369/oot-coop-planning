@@ -329,3 +329,31 @@ The owner formally approves **RFC-001 — WorldState / PlayerState Schema and Ow
 - U-class data remains preserved locally and unsynchronized; approval does not reclassify unresolved bits or locations.
 - RFC approval authorizes the next planned offline validation-tooling task (TASK-003), but does not itself authorize modifying Shipwright/game source, integrating the schema into SaveManager, or beginning later gameplay/network implementation.
 - TASK-003 must implement the RFC's acceptance checks; its repository location must be chosen before files are created.
+
+
+## D-036 — TASK-004 review decisions approved; RFC-001 amendments A1, A3, A4, A5 applied
+
+**Status: Confirmed owner approval**  
+**Date: 2026-12-01**
+
+The owner approves the recommended decisions of the TASK-004 plan review (`TASK-004_SAVE_MANAGER_PLAN.md`, 18-row checklist; audit in `TASK-004_CHECKPOINT1_AUDIT.md`). This approves the **plan and checkpoint sequence**, not Shipwright source implementation: Shipwright remains read-only and no C++, builds or migration are authorized until checkpoint 2 is reviewed and a later approval is recorded.
+
+- **Codec (checklist 2):** JSON-level codec over the existing `SaveBase` output and v1–v4 loaders; an RFC-layout Python mapper with golden vectors comes before any C++.
+- **RFC amendments (3):** A1, A3, A4 and A5 are applied to RFC-001 (see its Amendment log). A2 (fork semantics) stays deferred to the world-replacement task.
+  - **A1:** `player.baseSection { index, meta }`; `index` is the position of `base` in canonical lexicographically sorted section-key order; `meta` holds every key of the original base section except `data`.
+  - **A3:** `campaign.createdAt` is Unix milliseconds.
+  - **A4:** `playerId` is a random 128-bit id per save file, regenerated on copy.
+  - **A5:** a file containing `base` beside `world`/`player` is refused and left untouched.
+- **File types (4):** only `fileType == 0` (or absent) is split; speedrun, rando and other types are refused and stay legacy.
+- **Migration (5):** developer-only setting, default OFF, runtime-checked; already-split slots always load and save as split.
+- **Copy/erase (6):** copy regenerates `playerId`, keeps `campaign.id` (fork), copies no sidecars; erase removes `.temp`, `.prev` and `.pre-split.bak`, keeps timestamped quarantine `.bak` files, and takes the lock.
+- **Quarantine (7, audit F2):** the existing rename-to-`.bak` is reachable only after a parse or in-file validation failure and an exhausted recovery chain; never for version or validation refusal, and never for a file that validated but whose load then failed. **A failed load must not leave a partially modified `gSaveContext` playable.**
+- **Durability (8, 18):** proposed APIs are recorded in the plan; platform durability stays unverified until on-device results exist; no durability claim may be made before then.
+- **Commits (9, 17/F4):** a synchronous durable-commit primitive is in scope and must be correctly ordered against queued asynchronous saves. Save requests are immutable snapshots capturing `SaveContext`, `fileType` and metadata inputs; workers must not read live game state for them. `saveBlock` is reset on file creation and erase.
+- **Mask table (10):** documentation-only corrections; no reclassification; v1 stays immutable; trial bits stay U.
+- **Builds (11):** only host-only Linux x86_64 test executables; no full-game, macOS, Windows, iOS/iPadOS or CI builds without separate approval.
+- **Branch (12):** `task-004-split-save` cut from the pin; no merge or pull request without approval.
+- **Data (13):** real saves stay local and are never committed or uploaded; only sanitized fixtures and golden vectors may enter GitHub, and the owner reviews the first sanitized real-derived fixture before it is committed.
+- **Tests (14), units (15), downgrade (16):** assert-based host executables; `createdAt` in milliseconds; the old-build downgrade hazard is an accepted documented limitation (developer-only, default OFF, `.pre-split.bak`, "no downgrade", A5).
+- Decisions D-001…D-035 are unchanged.
+

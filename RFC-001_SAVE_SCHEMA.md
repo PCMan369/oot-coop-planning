@@ -1,6 +1,6 @@
 # RFC-001 — WorldState / PlayerState Schema and Ownership Masks
 
-**Status:** Approved — formally approved by the owner on 2026-11-29 (D-035). Design approval authorizes TASK-003 planning/implementation of the offline validator only; no Shipwright/game-source integration is authorized.
+**Status:** Approved — formally approved by the owner on 2026-11-29 (D-035). Design approval authorizes TASK-003 planning/implementation of the offline validator only; no Shipwright/game-source integration is authorized. **Amended 2026-12-01 (D-036): A1, A3, A4, A5 applied — see the Amendment log at the end; everything else is as approved in D-035.**
 **Source pin:** `PCMan369/Shipwright` · `anchor-ios-networking` · `ad4168a4e46be941e51965c6b9ad7ad891310030` (read-only). Paths are under `soh/`.
 **Builds on:** [SAVE_SYSTEM_AUDIT.md](SAVE_SYSTEM_AUDIT.md) (cited *Audit §n*), D-001…D-034, [SESSION_STATE_MODEL.md](SESSION_STATE_MODEL.md). Decisions and audit findings are referenced, not restated. **[U]** = not verified in source.
 
@@ -154,7 +154,7 @@ world {
   schemaVersion, maskVersion,
   campaign {
     id:           string  // random 128-bit, created once
-    createdAt:    int64   // not ship.stats.fileCreatedAt
+    createdAt:    int64   // Unix milliseconds (A3; same unit as ship.stats.fileCreatedAt, but not that field)
     quest:        "vanilla" | "mq"   // from ship.quest.id; must match on join
     skulltulaMode: "shared" | "individual"   // D-018; default "individual" (D-027)
     skulltulaModeLockedAtRevision: int | null   // null until first GS claim; then locked (D-028)
@@ -178,8 +178,9 @@ world {
 ```
 player {
   schemaVersion, maskVersion,
-  playerId:        string  // local, random, stable
+  playerId:        string  // random 128-bit (32 lowercase hex), one per save file, stable; regenerated when a file is copied (A4)
   lastCampaignId:  string | null   // for the join summary (D-023); not an authority
+  baseSection { index: int, meta: object }   // A1: what is needed to rebuild the legacy `base` section; see below
   progress {                     // §1.2, stored as in base v4
     health, healthCapacity, healthAccumulator, magic*, isMagicAcquired,
     isDoubleMagicAcquired, isDoubleDefenseAcquired, rupees, rupeeAccumulator,
@@ -201,6 +202,11 @@ player {
 }
 ```
 
+**`player.baseSection` (A1).** Records what `Recombine` needs to rebuild the legacy file; it is container metadata, outside the ownership masks, and never W.
+- `index`: integer ≥ 0 (not a boolean). The zero-based position of the key `base` in the **canonical lexicographically sorted order** of the legacy container's `sections` keys (base included; keys compared as UTF-8 bytes, the order `std::map<std::string, …>`/nlohmann::json uses). Container `sections` keys are always written in this canonical sorted order, so on recombine `index` must equal the number of the other (non-`world`, non-`player`) section keys that sort before `"base"`; any other value is a **damaged** file.
+- `meta`: object. Every key of the original `sections.base` object **except `data`**, copied verbatim (for example `{"version": 4}`). A `meta` that contains `data`, lacks an integer `version`, or is not an object is **damaged**; a `meta.version` for which the build has no registered base loader is **incompatible** (refuse, leave untouched, §3.3/§5.4).
+- On recombine: `sections.base = meta + {"data": <reconstructed from world, player, player.local>}`, inserted so the sections are in canonical sorted order. A missing `baseSection` is a damaged file. `schemaVersion` stays 1 (nothing has shipped).
+
 Runtime view: effective `gSaveContext.gsFlags` = `player.claims.gsFlags` in *individual* mode, or `player.claims.gsFlags | world.gsConsumed` in *shared* mode. When a legacy save founds a campaign in shared mode, seed `world.gsConsumed` from that save's existing `gsFlags` (D-029); keep the founder's personal token count in PlayerState.
 
 **Physical layout of non-`base` data.** `ship.stats` (including `firstInput`, `fileCreatedAt`, `heartPieces`, `heartContainers`, `dungeonKeys`; saved at `gameplaystats.cpp` L331–345) is logically player-local and is physically written by the existing `sohStats` SaveManager section (`entrances`/`scenes` are its subsections, `gameplaystats.cpp` L980–985). It is **not** duplicated or nested under `player`. The existing sections `sohStats`, `trackerData`, `itemTrackerData`, `hintTrackerData`, `speedrun` and (rando files only) `randomizer` stay as sibling sections, written and loaded unchanged and copied byte-for-byte by migration. They are never touched by world replacement or the wire. `fileMetaInfo` is derived local metadata and `global.sav` is device settings; both are player-local. Rando files are not split (D-021).
@@ -216,13 +222,13 @@ Runtime view: effective `gSaveContext.gsFlags` = `player.claims.gsFlags` in *ind
 
 ## 4. Legacy-save migration
 
-Detection: `sections.base` present and no `world`/`player` → legacy; `world` and `player` both present → split (any `base` ignored); exactly one → damaged (recover per §5). `randomizer` files (`fileType` rando) are **not split** (D-021) and cannot join a co-op campaign.
+Detection: `sections.base` present and no `world`/`player` → legacy; `world` and `player` both present and **no** `base` → split; **`base` present together with `world` and/or `player` → inconsistent (A5): refuse the file as incompatible/inconsistent, leave it untouched** (no `.bak` rename, no automatic `.prev` fallback, no overwrite, `base` is never silently ignored; the user must choose an explicit recovery, e.g. restore `.pre-split.bak` or `.prev` by name — §5.4); exactly one of `world`/`player` and no `base` → damaged (recover per §5). Rationale: a build without split support loads a split file as a blank game and its next save writes `base` beside `world`/`player`; ignoring that `base` would silently discard progress. `randomizer` files (`fileType` rando) are **not split** (D-021) and cannot join a co-op campaign.
 
 Order (all in memory first, original file untouched until the final rename):
 
 1. **Backup.** Write `file<N>.pre-split.bak` via the safe-write path and verify by re-parse (Audit §5). Skip if it already exists.
 2. **Load** `base` with the existing versioned loaders into `gSaveContext` (Audit §5). Nothing in the legacy path changes.
-3. **Split** with mask table v1: `player`, `world`, and `player.local` (U/T bits, verbatim). `world.campaign` is created: new `id`, `createdAt` = `ship.stats.fileCreatedAt` if present, else migration time (**proposal**); `revision = 0`; `quest` from `ship.quest`; `skulltulaMode` default `individual` (D-027) unless the group chose otherwise; `gsConsumed` is **empty in individual mode**, and in **shared mode** is initialized from the founder's existing `gsFlags` while the founder's `gsFlags` and token count stay in `player` (D-029).
+3. **Split** with mask table v1: `player`, `world`, and `player.local` (U/T bits, verbatim). `world.campaign` is created: new `id`, `createdAt` = `ship.stats.fileCreatedAt` if it is a positive integer (Unix milliseconds), else migration time in Unix milliseconds (A3); `revision = 0`; `quest` from `ship.quest`; `skulltulaMode` default `individual` (D-027) unless the group chose otherwise; `gsConsumed` is **empty in individual mode**, and in **shared mode** is initialized from the founder's existing `gsFlags` while the founder's `gsFlags` and token count stay in `player` (D-029).
 4. **Self-check in the same process before commit:** recombine and compare against the loaded image (the §6 identity check on live data). On any mismatch **abort the conversion, keep the legacy file, log, and continue playing in legacy format.**
 5. **Commit** with `WriteFileSafely` as one file containing both sections (Audit §4). Preserve all non-`base` sections byte-for-byte.
 6. **Startup scan must change:** `StartupCheckAndInitMeta` / `InitMeta` read `sections["base"]["data"]` (`SaveManager.cpp` L694–723, including `deaths`, `playerName`, `healthCapacity`, `questItems`, inventory, `rupees`, `randomizerInf` for rando). A split file has no `base`; the existing `try/catch` would **hide the slot as invalid** (L691–693 comment). The split loader must feed the same `fileMetaInfo` from `player`/`world` — an additional required change not in Audit §5.
@@ -277,3 +283,15 @@ Reporting rule for the implementation task: results are listed per save file and
 The audit tasks AUD-BIT, AUD-SW and AUD-CL are complete (R1–R9 above). The U-class makes TASK-003 safe to start: unresolved bits are preserved, not shared. Only after TASK-003 passes P1–P10 on real saves should a later task integrate the sections into `SaveManager` and rewrite the Anchor snapshot/event filters.
 
 Owner review still needed: **approval of RFC-001 itself**. D-026…D-034 settle map/compass claimability, Skulltula default/lock behavior, legacy seeding, `swch`/`clear`, claim categories, `infTable[26]`, Bottle Adventure and the checkpoint/authority policy. Open durability items: OPEN_QUESTIONS Durability #5–#9.
+
+## Amendment log
+
+| ID | Date | Decision | Change | Status |
+|---|---|---|---|---|
+| A1 | 2026-12-01 | D-036 | `player.baseSection { index, meta }` added to §2.3; `index` is the position of `base` in canonical lexicographically sorted section-key order; `meta` = every `base` key except `data` | **Applied** |
+| A2 | 2026-12-01 | D-036 | Fork semantics (copy keeps `campaign.id`, new `playerId`; revision-tie ambiguity) | **Deferred** to the world-replacement task; no RFC change |
+| A3 | 2026-12-01 | D-036 | `campaign.createdAt` is Unix milliseconds; migration uses `fileCreatedAt` if a positive integer, else migration time (§2.2, §4) | **Applied** |
+| A4 | 2026-12-01 | D-036 | `playerId` is a random 128-bit id per save file, regenerated on copy (§2.3) | **Applied** |
+| A5 | 2026-12-01 | D-036 | `base` present beside `world`/`player` is inconsistent: refuse, leave untouched (§4) | **Applied** |
+
+All other RFC-001 text is unchanged from the version approved in D-035.

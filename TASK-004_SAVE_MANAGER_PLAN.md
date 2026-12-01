@@ -1,14 +1,15 @@
 # TASK-004 — SaveManager split-save integration
 
-**Status: PROPOSED PLAN, revision 3 (2026-11-30) — Checkpoint 1 (read-only preflight) COMPLETE; stopped for owner review. Not approved for source implementation.** RFC-001 approval (D-035) authorized TASK-003 only. The owner must separately approve this task (checklist in section 9) before any Shipwright source edits or builds. Shipwright remains read-only until that approval is recorded.
+**Status: PLAN APPROVED (D-036, 2026-12-01), revision 4. Checkpoint 2 (planning-repo Python work) is authorized and IN PROGRESS. Shipwright source implementation is NOT authorized.** The owner approved the recommended review decisions; no Shipwright edits, C++, builds or migration may start until checkpoint 2 is reviewed and a later approval is recorded. Shipwright remains read-only.
 
 **Planning base:** planning repo `main` at `655060d` (plan revision 2); TASK-003 code at `43bb73b` (speedrun/rando refusal by `fileType`). Checkpoint 1 findings: `TASK-004_CHECKPOINT1_AUDIT.md`. A1 proposal: `RFC-001_AMENDMENT_PROPOSAL_A1.md`.
 
 **Target source:** `PCMan369/Shipwright`, branch `anchor-ios-networking`, exact commit `ad4168a4e46be941e51965c6b9ad7ad891310030` (read-only; this revision read it at exactly that commit). Do not substitute another branch or commit. HarkinianPad and libultraship remain untouched.
 
-**This revision (3)** records the owner's decision on A1, adds the Checkpoint 1 audit results (section 6) and the resulting plan corrections, and refines the checklist. Revision 2 incorporated the 2026-11-30 plan review. RFC-001 and DECISIONS.md are **not** edited; items that need an RFC change are amendment proposals (section 4.3) and require owner approval before anything is applied.
+**This revision (4)** records the owner's 2026-12-01 approvals (DECISIONS.md D-036), the applied RFC-001 amendments A1, A3, A4, A5 (A2 deferred), and tightens the plan for F4 (immutable save requests), synchronous-commit ordering and F2 (failed load must not leave a playable partial `gSaveContext`). Checkpoint 2 results will be recorded in `CURRENT_TASK.md` and `tools/README.md`. Earlier revisions: rev 3 added the Checkpoint 1 audit (`TASK-004_CHECKPOINT1_AUDIT.md`); rev 2 incorporated the plan review.
 
-**Recorded owner decisions (the only ones stated so far):** (1) **A1:** use `player.baseSection { index, meta }`: `index` preserves the original base section's position; `meta` preserves every key of the original base section other than `data` (including `version`). The earlier `{version, index}` sketch is superseded. Claude prepares the RFC amendment as a proposal only (`RFC-001_AMENDMENT_PROPOSAL_A1.md`); the approved RFC and DECISIONS are not edited yet. (2) Checkpoint 1 only: no Shipwright edits, C++, builds or migration. **All other checklist rows (section 9) remain recommendations until the owner states a choice; none is recorded as approved.**
+**Owner decisions:** all 18 rows of section 9 are approved as recommended (D-036), with these refinements: A1 `index` uses canonical lexicographically sorted section-key order; A5 refuses `base` beside `world`/`player` and leaves the file untouched; F4, synchronous-commit ordering and F2 are tightened in 5.B; platform durability verification stays outstanding and **no durability claim is made**.
+
 
 ## 1. TASK-003 evidence (current)
 
@@ -73,13 +74,13 @@ The Python library's trees mirror `base.data` paths for validator purposes; the 
 - update the Python P9 to the exact metadata read set (section 2) and add a speedrun/rando refusal vector set.
 The C++ codec must reproduce the golden vectors byte-for-byte; the unit tests consume them by path.
 
-### 4.3 RFC amendment requests (**owner approval required**; RFC-001 and DECISIONS are not edited by this plan)
+### 4.3 RFC-001 amendments (approved and applied in D-036; see RFC-001 Amendment log)
 
-- **A1 — base section metadata (blocking; structure agreed by the owner, amendment text proposed in `RFC-001_AMENDMENT_PROPOSAL_A1.md`, RFC not yet edited).** RFC s2.3 has no place for what `Recombine` needs to rebuild the legacy file. Agreed addition to `player`: `baseSection { index: int, meta: object }` where `index` is the original base section's position among `sections` and `meta` holds **every key of the original base section except `data`**, verbatim (today `{"version": 4}`). `schemaVersion` stays 1 because nothing has shipped. The Python library already implements this shape.
-- **A2 — fork semantics (deferred, not needed for TASK-004).** Copying a slot keeps `campaign.id` but gives the copy a new `playerId`, so two files can share `campaign.id` and `revision` with diverging worlds, and the RFC s5.5 rule "revision <= current is a no-op" would then misjudge them. Needs a rule (for example a world content digest or fork marker) in the later world-replacement task. TASK-004 only preserves `campaign.id` on copy and does not implement replacement.
-- **A3 — `createdAt` units.** RFC says `int64`. Proposal: Unix **milliseconds**, matching `sohStats.fileCreatedAt` (real saves hold values like 1795565964546); at migration use `fileCreatedAt` if positive, else migration time.
-- **A5 — `base` beside split sections (new, from audit finding F1).** RFC s4 says a split file's `base` is ignored. A build without split support loads a split file as a blank game, and its next save writes `base` beside `world`/`player`. Recommendation: a reader that finds `base` **and** `world`/`player` refuses the file as inconsistent (leave untouched) instead of ignoring `base`, so a downgrade-then-upgrade cannot silently discard progress. Needs its own approval; not applied.
-- **A4 — `playerId` scope.** RFC says "local, random, stable". Proposal: one random 128-bit id **per save file**, generated at migration, regenerated on copy.
+- **A1 — APPLIED.** `player.baseSection { index, meta }`: `index` = position of `base` in the canonical lexicographically sorted section-key order (UTF-8 byte order; the container always writes sections sorted); `meta` = every key of the original base section except `data`, verbatim. Recombine requires `index` to equal the number of other non-split section keys sorting before `base`, else damaged; a `meta.version` without a registered loader is incompatible.
+- **A2 — DEFERRED** (world-replacement task). Copying a slot keeps `campaign.id` but gives the copy a new `playerId`, so two files can share `campaign.id` and `revision` with diverging worlds; the RFC s5.5 "revision <= current is a no-op" rule needs a fork/digest rule later. TASK-004 only preserves `campaign.id` on copy.
+- **A3 — APPLIED.** `campaign.createdAt` is Unix milliseconds; migration uses `sohStats.fileCreatedAt` if a positive integer, else migration time (ms).
+- **A5 — APPLIED.** A file containing `base` together with `world` and/or `player` is refused as inconsistent and left untouched (no `.bak` rename, no `.prev` fallback, no overwrite). Reason: audit finding F1.
+- **A4 — APPLIED.** `playerId` is a random 128-bit id (32 lowercase hex) per save file, generated at migration and regenerated on copy.
 
 ## 5. Proposed implementation scope
 
@@ -95,6 +96,9 @@ The C++ codec must reproduce the golden vectors byte-for-byte; the unit tests co
 - **Version and validation failures happen before the existing `LoadFile` try/catch** so the catch-all rename-to-`.bak` cannot fire for them (file untouched, "requires a compatible build, or explicit recovery"). A demonstrably corrupt split file follows the recovery chain (E); only if it is exhausted may the existing quarantine rename apply (decision 7).
 - Save world and player together in one atomic snapshot; preserve every sibling section (`sohStats`, trackers, `speedrun`, others) byte-for-byte; a partial save (stats, trackers) must not drop or rewrite the core split sections and must write the right slot's `saveBlock`.
 - **Synchronous durable commit.** Provide a `CommitSnapshotSync(fileNum)` that runs on the caller thread under `saveMtx` (the existing `threaded=false` path), builds the snapshot, verifies it (re-parse + identity check), writes via the durable path, and returns success **only after** the file and directory sync steps complete, so a later task can "save before broadcast" (D-034). Metadata for the slot is derived from the same snapshot, not from live `gSaveContext` on a worker thread. Existing asynchronous saves are unchanged in when they happen; the 30-second batching for noncritical changes is a later task.
+- **Immutable save requests (F4, approved).** Every save is an immutable request built on the **caller** thread and handed to the worker: a copy of `SaveContext`, the `fileType` derived from that copy's quest, the slot number and section ID, a **metadata-input struct** holding everything `InitMeta`/the startup-scan read set needs (including the randomizer-inf lookups and quest), a per-slot generation number and a global sequence number. Workers must not read `gSaveContext`, `IS_RANDO`/`IS_SPEEDRUN` or any other live game state for these. Slot metadata after a save comes from the request, not from a live `InitMeta`. (Hooks that currently run on the worker, such as `OnSaveFile`, are an open item for checkpoint 3 design: fire from the request data or marshal to the game thread.)
+- **Ordering of synchronous commits against queued asynchronous saves.** The existing pool has one worker, so asynchronous saves run in FIFO order. `CommitSnapshotSync(fileNum)` first **drains** every queued and in-flight request (the existing `ThreadPoolWait`), then takes `saveMtx`, then writes its snapshot, so no older request can run after it. Defense in depth: each slot records the highest committed sequence number; a request with a lower sequence for that slot is discarded, never written. Requests enqueued after the commit started get higher sequence numbers and a fresh snapshot. Erase and copy use the same drain-and-lock and bump the slot generation, so a request queued for the erased generation is dropped instead of recreating the file. Rules: never call the synchronous commit from the worker thread or while holding `saveMtx` (deadlock); it returns success only after the durable-write steps complete; on failure it writes nothing and reports the error.
+- **Failed load must not be playable (F2, approved).** Load runs in stages: classify (legacy/split/inconsistent/incompatible/damaged/unsupported), validate and recombine in memory, then run the existing base loaders against `gSaveContext`. Before the loaders run, the freshly initialized `gSaveContext` (`InitFile(false)`) is kept aside; if **any** loader or step throws, `gSaveContext` is restored to that clean state, the slot is marked not loaded, `LoadFile` returns a status (`Ok`, `Incompatible`, `Inconsistent`, `Damaged`, `LoaderFailed`), and the callers (`Sram_OpenSave` / file select) must refuse to start the game on any non-`Ok` status. `OnLoadFile` hooks and `InitMeta` run only on `Ok`. The file is not renamed for incompatible, inconsistent, or loader-failure results (a validated file is the only copy); only an exhausted recovery chain after parse/in-file failure may quarantine (checklist 7). Whether loaders can target a staging context instead of restore-on-failure is a checkpoint 4 design choice; either way no partially modified context may be playable.
 
 ### C. Conservative legacy migration
 - Developer-only setting, default OFF, runtime-checked (location/name settled in checkpoint 1). While OFF, legacy load and save are unchanged. Already-split slots keep loading and saving as split regardless of the setting.
@@ -179,15 +183,15 @@ Full evidence and line references: `TASK-004_CHECKPOINT1_AUDIT.md`. Summary:
 - No Randomizer or speedrun co-op, no new ownership classifications, no `maskVersion` change.
 - No HarkinianPad or libultraship changes. No release-default enablement.
 
-## 9. Owner approval checklist
+## 9. Owner approval checklist — APPROVED 2026-12-01 (D-036)
 
-Each row is an unresolved choice. "Default" is the recommendation; approve it or state a different choice.
+All 18 rows are approved as recommended (D-036). Refinements: A1 `index` uses canonical lexicographically sorted section-key order; A5 refuses `base` beside `world`/`player`; F4, synchronous-commit ordering and F2 are tightened in 5.B; row 18 (platform durability verification) stays **outstanding** and no durability claim is made.
 
-| # | Decision | Recommended default |
+| # | Decision | Approved (D-036) |
 |---|---|---|
 | 1 | Implementation scope and checkpoint sequence (sections 5 and 7) | Approve as written; implementation starts only after checkpoint 1 and 2 results are reviewed |
 | 2 | Codec approach | JSON-level over existing `SaveBase` output and v1–v4 loaders (4.1) |
-| 3 | RFC amendments | **A1 structure agreed** (`player.baseSection { index, meta }`); owner still to approve the amendment text in `RFC-001_AMENDMENT_PROPOSAL_A1.md` before RFC-001/DECISIONS are edited. Recommend approving A3, A4 and A5 now; A2 deferred to the world-replacement task |
+| 3 | RFC amendments | **Approved and applied:** A1 (`player.baseSection { index, meta }`, canonical sorted-key index), A3, A4, A5. A2 deferred to the world-replacement task |
 | 4 | Supported file types | `fileType == 0` (or absent) only; speedrun/rando refused and left legacy; new slots created legacy and migrated at first full save when the setting is ON |
 | 5 | Migration setting | Developer-only, default OFF, runtime-checked; already-split slots always supported |
 | 6 | Copy/erase behavior (5.F) | As written: new `playerId`, retained `campaign.id`, no sidecars copied, erase removes `.temp`/`.prev`/`.pre-split.bak`, quarantine `.bak` kept, locking added |
@@ -202,6 +206,6 @@ Each row is an unresolved choice. "Default" is the recommendation; approve it or
 | 15 | `createdAt` units | Milliseconds (A3) |
 | 16 | Old-build downgrade hazard (F1) | Accept as a documented limitation: migration developer-only and default OFF, `.pre-split.bak` as recovery, "no downgrade" rule, plus A5 (refuse `base` beside split sections) |
 | 17 | Stale global `saveBlock` and worker-thread live reads (F3, F4) | Reset the block on create/erase; derive `fileType` and metadata from the snapshot; in scope of the split work |
-| 18 | Remaining preflight: platform sync APIs (audit 7) | Verify on device (owner-provided results) before any durability claim; not blocking checkpoint 2 |
+| 18 | Remaining preflight: platform sync APIs (audit 7) | Approved as outstanding: verify on device (owner-provided results) before any durability claim; **no claim is made**; not blocking checkpoint 2 |
 
-Until approval is recorded, Shipwright remains read-only.
+Shipwright remains read-only until checkpoint 2 is reviewed and a further approval authorizes checkpoint 3 (pure C++ codec on a feature branch).
