@@ -216,12 +216,43 @@ def refusal_vectors(mt):
     return out
 
 
-def build_all(mt=None):
+# Owner-reviewed, SANITIZED real-derived fixtures (owner approval 2026-12-01). The legacy files are
+# fixed inputs committed in tools/golden/; their SHA-256 is pinned here so any edit is refused rather
+# than regenerated. The split files, params and expectedMeta are always regenerated from the legacy.
+REAL_FIXTURES = (
+    ("real-a", 101, "a21ac05217108c3d0e7baecaaa1c773107510e40abe49b2c3670fcbbf6422503"),
+    ("real-b", 102, "ca6e0c46dca8751e65193daaa288b822bcc9c148d215f32c7d7340bfbb975eb8"),
+)
+
+
+class RealFixtureError(S.SaveToolError):
+    pass
+
+
+def real_accepted(mt, source_dir=None):
+    """Accepted vectors from the committed sanitized-real legacy files -> list of (meta, legacy, split)."""
+    source_dir = source_dir or GOLDEN_DIR
+    out = []
+    for vid, tag_n, pinned in REAL_FIXTURES:
+        try:
+            raw = _read(source_dir, vid + ".legacy.json")
+        except OSError as ex:
+            raise RealFixtureError("%s.legacy.json missing: %s" % (vid, ex))
+        if sha256(raw) != pinned:
+            raise RealFixtureError("%s.legacy.json differs from the owner-approved bytes (sha256 %s); refusing to regenerate" % (vid, sha256(raw)))
+        meta, lb, sb = real_derived(json.loads(raw.decode("utf-8")), vid, mt, tag_n)
+        if lb != raw:
+            raise RealFixtureError("%s.legacy.json is not canonical" % vid)
+        out.append((meta, lb, sb))
+    return out
+
+
+def build_all(mt=None, source_dir=None):
     """-> dict filename -> bytes (includes manifest.json). Deterministic."""
     mt = mt or MaskTable.load()
     files = {}
     vectors = []
-    for meta, lb, sb in synthetic_accepted(mt):
+    for meta, lb, sb in synthetic_accepted(mt) + real_accepted(mt, source_dir):
         files[meta["id"] + ".legacy.json"] = lb
         files[meta["id"] + ".split.json"] = sb
         meta = dict(meta, legacy={"file": meta["id"] + ".legacy.json", "sha256": sha256(lb)},

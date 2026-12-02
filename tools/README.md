@@ -26,8 +26,8 @@ are reported NOT RUN.
 ## TASK-004 checkpoint 2 additions (planning repo only; no Shipwright changes, no builds)
 
 ```
-python3 tools/make_golden.py [--check]          # synthetic golden vectors in tools/golden/ (see golden/README.md)
-python3 tools/make_golden.py --real DIR --out OUT   # sanitized real-derived vectors into OUT (outside git); owner review first
+python3 tools/make_golden.py [--check]          # golden vectors in tools/golden/ (synthetic + the 2 owner-approved sanitized-real pairs; see golden/README.md)
+python3 tools/make_golden.py --real DIR --out OUT   # sanitize local real saves into OUT (outside git); any new real-derived fixture needs owner review before commit. real-a/real-b are already reviewed and committed
 python3 tools/gen_mask_header.py [--check]      # generated C++ data header tools/generated/ootsplit_mask_table_v1.h (not compiled)
 OOT_REAL_SAVES_DIR=DIR python3 -m unittest discover -s tools/tests   # also scans committed files for real values (local only)
 ```

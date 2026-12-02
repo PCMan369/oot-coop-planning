@@ -605,6 +605,76 @@ class TestGolden(unittest.TestCase):
         self.assertTrue({"unsupported_file_type", "inconsistent", "version", "damaged", "ownership"} <= codes, codes)
         self.assertGreaterEqual(sum(1 for v in man["vectors"] if v["kind"] == "accepted"), 8)
 
+    REAL_HASHES = {
+        "real-a.legacy.json": "a21ac05217108c3d0e7baecaaa1c773107510e40abe49b2c3670fcbbf6422503",
+        "real-a.split.json": "3177b070fa8b4a0506e6e520d00202499841c3f0dad28c50d874cec84b21d7ee",
+        "real-b.legacy.json": "ca6e0c46dca8751e65193daaa288b822bcc9c148d215f32c7d7340bfbb975eb8",
+        "real-b.split.json": "5074f6b113a6eeb9f8488aebf162ffc5217beb61a1a8e3cdb3b25ccbce15cd32",
+    }
+
+    def test_totals_and_sanitized_real_manifest_entries(self):
+        man = json.loads(_rb(os.path.join(G.GOLDEN_DIR, "manifest.json")).decode())
+        kinds = [v["kind"] for v in man["vectors"]]
+        self.assertEqual((kinds.count("accepted"), kinds.count("refusal"), len(kinds)), (11, 46, 57))
+        real = {v["id"]: v for v in man["vectors"] if v["origin"] == "sanitized-real"}
+        self.assertEqual(sorted(real), ["real-a", "real-b"])
+        for vid, n in (("real-a", 101), ("real-b", 102)):
+            v = real[vid]
+            self.assertEqual(v["kind"], "accepted")
+            self.assertEqual(v["params"], dict(G.params_for(vid, n), quest="vanilla"))
+            self.assertEqual(v["legacy"]["sha256"], self.REAL_HASHES[vid + ".legacy.json"])
+            self.assertEqual(v["split"]["sha256"], self.REAL_HASHES[vid + ".split.json"])
+
+    def test_real_fixtures_are_the_owner_approved_bytes(self):
+        for name, h in self.REAL_HASHES.items():
+            self.assertEqual(G.sha256(_rb(os.path.join(G.GOLDEN_DIR, name))), h, name)
+
+    def test_real_pairs_split_fresh_and_recombine_exactly(self):
+        for vid, n, _ in G.REAL_FIXTURES:
+            lb = _rb(os.path.join(G.GOLDEN_DIR, vid + ".legacy.json"))
+            sb = _rb(os.path.join(G.GOLDEN_DIR, vid + ".split.json"))
+            legacy, split = json.loads(lb.decode()), json.loads(sb.decode())
+            params = dict(G.params_for(vid, n), quest="vanilla")
+            self.assertEqual(R.canonical_bytes(R.split_rfc(legacy, MT, **params)), sb, vid)
+            self.assertEqual(R.canonical_bytes(R.recombine_rfc(split, MT)), lb, vid)
+            self.assertFalse(R.contains_float(legacy) or R.contains_float(split), vid)
+
+    def test_real_vectors_are_checked_by_verify_dir_and_staleness(self):
+        d = tempfile.mkdtemp(prefix="gold-")
+        try:
+            for n, b in G.build_all(MT).items():
+                _wb(os.path.join(d, n), b)
+            self.assertEqual(G.verify_dir(d, MT), [])
+            # a stale split file (still valid JSON) is caught by verify_dir and differs from a fresh build
+            for vid in ("real-a", "real-b"):
+                p = os.path.join(d, vid + ".split.json")
+                orig = _rb(p)
+                x = json.loads(orig.decode()); x["sections"]["world"]["data"]["revision"] = 9
+                _wb(p, R.canonical_bytes(x))
+                self.assertTrue(G.verify_dir(d, MT), vid)
+                self.assertNotEqual(G.build_all(MT, source_dir=d)[vid + ".split.json"], R.canonical_bytes(x))
+                _wb(p, orig)
+                self.assertEqual(G.verify_dir(d, MT), [])
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_edited_real_legacy_is_refused_not_regenerated(self):
+        d = tempfile.mkdtemp(prefix="gold-")
+        try:
+            for n, b in G.build_all(MT).items():
+                _wb(os.path.join(d, n), b)
+            p = os.path.join(d, "real-b.legacy.json")
+            x = json.loads(_rb(p).decode()); x["sections"]["base"]["data"]["rupees"] = 18
+            _wb(p, R.canonical_bytes(x))
+            with self.assertRaises(G.RealFixtureError):
+                G.build_all(MT, source_dir=d)
+            self.assertTrue(G.verify_dir(d, MT))        # hash mismatch against the manifest
+            os.remove(p)
+            with self.assertRaises(G.RealFixtureError):
+                G.build_all(MT, source_dir=d)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
     def test_speedrun_master_is_never_inferred_as_mq(self):
         man = json.loads(G.build_all(MT)["manifest.json"].decode())
         v = next(v for v in man["vectors"] if v["id"] == "refuse-split-speedrun-master")
