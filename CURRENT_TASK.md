@@ -165,3 +165,9 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - `verify_dir()` now enforces the pinned `REAL_FIXTURES` legacy SHA-256 values directly from the files on disk, not only the manifest hashes. It also rejects a manifest that lacks an approved real vector, lists a `sanitized-real` vector that is not approved, or gives an approved id another origin.
 - Regression test: a real legacy fixture is edited, its split regenerated, manifest hashes and `expectedMeta` updated; every manifest-based check passes, and `verify_dir()` still rejects it on the pinned hash (the test also shows the directory verifies clean if the pin is swapped, proving the pin is what catches it). Plus a test for unapproved/missing real vectors. 94 tests.
 - The four approved fixture files are unchanged byte-for-byte. No Shipwright, C++, builds, or Checkpoint 3 work.
+
+## Verifier hardening, entry binding (2026-12-01)
+
+- For each approved `REAL_FIXTURES` id, `verify_dir()` now requires exactly one manifest entry that is an accepted `sanitized-real` split vector, with `legacy.file == "<id>.legacy.json"`, `split.file == "<id>.split.json"` and `params` equal to the deterministic approved params (`params_for(id, tag_n)` plus the quest derived from the pinned legacy). Redirected file references, the other fixture's files, altered or extra params, a changed kind/origin, and duplicate entries are all rejected.
+- `verify_dir()` also reports (rather than raises) a `TypeError`/`AttributeError` from malformed params.
+- Regression test covers 12 redirect/param/kind/duplicate mutations. 95 tests. Approved fixtures unchanged. No Shipwright, C++, builds, or Checkpoint 3 work.

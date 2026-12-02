@@ -349,7 +349,7 @@ def verify_dir(d, mt=None):
                         problems.append("%s: refused as %s, expected %s" % (vid, refusal_code(ex), v["expect"]))
             else:
                 problems.append("%s: unknown kind %r" % (vid, v.get("kind")))
-        except (OSError, KeyError, ValueError, S.SaveToolError) as ex:
+        except (OSError, KeyError, ValueError, TypeError, AttributeError, S.SaveToolError) as ex:
             problems.append("%s: %s: %s" % (vid, type(ex).__name__, ex))
     # Owner-approved real-derived fixtures: enforce the pinned legacy hashes independently of the
     # manifest, so a legacy file edited together with its split, manifest hashes and expectedMeta is rejected.
@@ -359,17 +359,36 @@ def verify_dir(d, mt=None):
         problems.append("%s: approved sanitized-real vector missing from the manifest" % vid)
     for vid in sorted(real_ids - set(pinned)):
         problems.append("%s: sanitized-real vector is not an owner-approved fixture (not in REAL_FIXTURES)" % vid)
-    for v in man.get("vectors", []):
-        if v.get("id") in pinned and v.get("origin") != "sanitized-real":
-            problems.append("%s: approved real fixture id must have origin sanitized-real" % v.get("id"))
-    for vid, h in pinned.items():
+    for vid, tag_n, h in REAL_FIXTURES:
         try:
-            got = sha256(_read(d, vid + ".legacy.json"))
+            raw = _read(d, vid + ".legacy.json")
         except OSError as ex:
             problems.append("%s: approved legacy file unreadable: %s" % (vid, ex))
+            raw = None
+        if raw is not None and sha256(raw) != h:
+            problems.append("%s: legacy file differs from the owner-approved bytes (pinned sha256 %s, found %s)" % (vid, h, sha256(raw)))
+            raw = None
+        # exactly one entry, accepted, sanitized-real, pointing at this id's own files, with the deterministic params
+        entries = [v for v in man.get("vectors", []) if v.get("id") == vid]
+        if len(entries) != 1:
+            if entries:
+                problems.append("%s: expected exactly one manifest entry, found %d" % (vid, len(entries)))
             continue
-        if got != h:
-            problems.append("%s: legacy file differs from the owner-approved bytes (pinned sha256 %s, found %s)" % (vid, h, got))
+        e = entries[0]
+        if e.get("kind") != "accepted" or e.get("origin") != "sanitized-real" or e.get("operation") != "split":
+            problems.append("%s: approved fixture must be an accepted sanitized-real split vector" % vid)
+        for key, want in (("legacy", vid + ".legacy.json"), ("split", vid + ".split.json")):
+            ref = e.get(key)
+            if type(ref) is not dict or ref.get("file") != want:
+                problems.append("%s: %s.file must be %r, found %r" % (vid, key, want, ref.get("file") if type(ref) is dict else ref))
+        if raw is not None:
+            try:
+                want_params = dict(params_for(vid, tag_n), quest=S.derive_quest(json.loads(raw.decode("utf-8"))))
+            except (ValueError, S.SaveToolError) as ex:
+                problems.append("%s: cannot derive approved params: %s" % (vid, ex))
+            else:
+                if e.get("params") != want_params:
+                    problems.append("%s: params differ from the approved deterministic params" % vid)
     on_disk = {n for n in os.listdir(d) if n.endswith(".json")}
     for n in sorted(on_disk - listed):
         problems.append("stray file " + n)

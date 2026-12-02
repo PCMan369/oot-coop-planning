@@ -693,6 +693,58 @@ class TestGolden(unittest.TestCase):
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
+    def test_verify_dir_rejects_redirected_files_and_altered_params(self):
+        """The pinned legacy file may be present, but the entry must reference ITS OWN files and approved params."""
+        def fresh():
+            d = tempfile.mkdtemp(prefix="gold-")
+            for n, b in G.build_all(MT).items():
+                _wb(os.path.join(d, n), b)
+            return d
+
+        def run(label, mutate, expect):
+            d = fresh()
+            try:
+                mp = os.path.join(d, "manifest.json")
+                man = json.loads(_rb(mp).decode())
+                mutate(d, man, next(v for v in man["vectors"] if v["id"] == "real-a"))
+                _wj(mp, man)
+                problems = G.verify_dir(d, MT)
+                self.assertTrue(any(expect in p for p in problems), "%s: %s" % (label, problems))
+            finally:
+                shutil.rmtree(d, ignore_errors=True)
+
+        def redirect_legacy(d, man, v):
+            # point real-a at a self-consistent decoy pair; pinned real-a.legacy.json stays present, untouched
+            src = next(x for x in man["vectors"] if x["kind"] == "accepted" and x["origin"] == "synthetic")
+            v["legacy"], v["split"] = dict(src["legacy"]), dict(src["split"])
+            v["params"], v["expectedMeta"] = dict(src["params"]), src["expectedMeta"]
+
+        def redirect_split_only(d, man, v):
+            src = next(x for x in man["vectors"] if x["kind"] == "accepted" and x["origin"] == "synthetic")
+            v["split"] = dict(src["split"])
+
+        def alter_param(key, value):
+            def f(d, man, v):
+                v["params"][key] = value
+            return f
+
+        def swap_to_real_b(d, man, v):
+            b = next(x for x in man["vectors"] if x["id"] == "real-b")
+            v["legacy"], v["split"] = dict(b["legacy"]), dict(b["split"])
+
+        run("legacy redirected to a decoy", redirect_legacy, "legacy.file must be")
+        run("split redirected", redirect_split_only, "split.file must be")
+        run("legacy points at the other approved fixture", swap_to_real_b, "legacy.file must be")
+        run("campaign_id altered", alter_param("campaign_id", "0" * 32), "params differ")
+        run("player_id altered", alter_param("player_id", "f" * 32), "params differ")
+        run("created_at altered", alter_param("created_at", 1), "params differ")
+        run("skulltula_mode altered", alter_param("skulltula_mode", "shared"), "params differ")
+        run("quest altered", alter_param("quest", "mq"), "params differ")
+        run("extra param", alter_param("surprise", 1), "params differ")
+        run("origin changed", lambda d, m, v: v.__setitem__("origin", "synthetic"), "accepted sanitized-real")
+        run("kind changed", lambda d, m, v: v.__setitem__("kind", "refusal"), "accepted sanitized-real")
+        run("duplicate entry", lambda d, m, v: m["vectors"].append(copy.deepcopy(v)), "exactly one")
+
     def test_verify_dir_rejects_unapproved_or_missing_real_vectors(self):
         d = tempfile.mkdtemp(prefix="gold-")
         try:
