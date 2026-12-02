@@ -65,6 +65,8 @@ def _need(d, keys, what):
 
 
 def _only(d, allowed, what):
+    if type(d) is not dict:
+        raise MapperError("%s is not an object" % what)
     extra = sorted(set(d) - set(allowed))
     if extra:
         raise MapperError("%s has unknown key(s): %s" % (what, ", ".join(extra)))
@@ -92,7 +94,6 @@ def _world_to_rfc(w):
 def _world_from_rfc(w):
     _need(w, WORLD_HEADER + ("clock", "flags"), "RFC world")
     _only(w, WORLD_HEADER + ("clock", "flags", "scenes", "worldMapAreaData"), "RFC world")
-    _need(w["clock"], (), "world.clock")
     _only(w["clock"], WORLD_CLOCK, "world.clock")
     _only(w["flags"], WORLD_FLAGS, "world.flags")
     tree = {}
@@ -205,20 +206,43 @@ def from_rfc(container):
     return _canonical_sections(copy.deepcopy(container), world, player)
 
 
+class InvalidIdError(MapperError):
+    """A campaign/player id or a timestamp violates RFC-001 s2 (A3/A4). Refused, never repaired."""
+
+
+def _is_id(v):
+    return isinstance(v, str) and ID128.match(v) is not None
+
+
+def _is_ms(v):
+    return type(v) is int and v >= 0
+
+
 def check_ids(rfc):
-    """A4/s2.2: campaign.id and player.playerId are 32 lowercase hex; createdAt/updatedAt are non-negative ints (ms)."""
-    w = rfc["sections"]["world"]["data"]
-    p = rfc["sections"]["player"]["data"]
+    """A3/A4: ids are 32 lowercase hex; createdAt/updatedAt are non-negative integers (Unix ms).
+
+    Checked on an RFC-layout split container. Malformed structure raises MapperError; a bad value
+    raises InvalidIdError (a MapperError). Called by split_rfc (output) and recombine_rfc (input).
+    """
+    secs = rfc.get("sections") if type(rfc) is dict else None
+    w = secs.get("world", {}).get("data") if type(secs) is dict and type(secs.get("world")) is dict else None
+    p = secs.get("player", {}).get("data") if type(secs) is dict and type(secs.get("player")) is dict else None
+    if type(w) is not dict or type(p) is not dict:
+        raise MapperError("check_ids needs world and player sections")
+    camp = w.get("campaign")
+    if type(camp) is not dict:
+        raise MapperError("world.campaign is not an object")
     problems = []
-    if not isinstance(w["campaign"].get("id"), str) or not ID128.match(w["campaign"]["id"]):
+    if not _is_id(camp.get("id")):
         problems.append("campaign.id is not 128-bit lowercase hex")
-    if not isinstance(p.get("playerId"), str) or not ID128.match(p["playerId"]):
+    if not _is_id(p.get("playerId")):
         problems.append("playerId is not 128-bit lowercase hex")
-    for label, v in (("campaign.createdAt", w["campaign"].get("createdAt")), ("updatedAt", w.get("updatedAt"))):
-        if type(v) is not int or v < 0:
-            problems.append("%s is not a non-negative integer (Unix ms)" % label)
+    if not _is_ms(camp.get("createdAt")):
+        problems.append("campaign.createdAt is not a non-negative integer (Unix ms)")
+    if not _is_ms(w.get("updatedAt")):
+        problems.append("updatedAt is not a non-negative integer (Unix ms)")
     if problems:
-        raise MapperError("; ".join(problems))
+        raise InvalidIdError("; ".join(problems))
 
 
 def derive_created_at(container, now_ms):
@@ -235,9 +259,13 @@ def derive_created_at(container, now_ms):
 
 def split_rfc(container, mt, **params):
     """Legacy container -> on-disk RFC-layout split container."""
-    return to_rfc(S.Split(container, mt, **params))
+    rfc = to_rfc(S.Split(container, mt, **params))
+    check_ids(rfc)
+    return rfc
 
 
 def recombine_rfc(rfc, mt):
-    """On-disk RFC-layout split container -> legacy container."""
+    """On-disk RFC-layout split container -> legacy container. Ids and timestamps are checked first."""
+    _need_split(rfc, "recombine_rfc")
+    check_ids(rfc)
     return S.Recombine(from_rfc(rfc), mt)

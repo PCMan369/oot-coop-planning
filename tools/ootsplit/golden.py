@@ -47,7 +47,7 @@ def refusal_code(ex):
     """Stable, language-neutral name of an expected refusal."""
     for cls, code in ((S.UnsupportedFileTypeError, "unsupported_file_type"), (S.QuestMismatchError, "quest_mismatch"),
                       (S.InconsistentError, "inconsistent"), (S.VersionError, "version"),
-                      (S.DamagedError, "damaged"), (R.MapperError, "damaged"),
+                      (S.DamagedError, "damaged"), (R.InvalidIdError, "invalid_id"), (R.MapperError, "damaged"),
                       (S.OwnershipError, "ownership"), (S.SplitError, "split_error")):
         if isinstance(ex, cls):
             return code
@@ -184,6 +184,22 @@ def refusal_vectors(mt):
     recombine_case("refuse-recombine-meta-no-version", mut(lambda x: secs(x)["player"]["data"]["baseSection"]["meta"].pop("version")), "A1: meta.version required")
     recombine_case("refuse-recombine-meta-version-9", mut(lambda x: secs(x)["player"]["data"]["baseSection"]["meta"].__setitem__("version", 9)), "A1: no registered base loader")
     recombine_case("refuse-recombine-no-basesection", mut(lambda x: secs(x)["player"]["data"].pop("baseSection")), "A1: baseSection required")
+    # A3/A4: ids and timestamps are checked on the real recombine path
+    W = lambda x: secs(x)["world"]["data"]
+    Pl = lambda x: secs(x)["player"]["data"]
+    recombine_case("refuse-recombine-campaign-id-bad", mut(lambda x: W(x)["campaign"].__setitem__("id", "camp-A")), "A4: campaign.id not 128-bit lowercase hex")
+    recombine_case("refuse-recombine-campaign-id-upper", mut(lambda x: W(x)["campaign"].__setitem__("id", "A" * 32)), "A4: uppercase hex is not canonical")
+    recombine_case("refuse-recombine-player-id-short", mut(lambda x: Pl(x).__setitem__("playerId", "a" * 31)), "A4: playerId must be 32 hex")
+    recombine_case("refuse-recombine-player-id-null", mut(lambda x: Pl(x).__setitem__("playerId", None)), "A4: playerId must be a string")
+    recombine_case("refuse-recombine-created-at-negative", mut(lambda x: W(x)["campaign"].__setitem__("createdAt", -1)), "A3: createdAt must be >= 0")
+    recombine_case("refuse-recombine-created-at-string", mut(lambda x: W(x)["campaign"].__setitem__("createdAt", "1")), "A3: createdAt must be an integer")
+    recombine_case("refuse-recombine-updated-at-bool", mut(lambda x: W(x).__setitem__("updatedAt", True)), "A3: a boolean is not a timestamp")
+    recombine_case("refuse-recombine-updated-at-negative", mut(lambda x: W(x).__setitem__("updatedAt", -5)), "A3: updatedAt must be >= 0")
+    # malformed objects fail in a controlled way
+    recombine_case("refuse-recombine-world-flags-list", mut(lambda x: W(x).__setitem__("flags", [])), "world.flags must be an object")
+    recombine_case("refuse-recombine-world-flags-null", mut(lambda x: W(x).__setitem__("flags", None)), "world.flags must be an object")
+    recombine_case("refuse-recombine-claims-flags-int", mut(lambda x: Pl(x)["claims"].__setitem__("flags", 1)), "player.claims.flags must be an object")
+    recombine_case("refuse-recombine-claims-string", mut(lambda x: Pl(x).__setitem__("claims", "x")), "player.claims must be an object")
     # an unknown top-level key in a world/player section is refused, not dropped
     recombine_case("refuse-recombine-unknown-world-key", mut(lambda x: secs(x)["world"]["data"].__setitem__("surprise", 1)), "mapper is fail-closed")
     # world may not carry personal bits

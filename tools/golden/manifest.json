@@ -1119,6 +1119,150 @@
    "origin": "synthetic"
   },
   {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-campaign-id-bad",
+   "input": {
+    "file": "refuse-recombine-campaign-id-bad.input.json",
+    "sha256": "18415ffa41b874365b79f7c36ca8640b983e8a7dc25aa6c644997287b18cc127"
+   },
+   "kind": "refusal",
+   "note": "A4: campaign.id not 128-bit lowercase hex",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-campaign-id-upper",
+   "input": {
+    "file": "refuse-recombine-campaign-id-upper.input.json",
+    "sha256": "149ea6b90f310f87ff9bc92b221f8ecd66340e07495aa2c9f499f37177f698c1"
+   },
+   "kind": "refusal",
+   "note": "A4: uppercase hex is not canonical",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-player-id-short",
+   "input": {
+    "file": "refuse-recombine-player-id-short.input.json",
+    "sha256": "47a09abb5a91e917993c1e0e530cf63d22b423ce9ee0b941dfb741920a0c5c65"
+   },
+   "kind": "refusal",
+   "note": "A4: playerId must be 32 hex",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-player-id-null",
+   "input": {
+    "file": "refuse-recombine-player-id-null.input.json",
+    "sha256": "af2b5cc0c0a6144d1e494aa7c247fd67d72bcdaee40887ed33b7948430034884"
+   },
+   "kind": "refusal",
+   "note": "A4: playerId must be a string",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-created-at-negative",
+   "input": {
+    "file": "refuse-recombine-created-at-negative.input.json",
+    "sha256": "77d4304ced19db6a6e98e07733b67d2bc382cdfdfb5dc9350bd1f02d6801bf16"
+   },
+   "kind": "refusal",
+   "note": "A3: createdAt must be >= 0",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-created-at-string",
+   "input": {
+    "file": "refuse-recombine-created-at-string.input.json",
+    "sha256": "9355df57e874dfacf88fc908839b911d9d6bafcb90f8212c2f6a393e85698c78"
+   },
+   "kind": "refusal",
+   "note": "A3: createdAt must be an integer",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-updated-at-bool",
+   "input": {
+    "file": "refuse-recombine-updated-at-bool.input.json",
+    "sha256": "581c9a433f90201889a859204a51a924de2851cf193919079d4a42f87bf9a277"
+   },
+   "kind": "refusal",
+   "note": "A3: a boolean is not a timestamp",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-updated-at-negative",
+   "input": {
+    "file": "refuse-recombine-updated-at-negative.input.json",
+    "sha256": "f6eb76a5b8a964b6b9a61657b249148b63008b305a4a613d1168adc9bce69bd5"
+   },
+   "kind": "refusal",
+   "note": "A3: updatedAt must be >= 0",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "damaged",
+   "id": "refuse-recombine-world-flags-list",
+   "input": {
+    "file": "refuse-recombine-world-flags-list.input.json",
+    "sha256": "fc487521a0ef782d2512078b9ae3fc7f32181ed6da908f2223e9d72312a027de"
+   },
+   "kind": "refusal",
+   "note": "world.flags must be an object",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "damaged",
+   "id": "refuse-recombine-world-flags-null",
+   "input": {
+    "file": "refuse-recombine-world-flags-null.input.json",
+    "sha256": "6a2d6fff10f178938d1fd1926d2551ceadcd5541efc639de39473cd077ce3484"
+   },
+   "kind": "refusal",
+   "note": "world.flags must be an object",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "damaged",
+   "id": "refuse-recombine-claims-flags-int",
+   "input": {
+    "file": "refuse-recombine-claims-flags-int.input.json",
+    "sha256": "8d0e637f077540e470ec2532cbf7d8df89cafa0b2553141591a067ecbd5f16e2"
+   },
+   "kind": "refusal",
+   "note": "player.claims.flags must be an object",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "damaged",
+   "id": "refuse-recombine-claims-string",
+   "input": {
+    "file": "refuse-recombine-claims-string.input.json",
+    "sha256": "b46eca6e67e1358a6886fd4ff25e35a2b2580d2ce942e9fbdad02119d2464b95"
+   },
+   "kind": "refusal",
+   "note": "player.claims must be an object",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
    "expect": "damaged",
    "id": "refuse-recombine-unknown-world-key",
    "input": {

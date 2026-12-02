@@ -155,7 +155,7 @@ class TestMapper(unittest.TestCase):
 
     def test_round_trip_both_directions(self):
         for name, c in self.containers():
-            s = S.Split(c, MT, **P)
+            s = S.Split(c, MT, **hexp())
             rfc = R.to_rfc(s)
             self.assertEqual(S.canon(R.from_rfc(rfc)), S.canon(s), name)
             self.assertEqual(S.canon(R.to_rfc(R.from_rfc(rfc))), S.canon(rfc), name)
@@ -165,7 +165,7 @@ class TestMapper(unittest.TestCase):
 
     def test_p3_through_the_mapper(self):
         for name, c in self.containers():
-            rfc = R.split_rfc(c, MT, **P)
+            rfc = R.split_rfc(c, MT, **hexp())
             legacy2 = R.recombine_rfc(rfc, MT)
             self.assertEqual(R.canonical_bytes(R.split_rfc(legacy2, MT, **S.params_of(R.from_rfc(rfc)))), R.canonical_bytes(rfc), name)
 
@@ -256,6 +256,80 @@ class TestMapper(unittest.TestCase):
             x = copy.deepcopy(rfc); fn(x)
             with self.assertRaises(R.MapperError):
                 R.check_ids(x)
+
+    def test_end_to_end_refusals_ids_and_times(self):
+        """check_ids runs inside split_rfc and recombine_rfc, not only when called directly."""
+        good = R.split_rfc(legacy(), MT, **hexp())
+        R.recombine_rfc(good, MT)                           # sanity: accepted
+        bad_params = [dict(hexp(), campaign_id="camp-A"), dict(hexp(), player_id="A" * 32),
+                      dict(hexp(), player_id="a" * 31), dict(hexp(), player_id="")]
+        for params in bad_params:
+            keys = {k for k in params if k not in hexp()} or {k for k in params if params[k] != hexp()[k]}
+            with self.assertRaises(R.InvalidIdError, msg=str(keys)):
+                R.split_rfc(legacy(), MT, **params)
+        mutations = {
+            "campaign.id": lambda x: x["sections"]["world"]["data"]["campaign"].__setitem__("id", "camp-A"),
+            "campaign.id upper": lambda x: x["sections"]["world"]["data"]["campaign"].__setitem__("id", "A" * 32),
+            "campaign.id int": lambda x: x["sections"]["world"]["data"]["campaign"].__setitem__("id", 5),
+            "playerId": lambda x: x["sections"]["player"]["data"].__setitem__("playerId", "player-A"),
+            "playerId short": lambda x: x["sections"]["player"]["data"].__setitem__("playerId", "a" * 31),
+            "playerId None": lambda x: x["sections"]["player"]["data"].__setitem__("playerId", None),
+            "createdAt float": lambda x: x["sections"]["world"]["data"]["campaign"].__setitem__("createdAt", 1.5),
+            "createdAt neg": lambda x: x["sections"]["world"]["data"]["campaign"].__setitem__("createdAt", -1),
+            "createdAt str": lambda x: x["sections"]["world"]["data"]["campaign"].__setitem__("createdAt", "1790000000123"),
+            "createdAt bool": lambda x: x["sections"]["world"]["data"]["campaign"].__setitem__("createdAt", True),
+            "updatedAt bool": lambda x: x["sections"]["world"]["data"].__setitem__("updatedAt", True),
+            "updatedAt neg": lambda x: x["sections"]["world"]["data"].__setitem__("updatedAt", -5),
+            "updatedAt float": lambda x: x["sections"]["world"]["data"].__setitem__("updatedAt", 2.0),
+        }
+        for name, fn in mutations.items():
+            x = copy.deepcopy(good); fn(x)
+            with self.assertRaises(R.InvalidIdError, msg=name):
+                R.recombine_rfc(x, MT)
+        x = copy.deepcopy(good); x["sections"]["world"]["data"]["campaign"] = []
+        with self.assertRaises(R.MapperError):
+            R.recombine_rfc(x, MT)
+
+    def test_split_refuses_invalid_timestamps(self):
+        for bad in (-1, 1.5, True, "x"):
+            c = legacy()
+            c["sections"]["sohStats"]["data"]["fileCreatedAt"] = bad
+            try:
+                rfc = R.split_rfc(c, MT, **hexp())
+            except R.SaveToolError:
+                continue
+            # non-positive/non-int fileCreatedAt is replaced by migration time (A3), so ids stay valid
+            R.check_ids(rfc)
+
+    def test_malformed_flags_and_claims_are_controlled(self):
+        good = R.split_rfc(legacy(), MT, **hexp())
+        bads = (None, [], ["x"], 0, 1, True, "flags", 1.5)
+        paths = {
+            "world.flags": lambda x, v: x["sections"]["world"]["data"].__setitem__("flags", v),
+            "world.clock": lambda x, v: x["sections"]["world"]["data"].__setitem__("clock", v),
+            "player.claims": lambda x, v: x["sections"]["player"]["data"].__setitem__("claims", v),
+            "player.claims.flags": lambda x, v: x["sections"]["player"]["data"]["claims"].__setitem__("flags", v),
+            "player.progress": lambda x, v: x["sections"]["player"]["data"].__setitem__("progress", v),
+            "player.local": lambda x, v: x["sections"]["player"]["data"].__setitem__("local", v),
+        }
+        for name, fn in paths.items():
+            for v in bads:
+                x = copy.deepcopy(good); fn(x, v)
+                with self.assertRaises(R.MapperError, msg="%s=%r (from_rfc)" % (name, v)):
+                    R.from_rfc(x)
+                with self.assertRaises(R.MapperError, msg="%s=%r (recombine_rfc)" % (name, v)):
+                    R.recombine_rfc(x, MT)
+        # validator-form side (to_rfc / split path): data tree and local malformed
+        s = S.Split(legacy(), MT, **hexp())
+        for key in ("data", "local"):
+            for v in bads:
+                x = copy.deepcopy(s); x["sections"]["player"]["data"][key] = v
+                with self.assertRaises(R.MapperError, msg="to_rfc player.%s=%r" % (key, v)):
+                    R.to_rfc(x)
+        for v in bads:
+            x = copy.deepcopy(s); x["sections"]["world"]["data"]["data"] = v
+            with self.assertRaises(R.MapperError, msg="to_rfc world.data=%r" % (v,)):
+                R.to_rfc(x)
 
     def test_created_at_units_a3(self):
         c = legacy()
