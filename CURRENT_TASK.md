@@ -6,14 +6,14 @@ This is the live task and handoff source. Follow it instead of relying on chat h
 
 - **Task ID:** TASK-004
 - **Title:** SaveManager split-save integration
-- **Status:** **Plan revision 4 APPROVED (D-036). Checkpoints 1 and 2 are COMPLETE and awaiting owner review (Python/planning-repo work only). Checkpoint 3 is NOT authorized. No Shipwright edits, C++, builds, SaveManager integration, or migration are authorized.**
+- **Status:** **Plan revision 4 APPROVED (D-036). Checkpoints 1 and 2 complete and reviewed. CHECKPOINT 3 AUTHORIZED (D-037, 2026-12-01) and IN PROGRESS: pure C++ ownership codec on Shipwright branch `task-004-split-save` (cut from the pin) with host-only Linux x86_64 tests. Checkpoint 4, SaveManager wiring, format-aware load/write, migration, copy/erase, durability, metadata integration and any full-game or non-Linux build are NOT authorized.**
 - **Plan:** [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md)
 - **Predecessor:** TASK-003 complete at `dd6421118c907a1856d3c1cb75a5e32054524bad`; followed by a small quest-runner correction commit (see "Correction (2026-11-30)" below); see the historical record below and `tools/README.md`.
 - **Approved design:** RFC-001 approved by the owner on 2026-11-29; D-035 authorized TASK-003; D-036 approved the TASK-004 plan decisions and RFC-001 amendments A1, A3, A4, A5 (A2 fork semantics deferred).
 - **Planning repository:** https://github.com/PCMan369/oot-coop-planning · `main`.
-- **Target source pin:** `PCMan369/Shipwright` · branch `anchor-ios-networking` · commit `ad4168a4e46be941e51965c6b9ad7ad891310030`. Branch head verified at this exact commit. Keep it read-only; no Shipwright edit is authorized.
+- **Target source pin:** `PCMan369/Shipwright` · branch `anchor-ios-networking` · commit `ad4168a4e46be941e51965c6b9ad7ad891310030`. Branch head verified at this exact commit. Checkpoint 3 work happens only on the feature branch `task-004-split-save` cut from this commit.
 
-**Current boundary:** Planning repository and Python reference tooling only. Checkpoint 3 (and anything in Shipwright, C++, builds, migration) needs a separate owner approval. The original real saves stay outside git. The owner has reviewed and approved the four sanitized real-derived fixtures (`real-a`/`real-b` legacy+split), which are committed in `tools/golden/`. No real MQ save has been tested and no platform durability is claimed. The task excludes Anchor/network/gameplay changes and does not enable migration by default.
+**Current boundary:** Checkpoint 3 only: a pure C++ codec and assert-based host tests on branch `task-004-split-save` of `PCMan369/Shipwright`, base exactly `ad4168a4e46be941e51965c6b9ad7ad891310030`; never `anchor-ios-networking`; no merge or PR. Do not edit or wire into `SaveManager.cpp`; no gameplay, Anchor, networking, HarkinianPad or libultraship changes. Original real saves stay outside git (only the owner-approved sanitized fixtures are committed). No real MQ save has been tested; no durability claim. Stop for owner review before Checkpoint 4.
 
 ## Completed predecessor record — TASK-003
 

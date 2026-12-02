@@ -357,3 +357,17 @@ The owner approves the recommended decisions of the TASK-004 plan review (`TASK-
 - **Tests (14), units (15), downgrade (16):** assert-based host executables; `createdAt` in milliseconds; the old-build downgrade hazard is an accepted documented limitation (developer-only, default OFF, `.pre-split.bak`, "no downgrade", A5).
 - Decisions D-001…D-035 are unchanged.
 
+
+## D-037 — TASK-004 Checkpoint 3 approved: pure C++ ownership codec on a feature branch
+
+**Status: Confirmed owner approval**  
+**Date: 2026-12-01**
+
+The owner reviewed Checkpoint 2 (Python reference, golden vectors, the two sanitized real-derived fixture pairs) and approves **Checkpoint 3 only**: a pure, framework-light C++ ownership codec.
+
+- **Branch:** `task-004-split-save` in `PCMan369/Shipwright`, cut from exactly `ad4168a4e46be941e51965c6b9ad7ad891310030`. Never work on `anchor-ios-networking`. No merge and no pull request without further approval. If access or the exact base cannot be verified, stop and report; no other revision may be substituted.
+- **Scope:** port the Python split/recombine and validation logic to C++ with no `gSaveContext`, `SaveManager` or other game dependency; use the existing generated mask-table header and the existing nlohmann JSON dependency; preserve U/T data and unknown JSON fields; never mutate inputs; output canonical JSON byte-identical to the Python implementation.
+- **Tests:** assert-based host-only Linux x86_64 executables run against all 57 golden vectors (11 accepted, 46 refusal), both directions for accepted vectors, consuming the committed golden files by path (no copies, no changes to the approved fixtures).
+- **Hard limits:** no edits to or wiring into `SaveManager.cpp`; no format-aware loading/writing, migration, copy/erase, durability or metadata integration; no gameplay, Anchor, networking, HarkinianPad or libultraship changes; no full-game builds and no macOS, Windows or iOS builds.
+- **Next gate:** stop for owner review before Checkpoint 4.
+- Decisions D-001…D-036 are unchanged.

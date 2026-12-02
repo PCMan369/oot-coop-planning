@@ -1,6 +1,6 @@
 # TASK-004 — SaveManager split-save integration
 
-**Status: PLAN APPROVED (D-036, 2026-12-01), revision 4. Checkpoint 2 (planning-repo Python work) is COMPLETE except the owner review of the first sanitized real-derived fixture, which is held out of git; stopped for owner review. Shipwright source implementation is NOT authorized.** No Shipwright edits, C++, builds or migration may start until checkpoint 2 is reviewed and a later approval is recorded. Shipwright remains read-only.
+**Status: PLAN APPROVED (D-036, 2026-12-01), revision 4. Checkpoints 1 and 2 COMPLETE and reviewed (the two sanitized real-derived fixture pairs were owner-approved and committed). CHECKPOINT 3 AUTHORIZED AND IN PROGRESS (D-037): pure C++ codec on Shipwright branch `task-004-split-save` only. Checkpoint 4 and any SaveManager integration are NOT authorized.** No Shipwright edits, C++, builds or migration may start until checkpoint 2 is reviewed and a later approval is recorded. Shipwright remains read-only.
 
 **Planning base:** planning repo `main` at `655060d` (plan revision 2); TASK-003 code at `43bb73b` (speedrun/rando refusal by `fileType`). Checkpoint 1 findings: `TASK-004_CHECKPOINT1_AUDIT.md`. A1 proposal: `RFC-001_AMENDMENT_PROPOSAL_A1.md`.
 
@@ -208,4 +208,4 @@ All 18 rows are approved as recommended (D-036). Refinements: A1 `index` uses ca
 | 17 | Stale global `saveBlock` and worker-thread live reads (F3, F4) | Reset the block on create/erase; derive `fileType` and metadata from the snapshot; in scope of the split work |
 | 18 | Remaining preflight: platform sync APIs (audit 7) | Approved as outstanding: verify on device (owner-provided results) before any durability claim; **no claim is made**; not blocking checkpoint 2 |
 
-Shipwright remains read-only until checkpoint 2 is reviewed and a further approval authorizes checkpoint 3 (pure C++ codec on a feature branch).
+**Checkpoint 3 AUTHORIZED (D-037, 2026-12-01) and IN PROGRESS:** pure C++ ownership codec on feature branch `task-004-split-save` (cut from the pin), host-only Linux x86_64 tests against the 57 golden vectors. Everything else in Shipwright (SaveManager wiring, format-aware load/write, migration, copy/erase, durability, metadata integration) stays unauthorized until Checkpoint 4 or later is separately approved; the planning repo's pinned-source audit stays read-only against the pin.
