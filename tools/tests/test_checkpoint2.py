@@ -290,6 +290,50 @@ class TestMapper(unittest.TestCase):
         with self.assertRaises(R.MapperError):
             R.recombine_rfc(x, MT)
 
+    def test_trailing_newline_id_refused_fullmatch(self):
+        """Regression: a valid 32-hex id followed by a newline must be refused (re.match + $ would accept it)."""
+        good = R.split_rfc(legacy(), MT, **hexp())
+        valid = good["sections"]["world"]["data"]["campaign"]["id"]
+        self.assertEqual(len(valid), 32)
+        for suffix in ("\n", "\r\n", " ", "\x00"):
+            x = copy.deepcopy(good); x["sections"]["world"]["data"]["campaign"]["id"] = valid + suffix
+            with self.assertRaises(R.InvalidIdError, msg=repr(suffix)):
+                R.recombine_rfc(x, MT)
+            y = copy.deepcopy(good); y["sections"]["player"]["data"]["playerId"] = good["sections"]["player"]["data"]["playerId"] + suffix
+            with self.assertRaises(R.InvalidIdError, msg=repr(suffix)):
+                R.recombine_rfc(y, MT)
+        with self.assertRaises(R.InvalidIdError):
+            R.split_rfc(legacy(), MT, **dict(hexp(), campaign_id=valid + "\n"))
+        with self.assertRaises(R.InvalidIdError):
+            R.split_rfc(legacy(), MT, **dict(hexp(), player_id=valid + "\n"))
+
+    def test_source_player_id_and_last_campaign_id_types(self):
+        good = R.split_rfc(legacy(), MT, **hexp())
+        # free-form strings are accepted: no 128-bit requirement
+        for sp in ("player-A", "", "Z" * 5, "a" * 32 + "\n"):
+            x = copy.deepcopy(good); x["sections"]["world"]["data"]["sourcePlayerId"] = sp
+            self.assertEqual(R.canonical_bytes(R.split_rfc(R.recombine_rfc(x, MT), MT, **S.params_of(R.from_rfc(x)))), R.canonical_bytes(x))
+        for lc in (None, "camp-A", "", "A" * 7):
+            x = copy.deepcopy(good); x["sections"]["player"]["data"]["lastCampaignId"] = lc
+            self.assertEqual(R.canonical_bytes(R.split_rfc(R.recombine_rfc(x, MT), MT, **S.params_of(R.from_rfc(x)))), R.canonical_bytes(x))
+        y = R.split_rfc(legacy(), MT, **dict(hexp(), source_player_id="p1", last_campaign_id="c1"))
+        self.assertEqual(y["sections"]["world"]["data"]["sourcePlayerId"], "p1")
+        self.assertEqual(y["sections"]["player"]["data"]["lastCampaignId"], "c1")
+        for bad in (None, 5, True, 1.5, [], {}):
+            x = copy.deepcopy(good); x["sections"]["world"]["data"]["sourcePlayerId"] = bad
+            with self.assertRaises(R.InvalidIdError, msg="sourcePlayerId=%r" % (bad,)):
+                R.recombine_rfc(x, MT)
+        for bad in (5, True, 1.5, [], {}):
+            x = copy.deepcopy(good); x["sections"]["player"]["data"]["lastCampaignId"] = bad
+            with self.assertRaises(R.InvalidIdError, msg="lastCampaignId=%r" % (bad,)):
+                R.recombine_rfc(x, MT)
+        x = copy.deepcopy(good); del x["sections"]["world"]["data"]["sourcePlayerId"]
+        with self.assertRaises(R.MapperError):
+            R.recombine_rfc(x, MT)
+        x = copy.deepcopy(good); del x["sections"]["player"]["data"]["lastCampaignId"]
+        with self.assertRaises(R.MapperError):
+            R.recombine_rfc(x, MT)
+
     def test_split_refuses_invalid_timestamps(self):
         for bad in (-1, 1.5, True, "x"):
             c = legacy()

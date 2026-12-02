@@ -138,8 +138,16 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 
 - TASK-004 plan s5.B: the A5 sentence now says `base` beside `world`/`player` is refused and left untouched, never ignored.
 - This file's status/boundary now reflect D-036 and Checkpoint 2 completion; Checkpoint 3 is not authorized.
-- `check_ids` now runs inside `split_rfc` (on its output) and `recombine_rfc` (on its input), not only in the golden builder. Scope is `campaign.id`, `playerId`, `campaign.createdAt`, `updatedAt` (A3/A4); `sourcePlayerId` and `lastCampaignId` are not format-checked (RFC says only "string").
+- `check_ids` now runs inside `split_rfc` (on its output) and `recombine_rfc` (on its input), not only in the golden builder. Scope is `campaign.id`, `playerId`, `campaign.createdAt`, `updatedAt` (A3/A4); `sourcePlayerId` and `lastCampaignId` were not checked at that point (superseded by the hardening section below).
 - `_only` now rejects non-objects, so malformed `world.flags`, `world.clock`, `player.claims`, `player.claims.flags` give `MapperError`.
 - New tests: end-to-end id/timestamp refusals (split params and recombine input), malformed-object tests across from_rfc/recombine_rfc/to_rfc. 85 unit tests (was 82). 12 new golden refusal vectors (40 refusal + 9 accepted = 49; 59 files).
 - Results: 85 tests OK (real-value scan also OK with `OOT_REAL_SAVES_DIR`); synthetic validator PASS 52 / FAIL 0 / NOT RUN 10; real saves PASS 70 / FAIL 0 / NOT RUN 1 (originals unchanged by hash); both staleness checks up to date.
 - `real-a`/`real-b` and the real saves stay outside GitHub. History not rewritten. No Shipwright edits, C++, builds, or Checkpoint 3 work.
+
+## Mapper hardening (2026-12-01)
+
+- `ID128` is applied with `fullmatch`, so a valid 32-hex id followed by a newline (which `re.match` with `$` accepted) is refused. Regression test covers `\n`, `\r\n`, space and NUL, on the recombine and split paths.
+- RFC-declared types are validated: `sourcePlayerId` must be a string; `lastCampaignId` must be a string or null. No 128-bit format is imposed on either (free-form strings, including the empty string, are accepted and round-trip).
+- 6 new golden refusal vectors (2 trailing-newline, 2 `sourcePlayerId`, 2 `lastCampaignId`): 46 refusal + 9 accepted = 55 vectors, 65 files. 87 unit tests.
+- Results: 87 tests OK (real-value scan OK with `OOT_REAL_SAVES_DIR`); synthetic validator PASS 52 / FAIL 0 / NOT RUN 10; real saves PASS 70 / FAIL 0 / NOT RUN 1 (originals unchanged by hash); both staleness checks up to date.
+- No real-derived fixtures, Shipwright edits, C++, builds, or Checkpoint 3 work.

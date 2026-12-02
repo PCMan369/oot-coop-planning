@@ -195,6 +195,12 @@ def refusal_vectors(mt):
     recombine_case("refuse-recombine-created-at-string", mut(lambda x: W(x)["campaign"].__setitem__("createdAt", "1")), "A3: createdAt must be an integer")
     recombine_case("refuse-recombine-updated-at-bool", mut(lambda x: W(x).__setitem__("updatedAt", True)), "A3: a boolean is not a timestamp")
     recombine_case("refuse-recombine-updated-at-negative", mut(lambda x: W(x).__setitem__("updatedAt", -5)), "A3: updatedAt must be >= 0")
+    recombine_case("refuse-recombine-campaign-id-trailing-newline", mut(lambda x: W(x)["campaign"].__setitem__("id", W(x)["campaign"]["id"] + "\n")), "A4: 32 hex plus a newline is not an id (fullmatch)")
+    recombine_case("refuse-recombine-player-id-trailing-newline", mut(lambda x: Pl(x).__setitem__("playerId", Pl(x)["playerId"] + "\n")), "A4: 32 hex plus a newline is not an id (fullmatch)")
+    recombine_case("refuse-recombine-source-player-id-null", mut(lambda x: W(x).__setitem__("sourcePlayerId", None)), "RFC s2: sourcePlayerId must be a string")
+    recombine_case("refuse-recombine-source-player-id-int", mut(lambda x: W(x).__setitem__("sourcePlayerId", 5)), "RFC s2: sourcePlayerId must be a string")
+    recombine_case("refuse-recombine-last-campaign-id-int", mut(lambda x: Pl(x).__setitem__("lastCampaignId", 5)), "RFC s2: lastCampaignId must be a string or null")
+    recombine_case("refuse-recombine-last-campaign-id-list", mut(lambda x: Pl(x).__setitem__("lastCampaignId", [])), "RFC s2: lastCampaignId must be a string or null")
     # malformed objects fail in a controlled way
     recombine_case("refuse-recombine-world-flags-list", mut(lambda x: W(x).__setitem__("flags", [])), "world.flags must be an object")
     recombine_case("refuse-recombine-world-flags-null", mut(lambda x: W(x).__setitem__("flags", None)), "world.flags must be an object")

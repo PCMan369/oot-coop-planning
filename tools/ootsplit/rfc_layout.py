@@ -21,7 +21,7 @@ import re
 
 from . import splitlib as S
 
-ID128 = re.compile(r"^[0-9a-f]{32}$")          # A4: 128-bit id as 32 lowercase hex
+ID128 = re.compile(r"[0-9a-f]{32}")              # A4: 128-bit id as 32 lowercase hex
 
 # World tree key -> RFC group (None = top level of the world data). RFC-001 s2.2.
 WORLD_CLOCK = ("dayTime", "nightFlag", "totalDays", "linkAge")
@@ -211,7 +211,7 @@ class InvalidIdError(MapperError):
 
 
 def _is_id(v):
-    return isinstance(v, str) and ID128.match(v) is not None
+    return isinstance(v, str) and ID128.fullmatch(v) is not None
 
 
 def _is_ms(v):
@@ -237,6 +237,12 @@ def check_ids(rfc):
         problems.append("campaign.id is not 128-bit lowercase hex")
     if not _is_id(p.get("playerId")):
         problems.append("playerId is not 128-bit lowercase hex")
+    # RFC-001 s2 declares these as strings only: a type check, deliberately no 128-bit format requirement
+    if type(w.get("sourcePlayerId")) is not str:
+        problems.append("sourcePlayerId is not a string")
+    lc = p.get("lastCampaignId", 0)
+    if lc is not None and type(lc) is not str:
+        problems.append("lastCampaignId is neither a string nor null")
     if not _is_ms(camp.get("createdAt")):
         problems.append("campaign.createdAt is not a non-negative integer (Unix ms)")
     if not _is_ms(w.get("updatedAt")):

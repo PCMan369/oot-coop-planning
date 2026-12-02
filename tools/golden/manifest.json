@@ -1215,6 +1215,78 @@
    "origin": "synthetic"
   },
   {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-campaign-id-trailing-newline",
+   "input": {
+    "file": "refuse-recombine-campaign-id-trailing-newline.input.json",
+    "sha256": "79a4fe950e1f85d8570bf82a749cd4fe3d4e255ab17e5a067af81c59eab0ee30"
+   },
+   "kind": "refusal",
+   "note": "A4: 32 hex plus a newline is not an id (fullmatch)",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-player-id-trailing-newline",
+   "input": {
+    "file": "refuse-recombine-player-id-trailing-newline.input.json",
+    "sha256": "5f9b78635cb4168e083daacb0120e3d3d7b39ed1f3b5e79ee87ebacdf26cb8ca"
+   },
+   "kind": "refusal",
+   "note": "A4: 32 hex plus a newline is not an id (fullmatch)",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-source-player-id-null",
+   "input": {
+    "file": "refuse-recombine-source-player-id-null.input.json",
+    "sha256": "47951f4410ac3715ad12b4cb9b8f63de58559cf1ce8e86d677be3302e6c98633"
+   },
+   "kind": "refusal",
+   "note": "RFC s2: sourcePlayerId must be a string",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-source-player-id-int",
+   "input": {
+    "file": "refuse-recombine-source-player-id-int.input.json",
+    "sha256": "588d5ceb94f052771f52896930b624cda3651139505f866d7cb8291353a8097a"
+   },
+   "kind": "refusal",
+   "note": "RFC s2: sourcePlayerId must be a string",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-last-campaign-id-int",
+   "input": {
+    "file": "refuse-recombine-last-campaign-id-int.input.json",
+    "sha256": "788bcc4109e60b8eca1012755495b0342db84d34a4c87bba6fee5fb2667b6495"
+   },
+   "kind": "refusal",
+   "note": "RFC s2: lastCampaignId must be a string or null",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "invalid_id",
+   "id": "refuse-recombine-last-campaign-id-list",
+   "input": {
+    "file": "refuse-recombine-last-campaign-id-list.input.json",
+    "sha256": "64c26880e31b4cba88f38d4fb66c182f6fafe26d8e053b0ebfd9ba2476585b2a"
+   },
+   "kind": "refusal",
+   "note": "RFC s2: lastCampaignId must be a string or null",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
    "expect": "damaged",
    "id": "refuse-recombine-world-flags-list",
    "input": {
