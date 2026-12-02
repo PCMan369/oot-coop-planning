@@ -658,6 +658,59 @@ class TestGolden(unittest.TestCase):
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
+    def test_verify_dir_enforces_pinned_hash_even_if_manifest_is_made_consistent(self):
+        """An attacker-consistent edit (legacy + regenerated split + manifest hashes + expectedMeta) is still rejected."""
+        d = tempfile.mkdtemp(prefix="gold-")
+        try:
+            for n, b in G.build_all(MT).items():
+                _wb(os.path.join(d, n), b)
+            self.assertEqual(G.verify_dir(d, MT), [])
+            mp = os.path.join(d, "manifest.json")
+            man = json.loads(_rb(mp).decode())
+            v = next(v for v in man["vectors"] if v["id"] == "real-a")
+            lp, sp = os.path.join(d, v["legacy"]["file"]), os.path.join(d, v["split"]["file"])
+            legacy = json.loads(_rb(lp).decode())
+            legacy["sections"]["base"]["data"]["rupees"] = legacy["sections"]["base"]["data"]["rupees"] + 1
+            lb = R.canonical_bytes(legacy)
+            sb = R.canonical_bytes(R.split_rfc(legacy, MT, **v["params"]))
+            _wb(lp, lb); _wb(sp, sb)
+            v["legacy"]["sha256"], v["split"]["sha256"] = G.sha256(lb), G.sha256(sb)
+            v["expectedMeta"] = S.meta_from_base(legacy)
+            _wj(mp, man)
+            # the tampered directory is now fully self-consistent: every manifest-based check passes ...
+            problems = G.verify_dir(d, MT)
+            # ... so the only thing left to catch it is the pinned hash
+            self.assertEqual(len(problems), 1, problems)
+            self.assertIn("owner-approved bytes", problems[0])
+            self.assertIn("real-a", problems[0])
+            # sanity: with the pin removed the same directory would verify clean
+            saved = G.REAL_FIXTURES
+            try:
+                G.REAL_FIXTURES = tuple((vid, n, G.sha256(_rb(os.path.join(d, vid + ".legacy.json")))) for vid, n, _ in saved)
+                self.assertEqual(G.verify_dir(d, MT), [])
+            finally:
+                G.REAL_FIXTURES = saved
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_verify_dir_rejects_unapproved_or_missing_real_vectors(self):
+        d = tempfile.mkdtemp(prefix="gold-")
+        try:
+            for n, b in G.build_all(MT).items():
+                _wb(os.path.join(d, n), b)
+            mp = os.path.join(d, "manifest.json")
+            man = json.loads(_rb(mp).decode())
+            extra = next(v for v in man["vectors"] if v["kind"] == "accepted" and v["origin"] == "synthetic")
+            extra["origin"] = "sanitized-real"
+            _wj(mp, man)
+            self.assertTrue(any("not an owner-approved fixture" in p for p in G.verify_dir(d, MT)))
+            man["vectors"] = [v for v in man["vectors"] if v["id"] != "real-b"]
+            extra["origin"] = "synthetic"
+            _wj(mp, man)
+            self.assertTrue(any("real-b" in p and "missing from the manifest" in p for p in G.verify_dir(d, MT)))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
     def test_edited_real_legacy_is_refused_not_regenerated(self):
         d = tempfile.mkdtemp(prefix="gold-")
         try:

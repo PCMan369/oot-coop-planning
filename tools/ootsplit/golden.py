@@ -351,6 +351,25 @@ def verify_dir(d, mt=None):
                 problems.append("%s: unknown kind %r" % (vid, v.get("kind")))
         except (OSError, KeyError, ValueError, S.SaveToolError) as ex:
             problems.append("%s: %s: %s" % (vid, type(ex).__name__, ex))
+    # Owner-approved real-derived fixtures: enforce the pinned legacy hashes independently of the
+    # manifest, so a legacy file edited together with its split, manifest hashes and expectedMeta is rejected.
+    pinned = {vid: h for vid, _n, h in REAL_FIXTURES}
+    real_ids = {v.get("id") for v in man.get("vectors", []) if v.get("origin") == "sanitized-real"}
+    for vid in sorted(set(pinned) - seen):
+        problems.append("%s: approved sanitized-real vector missing from the manifest" % vid)
+    for vid in sorted(real_ids - set(pinned)):
+        problems.append("%s: sanitized-real vector is not an owner-approved fixture (not in REAL_FIXTURES)" % vid)
+    for v in man.get("vectors", []):
+        if v.get("id") in pinned and v.get("origin") != "sanitized-real":
+            problems.append("%s: approved real fixture id must have origin sanitized-real" % v.get("id"))
+    for vid, h in pinned.items():
+        try:
+            got = sha256(_read(d, vid + ".legacy.json"))
+        except OSError as ex:
+            problems.append("%s: approved legacy file unreadable: %s" % (vid, ex))
+            continue
+        if got != h:
+            problems.append("%s: legacy file differs from the owner-approved bytes (pinned sha256 %s, found %s)" % (vid, h, got))
     on_disk = {n for n in os.listdir(d) if n.endswith(".json")}
     for n in sorted(on_disk - listed):
         problems.append("stray file " + n)

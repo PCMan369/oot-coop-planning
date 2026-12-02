@@ -159,3 +159,9 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - `golden.REAL_FIXTURES` pins the SHA-256 of each legacy file. `build_all` regenerates split, params and expectedMeta from the committed legacy and refuses (`RealFixtureError`) if a legacy file is missing, edited or non-canonical, so an edit is never silently regenerated. `make_golden.py --check` reports a stale split or manifest; `verify_dir()` re-checks both pairs (fresh split equals committed, recombine equals legacy, hashes, canonical form, float-free, expectedMeta).
 - 5 new tests (92 total): totals and manifest entries, owner-approved hashes, fresh split and exact recombine for both pairs, verify_dir/staleness detection, refusal of an edited legacy.
 - Still true: no real Master Quest save tested, no durability claim, no Shipwright edits, C++, builds, or Checkpoint 3 work.
+
+## Verifier hardening (2026-12-01)
+
+- `verify_dir()` now enforces the pinned `REAL_FIXTURES` legacy SHA-256 values directly from the files on disk, not only the manifest hashes. It also rejects a manifest that lacks an approved real vector, lists a `sanitized-real` vector that is not approved, or gives an approved id another origin.
+- Regression test: a real legacy fixture is edited, its split regenerated, manifest hashes and `expectedMeta` updated; every manifest-based check passes, and `verify_dir()` still rejects it on the pinned hash (the test also shows the directory verifies clean if the pin is swapped, proving the pin is what catches it). Plus a test for unapproved/missing real vectors. 94 tests.
+- The four approved fixture files are unchanged byte-for-byte. No Shipwright, C++, builds, or Checkpoint 3 work.
