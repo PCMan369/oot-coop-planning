@@ -1,4 +1,4 @@
-# tools/ — offline ownership-mask and save validator (TASK-003)
+# tools/ — offline ownership-mask and save validator (TASK-003, TASK-004 checkpoint 2)
 
 Pure-Python (3.8+, standard library only) checks of RFC-001's W/P/T/U ownership
 masks and split-save model. Offline only: no Shipwright/SoH code, no game
@@ -22,6 +22,20 @@ the originals are hashed before and after (the run prints
 `original save files unchanged: True`). Give it copies of legacy vanilla saves
 (one `sections.base` container, e.g. `file1.sav`); rando or already-split files
 are reported NOT RUN.
+
+## TASK-004 checkpoint 2 additions (planning repo only; no Shipwright changes, no builds)
+
+```
+python3 tools/make_golden.py [--check]          # synthetic golden vectors in tools/golden/ (see golden/README.md)
+python3 tools/make_golden.py --real DIR --out OUT   # sanitized real-derived vectors into OUT (outside git); owner review first
+python3 tools/gen_mask_header.py [--check]      # generated C++ data header tools/generated/ootsplit_mask_table_v1.h (not compiled)
+OOT_REAL_SAVES_DIR=DIR python3 -m unittest discover -s tools/tests   # also scans committed files for real values (local only)
+```
+
+- `ootsplit/rfc_layout.py` maps validator trees to and from the RFC-001 s2 layout (`clock`/`flags`/`scenes`, `progress`/`claims`/`local`), fail-closed and lossless, with `canonical_bytes` (the one on-disk encoding), `check_ids` (128-bit lowercase hex ids, millisecond times) and `derive_created_at` (A3).
+- RFC-001 amendments in force (D-036): A1 `player.baseSection { index, meta }` with `index` = position of `base` in sorted section-key order (sections are always written sorted; `Recombine` refuses a wrong index, a `meta` containing `data`, a missing integer `meta.version`; an unregistered base version is a version refusal); A5 `base` beside `world`/`player` is refused as `InconsistentError` and left untouched (no `.bak`, no `.prev` fallback). `Split` accepts only base version 4.
+- P9 now compares the exact metadata read set of the pinned startup scan (23 fields, `splitlib.META_KEYS`), read straight from the split sections and via the recombined base block. A slot the pinned scan would reject (missing key) must fail identically on the split path.
+- `ootsplit/sanitize.py`: deterministic sanitizer (player name, `sohStats` numbers/strings, other non-base section numbers/strings; `base.data` flag words untouched). `leaks()` reports any surviving distinctive value. Real saves stay local.
 
 ## Reading the results
 

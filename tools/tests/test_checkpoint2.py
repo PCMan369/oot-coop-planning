@@ -1,0 +1,626 @@
+"""TASK-004 checkpoint 2 tests: A1/A5 enforcement, RFC-layout mapper, exact P9, sanitizer,
+golden vectors, generated mask header, refusal vectors. Stdlib unittest; no real saves needed
+(set OOT_REAL_SAVES_DIR to a LOCAL directory to also run the real-value leak scan)."""
+import copy
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+from ootsplit import fixtures as F          # noqa: E402
+from ootsplit import golden as G            # noqa: E402
+from ootsplit import maskheader as MH       # noqa: E402
+from ootsplit import rfc_layout as R        # noqa: E402
+from ootsplit import sanitize as Z          # noqa: E402
+from ootsplit import splitlib as S          # noqa: E402
+from ootsplit import store as ST            # noqa: E402
+from ootsplit import validator as V         # noqa: E402
+from ootsplit.masks import MaskTable        # noqa: E402
+
+MT = MaskTable.load()
+P = F.default_params("A")
+
+
+def legacy(seed=3, **kw):
+    c = F.build(("x", dict(seed=seed, density=0.5, **kw)))
+    return c
+
+
+def hexp(n=1):
+    return G.params_for("t", n)
+
+
+class TestCanonicalIndexA1(unittest.TestCase):
+    def split_with(self, names):
+        c = legacy()
+        base = c["sections"]["base"]
+        others = {k: v for k, v in c["sections"].items() if k != "base"}
+        secs = {}
+        for n in names:
+            secs[n] = base if n == "base" else others.get(n, {"version": 1, "data": {"n": n}})
+        c["sections"] = secs
+        return c, S.Split(c, MT, **P)
+
+    def test_index_is_position_in_sorted_order_whatever_the_input_order(self):
+        for names in (["sohStats", "base", "zzz"], ["zzz", "sohStats", "base"], ["base", "a"], ["a", "b", "c", "base"],
+                      ["trackerData", "hintTrackerData", "base", "sohStats", "itemTrackerData"]):
+            c, s = self.split_with(names)
+            exp = sorted(names).index("base")
+            self.assertEqual(s["sections"]["player"]["data"]["baseSection"]["index"], exp, names)
+            self.assertEqual(list(s["sections"]), sorted(s["sections"]), "split sections must be sorted")
+            r = S.Recombine(s, MT)
+            self.assertEqual(list(r["sections"]), sorted(r["sections"]))
+            self.assertEqual(S.canon(r), S.canon(c))
+
+    def test_tampered_index_is_damaged(self):
+        s = S.Split(legacy(), MT, **P)
+        for bad in (0 if s["sections"]["player"]["data"]["baseSection"]["index"] else 1, 99, -1, True, "1", 1.0, None):
+            t = copy.deepcopy(s)
+            t["sections"]["player"]["data"]["baseSection"]["index"] = bad
+            with self.assertRaises(S.DamagedError, msg=repr(bad)):
+                S.Recombine(t, MT)
+
+    def test_meta_rules(self):
+        s = S.Split(legacy(), MT, **P)
+        def with_meta(fn):
+            t = copy.deepcopy(s); fn(t["sections"]["player"]["data"]["baseSection"]); return t
+        with self.assertRaises(S.DamagedError):
+            S.Recombine(with_meta(lambda b: b["meta"].__setitem__("data", {})), MT)
+        with self.assertRaises(S.DamagedError):
+            S.Recombine(with_meta(lambda b: b["meta"].pop("version")), MT)
+        with self.assertRaises(S.DamagedError):
+            S.Recombine(with_meta(lambda b: b.__setitem__("meta", [])), MT)
+        with self.assertRaises(S.VersionError) as cm:
+            S.Recombine(with_meta(lambda b: b["meta"].__setitem__("version", 9)), MT)
+        self.assertNotIsInstance(cm.exception, S.InconsistentError)
+
+    def test_meta_keeps_every_non_data_key(self):
+        c = legacy()
+        c["sections"]["base"]["extra"] = {"k": [1, None]}
+        c["sections"]["base"]["note"] = "x"
+        s = S.Split(c, MT, **P)
+        self.assertEqual(s["sections"]["player"]["data"]["baseSection"]["meta"],
+                         {"version": 4, "extra": {"k": [1, None]}, "note": "x"})
+        self.assertEqual(S.canon(S.Recombine(s, MT)), S.canon(c))
+
+    def test_split_requires_base_v4(self):
+        for v in (1, 2, 3, 5, None, "4", True):
+            c = legacy()
+            if v is None:
+                del c["sections"]["base"]["version"]
+            else:
+                c["sections"]["base"]["version"] = v
+            with self.assertRaises(S.SaveToolError, msg=repr(v)):
+                S.Split(c, MT, **P)
+
+
+class TestInconsistentA5(unittest.TestCase):
+    def good(self):
+        return S.Split(legacy(), MT, **P)
+
+    def variants(self):
+        g = self.good()
+        base = {"version": 4, "data": {}}
+        a = copy.deepcopy(g); a["sections"]["base"] = base                      # base + world + player
+        b = copy.deepcopy(g); b["sections"].pop("world"); b["sections"]["base"] = base   # base + player
+        c = copy.deepcopy(g); c["sections"].pop("player"); c["sections"]["base"] = base  # base + world
+        return {"all-three": a, "base+player": b, "base+world": c}
+
+    def test_state_and_library_refuse(self):
+        for name, x in self.variants().items():
+            self.assertEqual(S.split_state(x), "inconsistent", name)
+            for fn in (lambda: S.Recombine(x, MT), lambda: S.ReplaceWorld(x, self.good(), MT, join=True),
+                       lambda: S.ReplaceWorld(self.good(), x, MT, join=True), lambda: S.Split(x, MT, **P)):
+                with self.assertRaises(S.SaveToolError):
+                    fn()
+            with self.assertRaises(S.InconsistentError):
+                S.Recombine(x, MT)
+
+    def test_inconsistent_is_a_version_style_refusal(self):
+        self.assertTrue(issubclass(S.InconsistentError, S.VersionError))
+
+    def test_store_refuses_untouched_and_without_fallback(self):
+        s = self.good()
+        for name, x in self.variants().items():
+            d = tempfile.mkdtemp(prefix="a5-")
+            try:
+                ST.write_safely(d, "f.sav", ST.to_bytes(s))          # valid current ...
+                ST.write_safely(d, "f.sav", ST.to_bytes(s))          # ... and a valid .prev
+                with open(os.path.join(d, "f.sav"), "wb") as f:
+                    f.write(ST.to_bytes(x))
+                before = V._snapshot_dir(d)
+                res = ST.load(d, "f.sav", MT)
+                self.assertEqual(res.status, "refused", name)
+                self.assertIsNone(res.container)
+                self.assertEqual(V._snapshot_dir(d), before, name + ": files changed")
+                self.assertFalse([n for n in os.listdir(d) if n.endswith(".bak")], "no quarantine rename")
+            finally:
+                shutil.rmtree(d, ignore_errors=True)
+
+
+class TestMapper(unittest.TestCase):
+    def containers(self):
+        out = []
+        for name, c in F.all_fixtures():
+            if name in ("synthetic:minimal", "synthetic:adversarial"):
+                continue
+            out.append((name, c))
+        return out
+
+    def test_round_trip_both_directions(self):
+        for name, c in self.containers():
+            s = S.Split(c, MT, **P)
+            rfc = R.to_rfc(s)
+            self.assertEqual(S.canon(R.from_rfc(rfc)), S.canon(s), name)
+            self.assertEqual(S.canon(R.to_rfc(R.from_rfc(rfc))), S.canon(rfc), name)
+            back = R.recombine_rfc(rfc, MT)
+            self.assertEqual(R.canonical_bytes(back), R.canonical_bytes({k: v for k, v in c.items() if k != "_synthetic"}) if "_synthetic" not in c else R.canonical_bytes(back))
+            self.assertEqual(S.canon(back), S.canon(c), name)
+
+    def test_p3_through_the_mapper(self):
+        for name, c in self.containers():
+            rfc = R.split_rfc(c, MT, **P)
+            legacy2 = R.recombine_rfc(rfc, MT)
+            self.assertEqual(R.canonical_bytes(R.split_rfc(legacy2, MT, **S.params_of(R.from_rfc(rfc)))), R.canonical_bytes(rfc), name)
+
+    def test_adversarial_and_minimal_split_or_fail_identically(self):
+        for name in ("synthetic:minimal", "synthetic:adversarial"):
+            c = dict(F.all_fixtures())[name]
+            s = S.Split(c, MT, **P)
+            try:
+                rfc = R.to_rfc(s)
+            except R.MapperError:
+                continue                       # fail-closed is acceptable; silent change is not
+            self.assertEqual(S.canon(R.from_rfc(rfc)), S.canon(s), name)
+
+    def test_rfc_shape(self):
+        rfc = R.split_rfc(legacy(), MT, **hexp())
+        w, p = rfc["sections"]["world"]["data"], rfc["sections"]["player"]["data"]
+        self.assertEqual(set(w), set(R.WORLD_HEADER) | {"clock", "flags", "scenes", "worldMapAreaData"})
+        self.assertEqual(set(w["clock"]), {"dayTime", "nightFlag", "totalDays", "linkAge"})
+        self.assertTrue(set(w["flags"]) <= {"eventChkInf", "itemGetInf", "infTable"} and "eventChkInf" in w["flags"])
+        self.assertEqual(set(p), set(R.PLAYER_HEADER) | {"progress", "claims", "local"})
+        self.assertEqual(set(p["local"]), {"unresolved", "transient"})
+        self.assertIn("gsFlags", p["claims"])
+        self.assertNotIn("gsFlags", p["progress"])
+        self.assertNotIn("eventChkInf", p["progress"])
+        self.assertIn("inventory", p["progress"])
+        self.assertEqual(list(rfc["sections"]), sorted(rfc["sections"]))
+        self.assertNotIn("base", rfc["sections"])
+
+    def test_fail_closed_on_unknown_or_misplaced_keys(self):
+        rfc = R.split_rfc(legacy(), MT, **hexp())
+        def bad(fn):
+            x = copy.deepcopy(rfc); fn(x["sections"]); return x
+        cases = {
+            "world extra": lambda s: s["world"]["data"].__setitem__("extra", 1),
+            "clock extra": lambda s: s["world"]["data"]["clock"].__setitem__("x", 1),
+            "flags extra": lambda s: s["world"]["data"]["flags"].__setitem__("x", 1),
+            "player extra": lambda s: s["player"]["data"].__setitem__("extra", 1),
+            "claims extra": lambda s: s["player"]["data"]["claims"].__setitem__("x", 1),
+            "progress holds claim": lambda s: s["player"]["data"]["progress"].__setitem__("gsFlags", []),
+            "local extra": lambda s: s["player"]["data"]["local"].__setitem__("x", {}),
+            "world missing flags": lambda s: s["world"]["data"].pop("flags"),
+            "section extra key": lambda s: s["world"].__setitem__("extra", 1),
+            "player missing claims": lambda s: s["player"]["data"].pop("claims"),
+        }
+        for name, fn in cases.items():
+            with self.assertRaises(R.MapperError, msg=name):
+                R.from_rfc(bad(fn))
+
+    def test_to_rfc_refuses_unknown_tree_keys(self):
+        s = S.Split(legacy(), MT, **P)
+        s["sections"]["world"]["data"]["data"]["mystery"] = 1
+        with self.assertRaises(R.MapperError):
+            R.to_rfc(s)
+
+    def test_pure_no_mutation(self):
+        s = S.Split(legacy(), MT, **P)
+        before = S.exact(s)
+        r = R.to_rfc(s)
+        self.assertEqual(S.exact(s), before)
+        b2 = S.exact(r)
+        R.from_rfc(r)
+        self.assertEqual(S.exact(r), b2)
+
+    def test_u_and_t_preserved_verbatim(self):
+        c = legacy()
+        s = S.Split(c, MT, **P)
+        r = R.to_rfc(s)
+        self.assertEqual(S.canon(r["sections"]["player"]["data"]["local"]["unresolved"]),
+                         S.canon(s["sections"]["player"]["data"]["local"]["unresolved"]))
+        self.assertTrue(r["sections"]["player"]["data"]["local"]["unresolved"])
+
+    def test_canonical_bytes(self):
+        b = R.canonical_bytes({"b": 1, "a": ["é", None, True, 2 ** 70]})
+        self.assertEqual(b, '{"a":["é",null,true,%d],"b":1}' % 2 ** 70 .__class__(2 ** 70) .__str__().__len__() if False else '{"a":["é",null,true,1180591620717411303424],"b":1}'.encode("utf-8").decode("utf-8").encode("utf-8"))
+        self.assertFalse(b.endswith(b"\n"))
+        self.assertTrue(R.contains_float({"a": [1.5]}))
+        self.assertFalse(R.contains_float({"a": [1, True]}))
+
+    def test_ids_and_times(self):
+        rfc = R.split_rfc(legacy(), MT, **hexp())
+        R.check_ids(rfc)                                   # does not raise
+        for fn in (lambda x: x["sections"]["world"]["data"]["campaign"].__setitem__("id", "camp-A"),
+                   lambda x: x["sections"]["player"]["data"].__setitem__("playerId", "A" * 32),
+                   lambda x: x["sections"]["player"]["data"].__setitem__("playerId", "a" * 31),
+                   lambda x: x["sections"]["world"]["data"]["campaign"].__setitem__("createdAt", 1.5),
+                   lambda x: x["sections"]["world"]["data"]["campaign"].__setitem__("createdAt", -1),
+                   lambda x: x["sections"]["world"]["data"].__setitem__("updatedAt", True)):
+            x = copy.deepcopy(rfc); fn(x)
+            with self.assertRaises(R.MapperError):
+                R.check_ids(x)
+
+    def test_created_at_units_a3(self):
+        c = legacy()
+        c["sections"]["sohStats"]["data"]["fileCreatedAt"] = 1790000000123
+        self.assertEqual(R.derive_created_at(c, 5), 1790000000123)           # positive int ms is used
+        for bad in (0, -5, None, "17", 1.5, True):
+            c["sections"]["sohStats"]["data"]["fileCreatedAt"] = bad
+            self.assertEqual(R.derive_created_at(c, 1234), 1234, repr(bad))   # else migration time
+        del c["sections"]["sohStats"]
+        self.assertEqual(R.derive_created_at(c, 1234), 1234)
+        with self.assertRaises(R.MapperError):
+            R.derive_created_at(c, -1)
+
+
+class TestExactMetadataP9(unittest.TestCase):
+    def test_every_field_of_the_read_set_is_present(self):
+        m = S.meta_from_base(legacy())
+        self.assertEqual(set(m), set(S.META_KEYS))
+        for must in ("health", "gsTokens", "isMagicAcquired", "isDoubleMagicAcquired", "isDoubleDefenseAcquired",
+                     "filenameLanguage", "requiresOriginal", "requiresMasterQuest", "quest", "fileType",
+                     "buildVersionMajor", "buildVersionMinor", "buildVersionPatch", "buildVersion"):
+            self.assertIn(must, m)
+
+    def test_split_equals_original_for_all_fields(self):
+        for name, c in F.all_fixtures():
+            if name == "synthetic:minimal":
+                continue
+            s = S.Split(c, MT, **P)
+            a = S.meta_from_base(c)
+            self.assertEqual(S.canon(S.meta_from_sections(s)), S.canon(a), name)
+            self.assertEqual(S.canon(S.meta_from_base(S.Recombine(s, MT))), S.canon(a), name)
+
+    def test_derived_fields(self):
+        c = legacy()
+        c["sections"]["base"]["data"]["isMasterQuest"] = True
+        m = S.meta_from_base(c)
+        self.assertEqual((m["quest"], m["requiresMasterQuest"], m["requiresOriginal"]), (1, True, False))
+        c["sections"]["base"]["data"]["isMasterQuest"] = False
+        m = S.meta_from_base(c)
+        self.assertEqual((m["quest"], m["requiresMasterQuest"], m["requiresOriginal"]), (0, False, True))
+        del c["sections"]["base"]["data"]["isMasterQuest"]
+        self.assertFalse(S.meta_from_base(c)["requiresMasterQuest"])
+
+    def test_defaults_and_alias_match_the_pinned_scan(self):
+        c = legacy()
+        d = c["sections"]["base"]["data"]
+        d.pop("filenameLanguage", None); d.pop("isDoubleDefenseAcquired", None); d["doubleDefense"] = 1
+        c["sections"].pop("sohStats")
+        m = S.meta_from_base(c)
+        self.assertEqual((m["filenameLanguage"], m["isDoubleDefenseAcquired"]), (0, 1))
+        self.assertEqual((m["buildVersionMajor"], m["buildVersion"]), (0, ""))
+
+    def test_missing_required_key_is_an_invalid_slot(self):
+        for key in ("deaths", "playerName", "healthCapacity", "health", "rupees", "isMagicAcquired", "isDoubleMagicAcquired"):
+            c = legacy()
+            del c["sections"]["base"]["data"][key]
+            with self.assertRaises(S.MetaError, msg=key):
+                S.meta_from_base(c)
+        for key in ("questItems", "items", "equipment", "upgrades", "gsTokens", "defenseHearts"):
+            c = legacy()
+            del c["sections"]["base"]["data"]["inventory"][key]
+            with self.assertRaises(S.MetaError, msg=key):
+                S.meta_from_base(c)
+        c = legacy(); c["sections"]["base"]["data"]["playerName"] = [1, 2]
+        with self.assertRaises(S.MetaError):
+            S.meta_from_base(c)
+
+    def test_only_vanilla_filetype(self):
+        c = legacy(); c["fileType"] = 4
+        with self.assertRaises(S.UnsupportedFileTypeError):
+            S.meta_from_base(c)
+
+    def test_p9_passes_and_detects_each_field_mutation(self):
+        c = legacy()
+        d = c["sections"]["base"]["data"]
+        d.setdefault("filenameLanguage", 2); d.setdefault("isMasterQuest", False)
+        d["inventory"].setdefault("gsTokens", 3)
+        self.assertEqual(V.p9_meta(MT, c, P)[0], V.PASS)
+        orig = S.Split
+        paths = [("health",), ("rupees",), ("deaths",), ("isMagicAcquired",), ("isDoubleMagicAcquired",),
+                 ("isDoubleDefenseAcquired",), ("filenameLanguage",), ("isMasterQuest",),
+                 ("inventory", "gsTokens"), ("inventory", "defenseHearts"), ("inventory", "upgrades"), ("inventory", "equipment"),
+                 ("inventory", "items"), ("inventory", "questItems"), ("playerName",), ("healthCapacity",)]
+        hit = []
+        def corrupt(path):
+            def bad_split(container, mt, **kw):
+                s = orig(container, mt, **kw)
+                p = s["sections"]["player"]["data"]
+                hit.append(0)
+                for tree in (p["data"], p["local"]["unresolved"], p["local"]["transient"], s["sections"]["world"]["data"]["data"]):
+                    node = tree
+                    for k in path[:-1]:
+                        node = node.get(k) if isinstance(node, dict) else None
+                    if isinstance(node, dict) and path[-1] in node:
+                        v = node[path[-1]]
+                        node[path[-1]] = ([v[0] ^ 1] + v[1:] if isinstance(v, list) else (not v if isinstance(v, bool) else v ^ 1))
+                        hit.append(1)
+                return s
+            return bad_split
+        try:
+            for path in paths:
+                S.Split = corrupt(path)
+                hit.clear()
+                res = V.p9_meta(MT, copy.deepcopy(c), P)
+                self.assertIn(1, hit, "mutation of %s changed nothing (test bug)" % ".".join(path))
+                self.assertEqual(res[0], V.FAIL, "P9 did not detect a corrupted %s" % ".".join(path))
+        finally:
+            S.Split = orig
+
+    def test_p9_synthetic_minimal_is_identical_failure(self):
+        c = dict(F.all_fixtures())["synthetic:minimal"]
+        self.assertEqual(V.p9_meta(MT, c, P)[0], V.PASS)
+
+
+class TestSanitizer(unittest.TestCase):
+    def identity_container(self):
+        c = legacy()
+        c["sections"]["base"]["data"]["playerName"] = [201, 202, 203, 204, 205, 206, 207, 208]
+        st = c["sections"]["sohStats"]["data"]
+        st.update({"fileCreatedAt": 1790000000123, "firstInput": 1790000999999, "buildVersion": "Test (1.2.3)",
+                   "buildVersionMajor": 1, "buildVersionMinor": 2, "buildVersionPatch": 3, "counts": [5, 999999, 7], "ratio": 2.5})
+        c["sections"]["itemTrackerData"]["data"]["personalNotes"] = "secret note about me"
+        c["sections"]["trackerData"]["data"]["areasSpoiled"] = 4294967295
+        return c
+
+    def test_replaces_identity_and_keeps_structure(self):
+        c = self.identity_container()
+        s = Z.sanitize(c)
+        self.assertEqual(Z.leaks(c, s), [])
+        self.assertEqual(s["sections"]["base"]["data"]["playerName"], Z.PLAYER_NAME_TEST)
+        st = s["sections"]["sohStats"]["data"]
+        self.assertEqual((st["fileCreatedAt"], st["firstInput"], st["counts"], st["ratio"]), (Z.FILE_CREATED_AT, 0, [0, 0, 0], 0))
+        self.assertEqual((st["buildVersion"], st["buildVersionMajor"], st["buildVersionMinor"], st["buildVersionPatch"]),
+                         ("Test (1.2.3)", 1, 2, 3))
+        self.assertEqual(s["sections"]["itemTrackerData"]["data"]["personalNotes"], "")
+        # base.data other than the name is untouched, key order and all
+        a, b = copy.deepcopy(c["sections"]["base"]["data"]), s["sections"]["base"]["data"]
+        a["playerName"] = Z.PLAYER_NAME_TEST
+        self.assertEqual(S.exact(a), S.exact(b))
+        self.assertEqual(R_leaf_paths(c), R_leaf_paths(s))        # same shape everywhere
+
+    def test_deterministic_idempotent_pure(self):
+        c = self.identity_container()
+        before = S.exact(c)
+        s1, s2 = Z.sanitize(c), Z.sanitize(c)
+        self.assertEqual(S.exact(s1), S.exact(s2))
+        self.assertEqual(S.exact(Z.sanitize(s1)), S.exact(s1))
+        self.assertEqual(S.exact(c), before)
+
+    def test_leak_detector_has_teeth(self):
+        c = self.identity_container()
+        self.assertTrue(Z.leaks(c, c))
+        for fn in (lambda s: s["sections"]["base"]["data"].__setitem__("playerName", c["sections"]["base"]["data"]["playerName"]),
+                   lambda s: s["sections"]["sohStats"]["data"].__setitem__("firstInput", 1790000999999),
+                   lambda s: s["sections"]["itemTrackerData"]["data"].__setitem__("personalNotes", "secret note about me")):
+            s = Z.sanitize(c); fn(s)
+            self.assertTrue(Z.leaks(c, s))
+
+    def test_sanitized_still_splits_and_round_trips(self):
+        s = Z.sanitize(self.identity_container())
+        for k in ("_synthetic",):
+            s.pop(k, None)
+        rfc = R.split_rfc(s, MT, **hexp())
+        self.assertEqual(S.canon(R.recombine_rfc(rfc, MT)), S.canon(s))
+
+    @unittest.skipUnless(os.environ.get("OOT_REAL_SAVES_DIR"), "set OOT_REAL_SAVES_DIR (local real saves) to run")
+    def test_committed_files_hold_no_real_values(self):
+        d = os.environ["OOT_REAL_SAVES_DIR"]
+        texts = []
+        for root, _, names in os.walk(os.path.dirname(HERE)):
+            if "__pycache__" in root:
+                continue
+            for n in names:
+                if n.endswith((".json", ".h", ".md", ".py")):
+                    with open(os.path.join(root, n), "r", encoding="utf-8") as f:
+                        texts.append((os.path.join(root, n), f.read()))
+        found = 0
+        for n in sorted(os.listdir(d)):
+            if not n.lower().endswith((".sav", ".json")):
+                continue
+            with open(os.path.join(d, n), "r", encoding="utf-8") as f:
+                orig = json.load(f)
+            found += 1
+            dv = Z.distinctive_values(orig)
+            name = ",".join(str(v) for v in dv["name"] or [])
+            for path, text in texts:
+                if name and re.search(r"(?<![0-9,])" + re.escape(name) + r"(?![0-9])", text) and Z.PLAYER_NAME_TEST != dv["name"]:
+                    self.fail("%s holds real player-name bytes" % path)
+                for num in dv["numbers"]:
+                    if re.search(r"(?<![0-9.\-])" + re.escape(str(num)) + r"(?![0-9.])", text):
+                        self.fail("%s holds a real value (%s)" % (path, num))
+                for sv in dv["strings"]:
+                    if len(sv) > 3 and json.dumps(sv) in text:
+                        self.fail("%s holds a real string" % path)
+        self.assertTrue(found, "no real saves found in OOT_REAL_SAVES_DIR")
+
+
+def R_leaf_paths(x, p=()):
+    if isinstance(x, dict):
+        return sorted(sum((R_leaf_paths(v, p + (k,)) for k, v in x.items()), []), key=str)
+    if isinstance(x, list):
+        return sum((R_leaf_paths(v, p + (i,)) for i, v in enumerate(x)), [])
+    return [p]
+
+
+class TestGolden(unittest.TestCase):
+    def test_committed_vectors_are_current_and_verified(self):
+        self.assertEqual(G.verify_dir(G.GOLDEN_DIR, MT), [])
+
+    def test_regeneration_is_byte_identical_and_deterministic(self):
+        a, b = G.build_all(MT), G.build_all(MT)
+        self.assertEqual(a, b)
+        for n, data in a.items():
+            with open(os.path.join(G.GOLDEN_DIR, n), "rb") as f:
+                self.assertEqual(f.read(), data, n + " is stale: run tools/make_golden.py")
+
+    def test_no_stray_files(self):
+        self.assertEqual({n for n in os.listdir(G.GOLDEN_DIR) if n.endswith(".json")}, set(G.build_all(MT)))
+
+    def test_coverage_of_required_vectors(self):
+        man = json.loads(G.build_all(MT)["manifest.json"].decode())
+        ids = {v["id"] for v in man["vectors"]}
+        for must in ("refuse-split-filetype-4-speedrun", "refuse-split-filetype-1-rando", "refuse-split-filetype-2-preset",
+                     "refuse-split-filetype-3-spoiler", "refuse-split-speedrun-master", "refuse-split-no-filetype-with-randomizer",
+                     "refuse-recombine-base-beside-split", "refuse-recombine-index-wrong", "synthetic-mq", "synthetic-shared-gs",
+                     "synthetic-no-filetype"):
+            self.assertIn(must, ids)
+        codes = {v["expect"] for v in man["vectors"] if v["kind"] == "refusal"}
+        self.assertTrue({"unsupported_file_type", "inconsistent", "version", "damaged", "ownership"} <= codes, codes)
+        self.assertGreaterEqual(sum(1 for v in man["vectors"] if v["kind"] == "accepted"), 8)
+
+    def test_speedrun_master_is_never_inferred_as_mq(self):
+        man = json.loads(G.build_all(MT)["manifest.json"].decode())
+        v = next(v for v in man["vectors"] if v["id"] == "refuse-split-speedrun-master")
+        self.assertEqual(v["expect"], "unsupported_file_type")
+        mq = next(v for v in man["vectors"] if v["id"] == "synthetic-mq")
+        self.assertEqual(mq["params"]["quest"], "mq")
+
+    def test_verifier_detects_tampering(self):
+        for label, mutate in (
+            ("legacy byte", lambda d, v: _flip(os.path.join(d, v["legacy"]["file"]))),
+            ("split byte", lambda d, v: _flip(os.path.join(d, v["split"]["file"]))),
+        ):
+            d = tempfile.mkdtemp(prefix="gold-")
+            try:
+                for n, b in G.build_all(MT).items():
+                    _wb(os.path.join(d, n), b)
+                self.assertEqual(G.verify_dir(d, MT), [])
+                man = json.loads(_rb(os.path.join(d, "manifest.json")).decode())
+                mutate(d, next(v for v in man["vectors"] if v["kind"] == "accepted"))
+                self.assertTrue(G.verify_dir(d, MT), label)
+            finally:
+                shutil.rmtree(d, ignore_errors=True)
+
+    def test_verifier_detects_wrong_refusal_code_and_stray_and_stale_table(self):
+        d = tempfile.mkdtemp(prefix="gold-")
+        try:
+            for n, b in G.build_all(MT).items():
+                _wb(os.path.join(d, n), b)
+            mp = os.path.join(d, "manifest.json")
+            man = json.loads(_rb(mp).decode())
+            r = next(v for v in man["vectors"] if v["kind"] == "refusal")
+            r["expect"] = "bogus"
+            _wj(mp, man)
+            self.assertTrue(any("expected bogus" in p for p in G.verify_dir(d, MT)))
+            man = json.loads(G.build_all(MT)["manifest.json"].decode())
+            man["tableSha256"] = "0" * 64
+            _wj(mp, man)
+            self.assertTrue(any("tableSha256" in p for p in G.verify_dir(d, MT)))
+            _wj(os.path.join(d, "stray.json"), {})
+            self.assertTrue(any("stray" in p for p in G.verify_dir(d, MT)))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_a_refusal_vector_that_succeeds_is_reported(self):
+        d = tempfile.mkdtemp(prefix="gold-")
+        try:
+            files = G.build_all(MT)
+            for n, b in files.items():
+                _wb(os.path.join(d, n), b)
+            man = json.loads(files["manifest.json"].decode())
+            r = next(v for v in man["vectors"] if v["id"] == "refuse-recombine-index-wrong")
+            good = R.split_rfc(F.build(("x", dict(seed=31, density=0.5))), MT, **G.params_for("r", 31), quest="vanilla")
+            data = R.canonical_bytes(good)
+            _wb(os.path.join(d, r["input"]["file"]), data)
+            r["input"]["sha256"] = G.sha256(data)
+            _wj(os.path.join(d, "manifest.json"), man)
+            self.assertTrue(any("operation succeeded" in p for p in G.verify_dir(d, MT)))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_vectors_carry_no_real_looking_identity(self):
+        for n in os.listdir(G.GOLDEN_DIR):
+            text = _rb(os.path.join(G.GOLDEN_DIR, n)).decode("utf-8")
+            self.assertNotRegex(text, r"\b17955[0-9]{8}\b", n)
+
+
+def _rb(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def _wb(path, data):
+    with open(path, "wb") as f:
+        f.write(data)
+
+
+def _wj(path, obj):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(obj, f)
+
+
+def _flip(path):
+    b = bytearray(_rb(path))
+    b[len(b) // 2] ^= 0x01
+    _wb(path, bytes(b))
+
+
+class TestMaskHeader(unittest.TestCase):
+    PATH = os.path.join(os.path.dirname(HERE), "generated", "ootsplit_mask_table_v1.h")
+
+    def test_committed_header_is_current(self):
+        with open(self.PATH, "r", encoding="utf-8", newline="") as f:
+            self.assertEqual(f.read(), MH.generate(MT), "stale: run tools/gen_mask_header.py")
+
+    def test_deterministic(self):
+        self.assertEqual(MH.generate(MT), MH.generate(MaskTable.load()))
+
+    def test_header_encodes_exactly_the_table(self):
+        text = MH.generate(MT)
+        rows = re.findall(r'^  \{"([A-Za-z]+)", (-?\d+), (-?\d+), (-?\d+), 0x([0-9A-F]{8})u, 0x([0-9A-F]{8})u, 0x([0-9A-F]{8})u\},$', text, re.M)
+        keys = MT.fields["sceneFlags"]["keys"]
+        got = {}
+        for f, scene, key, word, w, p, t in rows:
+            loc = (f, int(scene), keys[int(key)]) if f == "sceneFlags" else (f, int(word))
+            got[loc] = {"W": int(w, 16), "P": int(p, 16), "T": int(t, 16)}
+        self.assertEqual(got, MT.masks)
+        wholes = re.findall(r'^  \{"([A-Za-z0-9_.]+)", Owner::([WPT])\},$', text, re.M)
+        self.assertEqual({p: c for p, c in wholes}, {".".join(k): v[0] for k, v in MT.whole.items()})
+        self.assertIn("constexpr int kMaskVersion = %d;" % MT.version, text)
+
+    def test_header_goes_stale_when_the_table_changes(self):
+        with open(os.path.join(os.path.dirname(HERE), "ootsplit", "data", "mask_table_v1.json")) as fh:
+            d = json.load(fh)
+        d["bits"].append({"field": "eventChkInf", "bits": "0xDF", "class": "P", "status": "Named", "evidence": "test"})
+        mt2 = MaskTable.from_dict(d, claims=None)
+        self.assertNotEqual(MH.generate(mt2), MH.generate(MT))
+
+    def test_no_unlisted_class_in_header(self):
+        text = MH.generate(MT)
+        self.assertNotIn("Owner::U", text)
+        self.assertIn("Allow-list", text)
+
+
+class TestNoRealFilesCommitted(unittest.TestCase):
+    def test_repo_has_no_save_files(self):
+        root = os.path.normpath(os.path.join(HERE, "..", ".."))
+        bad = []
+        for dp, dn, fn in os.walk(root):
+            dn[:] = [x for x in dn if x not in (".git", "__pycache__")]
+            for n in fn:
+                if n.lower().endswith((".sav", ".bak", ".prev", ".temp")) or re.match(r"^file\d", n):
+                    bad.append(os.path.join(dp, n))
+        self.assertEqual(bad, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

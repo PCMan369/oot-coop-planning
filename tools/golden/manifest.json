@@ -1,0 +1,1146 @@
+{
+ "encoding": "canonical JSON: sorted keys, separators , and :, UTF-8, ensure_ascii false, no trailing newline",
+ "format": 1,
+ "maskVersion": 1,
+ "schemaVersion": 1,
+ "tableSha256": "1c10dee219798e0d2264acc64d30dc6e5c3cd8b62b550df7fcb0113260c38546",
+ "vectors": [
+  {
+   "expectedMeta": {
+    "buildVersion": "",
+    "buildVersionMajor": 0,
+    "buildVersionMinor": 0,
+    "buildVersionPatch": 0,
+    "deaths": 35,
+    "defense": 11,
+    "equipment": 0,
+    "fileType": 0,
+    "filenameLanguage": 0,
+    "gsTokens": 32,
+    "health": 272,
+    "healthCapacity": 48,
+    "inventoryItems": [
+     230,
+     76,
+     29,
+     166,
+     69,
+     109,
+     161,
+     252,
+     245,
+     168,
+     60,
+     65,
+     71,
+     131,
+     115,
+     45,
+     25,
+     88,
+     59,
+     115,
+     102,
+     157,
+     216,
+     167
+    ],
+    "isDoubleDefenseAcquired": 1,
+    "isDoubleMagicAcquired": 0,
+    "isMagicAcquired": 0,
+    "playerName": [
+     1,
+     48,
+     27,
+     54,
+     3,
+     28,
+     56,
+     63
+    ],
+    "quest": 0,
+    "questItems": 0,
+    "requiresMasterQuest": false,
+    "requiresOriginal": true,
+    "rupees": 31,
+    "upgrades": 0
+   },
+   "id": "synthetic-new-file",
+   "kind": "accepted",
+   "legacy": {
+    "file": "synthetic-new-file.legacy.json",
+    "sha256": "2fd693f3630f31795b898cbdda08d8fa99d7b7ba3262c93e641a3059fa585d60"
+   },
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee01",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce001",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce001",
+    "updated_at": 1700000100000
+   },
+   "split": {
+    "file": "synthetic-new-file.split.json",
+    "sha256": "4a7da242b657aac31f295468a7ffec76c0d061cc6b48c0cc42b73548808001ef"
+   }
+  },
+  {
+   "expectedMeta": {
+    "buildVersion": "",
+    "buildVersionMajor": 0,
+    "buildVersionMinor": 0,
+    "buildVersionPatch": 0,
+    "deaths": 14,
+    "defense": 10,
+    "equipment": 2,
+    "fileType": 0,
+    "filenameLanguage": 0,
+    "gsTokens": 23,
+    "health": 240,
+    "healthCapacity": 256,
+    "inventoryItems": [
+     58,
+     3,
+     46,
+     73,
+     180,
+     79,
+     153,
+     66,
+     45,
+     117,
+     117,
+     171,
+     46,
+     95,
+     223,
+     107,
+     210,
+     19,
+     171,
+     219,
+     254,
+     176,
+     94,
+     60
+    ],
+    "isDoubleDefenseAcquired": 1,
+    "isDoubleMagicAcquired": 1,
+    "isMagicAcquired": 1,
+    "playerName": [
+     46,
+     59,
+     40,
+     48,
+     54,
+     21,
+     22,
+     30
+    ],
+    "quest": 0,
+    "questItems": 573440,
+    "requiresMasterQuest": false,
+    "requiresOriginal": true,
+    "rupees": 922,
+    "upgrades": 4325376
+   },
+   "id": "synthetic-early",
+   "kind": "accepted",
+   "legacy": {
+    "file": "synthetic-early.legacy.json",
+    "sha256": "5c1b555b135ee4532142c7417c09b323555fe0828889bab61ea67d093210aecc"
+   },
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee02",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce002",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce002",
+    "updated_at": 1700000100000
+   },
+   "split": {
+    "file": "synthetic-early.split.json",
+    "sha256": "32a7b5c0c2c93490a62e38d2a942b535fbc4f472b3165e54c9871de580e08adc"
+   }
+  },
+  {
+   "expectedMeta": {
+    "buildVersion": "",
+    "buildVersionMajor": 0,
+    "buildVersionMinor": 0,
+    "buildVersionPatch": 0,
+    "deaths": 38,
+    "defense": 8,
+    "equipment": 60982,
+    "fileType": 0,
+    "filenameLanguage": 0,
+    "gsTokens": 44,
+    "health": 288,
+    "healthCapacity": 320,
+    "inventoryItems": [
+     176,
+     174,
+     146,
+     152,
+     138,
+     93,
+     63,
+     113,
+     174,
+     127,
+     144,
+     222,
+     136,
+     231,
+     66,
+     244,
+     171,
+     90,
+     226,
+     26,
+     35,
+     213,
+     217,
+     149
+    ],
+    "isDoubleDefenseAcquired": 0,
+    "isDoubleMagicAcquired": 0,
+    "isMagicAcquired": 0,
+    "playerName": [
+     1,
+     8,
+     20,
+     5,
+     38,
+     3,
+     34,
+     60
+    ],
+    "quest": 0,
+    "questItems": 2623328051,
+    "requiresMasterQuest": false,
+    "requiresOriginal": true,
+    "rupees": 888,
+    "upgrades": 787704323
+   },
+   "id": "synthetic-mid",
+   "kind": "accepted",
+   "legacy": {
+    "file": "synthetic-mid.legacy.json",
+    "sha256": "69d4fa0c44bf69710666c32cdd21e820578349c2f67f671b7f4a49ba763b772a"
+   },
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee03",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce003",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce003",
+    "updated_at": 1700000100000
+   },
+   "split": {
+    "file": "synthetic-mid.split.json",
+    "sha256": "72d9451aa1385ddd848c2294922270ad76eebc897924b630170a0e73e3ead1f9"
+   }
+  },
+  {
+   "expectedMeta": {
+    "buildVersion": "",
+    "buildVersionMajor": 0,
+    "buildVersionMinor": 0,
+    "buildVersionPatch": 0,
+    "deaths": 32,
+    "defense": 9,
+    "equipment": 64407,
+    "fileType": 0,
+    "filenameLanguage": 0,
+    "gsTokens": 59,
+    "health": 176,
+    "healthCapacity": 224,
+    "inventoryItems": [
+     205,
+     214,
+     190,
+     127,
+     178,
+     224,
+     187,
+     203,
+     13,
+     198,
+     65,
+     70,
+     241,
+     208,
+     128,
+     86,
+     227,
+     185,
+     188,
+     52,
+     92,
+     75,
+     155,
+     78
+    ],
+    "isDoubleDefenseAcquired": 0,
+    "isDoubleMagicAcquired": 0,
+    "isMagicAcquired": 1,
+    "playerName": [
+     24,
+     21,
+     39,
+     37,
+     47,
+     11,
+     43,
+     49
+    ],
+    "quest": 0,
+    "questItems": 4293918711,
+    "requiresMasterQuest": false,
+    "requiresOriginal": true,
+    "rupees": 848,
+    "upgrades": 4290641918
+   },
+   "id": "synthetic-late",
+   "kind": "accepted",
+   "legacy": {
+    "file": "synthetic-late.legacy.json",
+    "sha256": "f65d6a22dc57bcc8b61fed4fcfce5f462ce384f0a56844cc8a49bf91a12aac12"
+   },
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee04",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce004",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce004",
+    "updated_at": 1700000100000
+   },
+   "split": {
+    "file": "synthetic-late.split.json",
+    "sha256": "cd5e0c037a2a412dfbe197e2af65ac2075fc0b31911dc47dddcd1dbbc7344013"
+   }
+  },
+  {
+   "expectedMeta": {
+    "buildVersion": "",
+    "buildVersionMajor": 0,
+    "buildVersionMinor": 0,
+    "buildVersionPatch": 0,
+    "deaths": 49,
+    "defense": 18,
+    "equipment": 65535,
+    "fileType": 0,
+    "filenameLanguage": 0,
+    "gsTokens": 75,
+    "health": 160,
+    "healthCapacity": 96,
+    "inventoryItems": [
+     35,
+     139,
+     61,
+     207,
+     156,
+     132,
+     232,
+     152,
+     153,
+     0,
+     165,
+     254,
+     238,
+     194,
+     79,
+     110,
+     134,
+     161,
+     105,
+     234,
+     45,
+     76,
+     180,
+     40
+    ],
+    "isDoubleDefenseAcquired": 1,
+    "isDoubleMagicAcquired": 1,
+    "isMagicAcquired": 0,
+    "playerName": [
+     9,
+     17,
+     56,
+     16,
+     16,
+     0,
+     0,
+     26
+    ],
+    "quest": 0,
+    "questItems": 4294967295,
+    "requiresMasterQuest": false,
+    "requiresOriginal": true,
+    "rupees": 186,
+    "upgrades": 4294967295
+   },
+   "id": "synthetic-all-ones",
+   "kind": "accepted",
+   "legacy": {
+    "file": "synthetic-all-ones.legacy.json",
+    "sha256": "20a440f372b7f06b020ce5df81cf6a3469f2d2b1b5709195990ee273eafe0c7a"
+   },
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee05",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce005",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce005",
+    "updated_at": 1700000100000
+   },
+   "split": {
+    "file": "synthetic-all-ones.split.json",
+    "sha256": "6c48ce5832e96cac020469504b597d036c13325b61011d1fe97fdd9ac78c7208"
+   }
+  },
+  {
+   "expectedMeta": {
+    "invalid": "base.deaths missing"
+   },
+   "id": "synthetic-minimal",
+   "kind": "accepted",
+   "legacy": {
+    "file": "synthetic-minimal.legacy.json",
+    "sha256": "5aae5ced35d07109f4e6523cfb558a7bd1c461be45ecd0bd3a305561f375794b"
+   },
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee07",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce007",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce007",
+    "updated_at": 1700000100000
+   },
+   "split": {
+    "file": "synthetic-minimal.split.json",
+    "sha256": "d8ae84d1475101c132127f87f9d368a54c808337e01819d6737c12f1d9d5bf4c"
+   }
+  },
+  {
+   "expectedMeta": {
+    "buildVersion": "",
+    "buildVersionMajor": 0,
+    "buildVersionMinor": 0,
+    "buildVersionPatch": 0,
+    "deaths": 41,
+    "defense": 4,
+    "equipment": 22474,
+    "fileType": 0,
+    "filenameLanguage": 0,
+    "gsTokens": 39,
+    "health": 48,
+    "healthCapacity": 48,
+    "inventoryItems": [
+     7,
+     245,
+     132,
+     36,
+     73,
+     92,
+     133,
+     20,
+     71,
+     114,
+     244,
+     103,
+     103,
+     187,
+     247,
+     160,
+     26,
+     73,
+     66,
+     178,
+     144,
+     214,
+     143,
+     152
+    ],
+    "isDoubleDefenseAcquired": 0,
+    "isDoubleMagicAcquired": 0,
+    "isMagicAcquired": 1,
+    "playerName": [
+     5,
+     55,
+     52,
+     56,
+     4,
+     42,
+     63,
+     14
+    ],
+    "quest": 1,
+    "questItems": 2966810415,
+    "requiresMasterQuest": true,
+    "requiresOriginal": false,
+    "rupees": 812,
+    "upgrades": 2504767281
+   },
+   "id": "synthetic-mq",
+   "kind": "accepted",
+   "legacy": {
+    "file": "synthetic-mq.legacy.json",
+    "sha256": "2a07ef043dad087918e107d35eb8a0fa358da05efb4a1409ad75b9ed6212562d"
+   },
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee15",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce015",
+    "quest": "mq",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce015",
+    "updated_at": 1700000100000
+   },
+   "split": {
+    "file": "synthetic-mq.split.json",
+    "sha256": "c05e994a9b2ae20627675e94a4e624cbc57d109fc6f7b44be251602906ffcff9"
+   }
+  },
+  {
+   "expectedMeta": {
+    "buildVersion": "",
+    "buildVersionMajor": 0,
+    "buildVersionMinor": 0,
+    "buildVersionPatch": 0,
+    "deaths": 11,
+    "defense": 0,
+    "equipment": 27852,
+    "fileType": 0,
+    "filenameLanguage": 0,
+    "gsTokens": 29,
+    "health": 320,
+    "healthCapacity": 128,
+    "inventoryItems": [
+     148,
+     125,
+     10,
+     85,
+     80,
+     225,
+     1,
+     181,
+     206,
+     16,
+     218,
+     255,
+     22,
+     69,
+     137,
+     131,
+     251,
+     58,
+     224,
+     182,
+     68,
+     68,
+     52,
+     64
+    ],
+    "isDoubleDefenseAcquired": 0,
+    "isDoubleMagicAcquired": 0,
+    "isMagicAcquired": 1,
+    "playerName": [
+     53,
+     24,
+     23,
+     14,
+     7,
+     41,
+     42,
+     33
+    ],
+    "quest": 0,
+    "questItems": 1263706347,
+    "requiresMasterQuest": false,
+    "requiresOriginal": true,
+    "rupees": 603,
+    "upgrades": 1418992820
+   },
+   "id": "synthetic-shared-gs",
+   "kind": "accepted",
+   "legacy": {
+    "file": "synthetic-shared-gs.legacy.json",
+    "sha256": "621224567107781d388e9edb5d6b7edeb30e222dee38301066ffbdb57e4fc8fb"
+   },
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee16",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce016",
+    "quest": "vanilla",
+    "skulltula_mode": "shared",
+    "source_player_id": "000000000000000000000000a11ce016",
+    "updated_at": 1700000100000
+   },
+   "split": {
+    "file": "synthetic-shared-gs.split.json",
+    "sha256": "5cc3968e68119b1200f7a30b7e560bc6b08c8a5c2007c0c85eedbf1ec3bef1bf"
+   }
+  },
+  {
+   "expectedMeta": {
+    "buildVersion": "",
+    "buildVersionMajor": 0,
+    "buildVersionMinor": 0,
+    "buildVersionPatch": 0,
+    "deaths": 11,
+    "defense": 1,
+    "equipment": 31333,
+    "fileType": 0,
+    "filenameLanguage": 0,
+    "gsTokens": 89,
+    "health": 288,
+    "healthCapacity": 80,
+    "inventoryItems": [
+     150,
+     41,
+     184,
+     4,
+     82,
+     148,
+     68,
+     135,
+     243,
+     10,
+     244,
+     124,
+     56,
+     172,
+     59,
+     173,
+     240,
+     194,
+     191,
+     146,
+     163,
+     169,
+     186,
+     131
+    ],
+    "isDoubleDefenseAcquired": 0,
+    "isDoubleMagicAcquired": 1,
+    "isMagicAcquired": 1,
+    "playerName": [
+     22,
+     27,
+     46,
+     47,
+     36,
+     40,
+     10,
+     60
+    ],
+    "quest": 0,
+    "questItems": 255279436,
+    "requiresMasterQuest": false,
+    "requiresOriginal": true,
+    "rupees": 210,
+    "upgrades": 5094217
+   },
+   "id": "synthetic-no-filetype",
+   "kind": "accepted",
+   "legacy": {
+    "file": "synthetic-no-filetype.legacy.json",
+    "sha256": "b615d8b31adc596157cd7c25f767f23707288097e86a89e0413f6c14cd4f3454"
+   },
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee17",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce017",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce017",
+    "updated_at": 1700000100000
+   },
+   "split": {
+    "file": "synthetic-no-filetype.split.json",
+    "sha256": "477d764b3ca3aeb80000b281450fe3c38dfbc4e7531e9caf9c1d59af94fa483a"
+   }
+  },
+  {
+   "expect": "unsupported_file_type",
+   "id": "refuse-split-filetype-4-speedrun",
+   "input": {
+    "file": "refuse-split-filetype-4-speedrun.input.json",
+    "sha256": "64e32f2106e6c3fe0bb89739f0c82c7d52f3683022c30e4351c76126a58c752c"
+   },
+   "kind": "refusal",
+   "note": "fileType 4 (speedrun) is not split",
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee1f",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce01f",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce01f",
+    "updated_at": 1700000100000
+   }
+  },
+  {
+   "expect": "unsupported_file_type",
+   "id": "refuse-split-filetype-1-rando",
+   "input": {
+    "file": "refuse-split-filetype-1-rando.input.json",
+    "sha256": "961148cc3b2fc36b3949b0eb4c967f2f1e6300baf9ba3f61df8b38b4996ea950"
+   },
+   "kind": "refusal",
+   "note": "fileType 1 (rando) is not split",
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee1f",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce01f",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce01f",
+    "updated_at": 1700000100000
+   }
+  },
+  {
+   "expect": "unsupported_file_type",
+   "id": "refuse-split-filetype-2-preset",
+   "input": {
+    "file": "refuse-split-filetype-2-preset.input.json",
+    "sha256": "26f7ad5cfbc08e733feaa4e96339945f144f568bbb0c6a02a767e47745b4499b"
+   },
+   "kind": "refusal",
+   "note": "fileType 2 (preset) is not split",
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee1f",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce01f",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce01f",
+    "updated_at": 1700000100000
+   }
+  },
+  {
+   "expect": "unsupported_file_type",
+   "id": "refuse-split-filetype-3-spoiler",
+   "input": {
+    "file": "refuse-split-filetype-3-spoiler.input.json",
+    "sha256": "770144e63f5a62c3aa4148bf828f507ad33a820d95be9eecde19c3edaad0b1de"
+   },
+   "kind": "refusal",
+   "note": "fileType 3 (spoiler) is not split",
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee1f",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce01f",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce01f",
+    "updated_at": 1700000100000
+   }
+  },
+  {
+   "expect": "unsupported_file_type",
+   "id": "refuse-split-speedrun-master",
+   "input": {
+    "file": "refuse-split-speedrun-master.input.json",
+    "sha256": "2be2619575aa62aa6e00fbda4619f592f5e1c2e73ae1f3adbab23a12b0491059"
+   },
+   "kind": "refusal",
+   "note": "speedrun-master also writes isMasterQuest=true; never inferred as MQ",
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee1f",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce01f",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce01f",
+    "updated_at": 1700000100000
+   }
+  },
+  {
+   "expect": "unsupported_file_type",
+   "id": "refuse-split-filetype-string",
+   "input": {
+    "file": "refuse-split-filetype-string.input.json",
+    "sha256": "c7a6c3ab4b65343d0c7940f6f5d9f98b926af25359fb8b9b1784eeaf0f48d6af"
+   },
+   "kind": "refusal",
+   "note": "fileType must be an integer",
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee1f",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce01f",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce01f",
+    "updated_at": 1700000100000
+   }
+  },
+  {
+   "expect": "unsupported_file_type",
+   "id": "refuse-split-filetype-bool",
+   "input": {
+    "file": "refuse-split-filetype-bool.input.json",
+    "sha256": "cda3c9fd98f8b8ab4611705d8841bba272fdf5f09420f4b5e95ce7a8eedd935e"
+   },
+   "kind": "refusal",
+   "note": "a boolean is not an integer fileType",
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee1f",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce01f",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce01f",
+    "updated_at": 1700000100000
+   }
+  },
+  {
+   "expect": "unsupported_file_type",
+   "id": "refuse-split-no-filetype-with-randomizer",
+   "input": {
+    "file": "refuse-split-no-filetype-with-randomizer.input.json",
+    "sha256": "a2e984f9929671a20169aedb9090e7ea9a57a1ad479f104d3f9003c31b8f05fe"
+   },
+   "kind": "refusal",
+   "note": "missing fileType + randomizer section is ambiguous",
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee1f",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce01f",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce01f",
+    "updated_at": 1700000100000
+   }
+  },
+  {
+   "expect": "version",
+   "id": "refuse-split-base-v3",
+   "input": {
+    "file": "refuse-split-base-v3.input.json",
+    "sha256": "f4ab22d2303fb1dbd9f5a0fd1b6ba05c8cdc837da8ce876136c1815ab5c1061b"
+   },
+   "kind": "refusal",
+   "note": "only base v4 is split",
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee1f",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce01f",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce01f",
+    "updated_at": 1700000100000
+   }
+  },
+  {
+   "expect": "split_error",
+   "id": "refuse-split-base-no-version",
+   "input": {
+    "file": "refuse-split-base-no-version.input.json",
+    "sha256": "5c548c71c657434211900d9190522689d156daa1f97ffc04352ed8a9db554225"
+   },
+   "kind": "refusal",
+   "note": "base.version missing",
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee1f",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce01f",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce01f",
+    "updated_at": 1700000100000
+   }
+  },
+  {
+   "expect": "inconsistent",
+   "id": "refuse-split-world-beside-base",
+   "input": {
+    "file": "refuse-split-world-beside-base.input.json",
+    "sha256": "6fe89b1bac3f1e509050308d495310a58a67b82a8613b0c2993e4030219ade73"
+   },
+   "kind": "refusal",
+   "note": "inconsistent: base beside world",
+   "operation": "split",
+   "origin": "synthetic",
+   "params": {
+    "campaign_id": "000000000000000000000000c0ffee1f",
+    "created_at": 1700000000000,
+    "last_campaign_id": null,
+    "player_id": "000000000000000000000000a11ce01f",
+    "quest": "vanilla",
+    "skulltula_mode": "individual",
+    "source_player_id": "000000000000000000000000a11ce01f",
+    "updated_at": 1700000100000
+   }
+  },
+  {
+   "expect": "inconsistent",
+   "id": "refuse-recombine-base-beside-split",
+   "input": {
+    "file": "refuse-recombine-base-beside-split.input.json",
+    "sha256": "fd99b736b9750b551a6af553a193cb402efe258418026286ad87764e6021b4b5"
+   },
+   "kind": "refusal",
+   "note": "A5: base beside world and player",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "inconsistent",
+   "id": "refuse-recombine-base-beside-player",
+   "input": {
+    "file": "refuse-recombine-base-beside-player.input.json",
+    "sha256": "d881057ef6c0e3df95bd99ecf51aae5969085500f2577b88477c1f475d9f37fe"
+   },
+   "kind": "refusal",
+   "note": "A5: base beside player only",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "damaged",
+   "id": "refuse-recombine-only-world",
+   "input": {
+    "file": "refuse-recombine-only-world.input.json",
+    "sha256": "7b8a76af9afb66392e9f4a20d07a75b9b88d031315e3f3e69a0caa7a1054103c"
+   },
+   "kind": "refusal",
+   "note": "exactly one of world/player",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "damaged",
+   "id": "refuse-recombine-only-player",
+   "input": {
+    "file": "refuse-recombine-only-player.input.json",
+    "sha256": "574d136ff32b19e68b742cbe637bd99592461f15e3afb04124c48989c3db3b5d"
+   },
+   "kind": "refusal",
+   "note": "exactly one of world/player",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "version",
+   "id": "refuse-recombine-schema-2",
+   "input": {
+    "file": "refuse-recombine-schema-2.input.json",
+    "sha256": "9d4525ac8d8b8eabfbecb9e676911d95a888a6e7e49a4b022744d5f66c1cf429"
+   },
+   "kind": "refusal",
+   "note": "unknown schemaVersion",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "version",
+   "id": "refuse-recombine-section-version-2",
+   "input": {
+    "file": "refuse-recombine-section-version-2.input.json",
+    "sha256": "4c959969ef9afbaf2dde7e68788872602666e6add86cf5ac16279d38ed2d46ca"
+   },
+   "kind": "refusal",
+   "note": "unknown section version",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "version",
+   "id": "refuse-recombine-mask-2",
+   "input": {
+    "file": "refuse-recombine-mask-2.input.json",
+    "sha256": "3d4ef5a5deb372e9275526f0cebd272091ed6f72c252fbad25d49a484cd853b0"
+   },
+   "kind": "refusal",
+   "note": "unknown maskVersion",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "version",
+   "id": "refuse-recombine-mask-mismatch",
+   "input": {
+    "file": "refuse-recombine-mask-mismatch.input.json",
+    "sha256": "7367f8ca99d11a7ee4d2c8b10e5800d7391a315e8fa99414fd66174604d04a31"
+   },
+   "kind": "refusal",
+   "note": "world/player maskVersion differ",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "damaged",
+   "id": "refuse-recombine-index-wrong",
+   "input": {
+    "file": "refuse-recombine-index-wrong.input.json",
+    "sha256": "4c0029fbaa81aacc8fc4c663e12f624fdc4882b7f69c2261c2ec600a1d850932"
+   },
+   "kind": "refusal",
+   "note": "A1: index != canonical position",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "damaged",
+   "id": "refuse-recombine-index-bool",
+   "input": {
+    "file": "refuse-recombine-index-bool.input.json",
+    "sha256": "a99224ab865a032c971b083bd21736816bb7960236bddd7d8bb039a72d8174a0"
+   },
+   "kind": "refusal",
+   "note": "A1: index must be an integer, not a bool",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "damaged",
+   "id": "refuse-recombine-index-negative",
+   "input": {
+    "file": "refuse-recombine-index-negative.input.json",
+    "sha256": "53d83c96a9fb441a846d75bd6b85a970e02948c5aacca2cf2627017f9996a926"
+   },
+   "kind": "refusal",
+   "note": "A1: negative index",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "damaged",
+   "id": "refuse-recombine-meta-has-data",
+   "input": {
+    "file": "refuse-recombine-meta-has-data.input.json",
+    "sha256": "b7756432d3d56664ec2da36d4e3e2aca63e8e69bd6340269ca4aa0fd087e2e1e"
+   },
+   "kind": "refusal",
+   "note": "A1: meta must not contain data",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "damaged",
+   "id": "refuse-recombine-meta-no-version",
+   "input": {
+    "file": "refuse-recombine-meta-no-version.input.json",
+    "sha256": "3729679f3329b49dbf6b7b51e17b29e78cefd96924749da35627611959462e87"
+   },
+   "kind": "refusal",
+   "note": "A1: meta.version required",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "version",
+   "id": "refuse-recombine-meta-version-9",
+   "input": {
+    "file": "refuse-recombine-meta-version-9.input.json",
+    "sha256": "4c74a2828237d18f3df12fc464a462c714676ceb71002632604992a81bdbcd7f"
+   },
+   "kind": "refusal",
+   "note": "A1: no registered base loader",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "damaged",
+   "id": "refuse-recombine-no-basesection",
+   "input": {
+    "file": "refuse-recombine-no-basesection.input.json",
+    "sha256": "2c29fef43cb460d521ed62231d4d9beb8afc88351f82a886a4a2925a51b3b54b"
+   },
+   "kind": "refusal",
+   "note": "A1: baseSection required",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "damaged",
+   "id": "refuse-recombine-unknown-world-key",
+   "input": {
+    "file": "refuse-recombine-unknown-world-key.input.json",
+    "sha256": "a86aa4984b2f924e65280ed55866a772a09a46764b6e67a980c4fc8846039b17"
+   },
+   "kind": "refusal",
+   "note": "mapper is fail-closed",
+   "operation": "recombine",
+   "origin": "synthetic"
+  },
+  {
+   "expect": "ownership",
+   "id": "refuse-recombine-world-has-p-bits",
+   "input": {
+    "file": "refuse-recombine-world-has-p-bits.input.json",
+    "sha256": "1ac4e020bce55adb8b9682522d3144dafd9d9b153b69bf91fa3a0250ce763746"
+   },
+   "kind": "refusal",
+   "note": "ownership: W section carries non-W bits",
+   "operation": "recombine",
+   "origin": "synthetic"
+  }
+ ]
+}

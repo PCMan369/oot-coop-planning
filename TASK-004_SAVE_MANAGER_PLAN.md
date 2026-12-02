@@ -1,6 +1,6 @@
 # TASK-004 — SaveManager split-save integration
 
-**Status: PLAN APPROVED (D-036, 2026-12-01), revision 4. Checkpoint 2 (planning-repo Python work) is authorized and IN PROGRESS. Shipwright source implementation is NOT authorized.** The owner approved the recommended review decisions; no Shipwright edits, C++, builds or migration may start until checkpoint 2 is reviewed and a later approval is recorded. Shipwright remains read-only.
+**Status: PLAN APPROVED (D-036, 2026-12-01), revision 4. Checkpoint 2 (planning-repo Python work) is COMPLETE except the owner review of the first sanitized real-derived fixture, which is held out of git; stopped for owner review. Shipwright source implementation is NOT authorized.** No Shipwright edits, C++, builds or migration may start until checkpoint 2 is reviewed and a later approval is recorded. Shipwright remains read-only.
 
 **Planning base:** planning repo `main` at `655060d` (plan revision 2); TASK-003 code at `43bb73b` (speedrun/rando refusal by `fileType`). Checkpoint 1 findings: `TASK-004_CHECKPOINT1_AUDIT.md`. A1 proposal: `RFC-001_AMENDMENT_PROPOSAL_A1.md`.
 
@@ -166,7 +166,7 @@ Full evidence and line references: `TASK-004_CHECKPOINT1_AUDIT.md`. Summary:
 ## 7. Checkpoint order
 
 1. **Preflight and design (read-only) — COMPLETE (2026-11-30), awaiting owner review:** the section 6 audits were run (platform sync APIs excluded) and the report is `TASK-004_CHECKPOINT1_AUDIT.md`. Still open for the owner: migration-setting location, test harness choice, amendment wording (A1 proposal written). **No source edits were made.** Stopped for the owner.
-2. **Planning-repo Python work:** RFC-layout mapper, exact-metadata P9, sanitizer, golden vectors, mask header generator, speedrun/rando vectors, and any owner-approved mask corrections. Tests pass; no Shipwright edits.
+2. **Planning-repo Python work — COMPLETE (2026-12-01), awaiting owner review:** RFC-layout mapper with round-trip tests, exact-metadata P9, sanitizer, synthetic golden vectors (accepted and refusal, including speedrun/rando/preset/spoiler), generated mask header with staleness checks, A1/A5 enforcement. **Held for owner review (not committed):** the first sanitized real-derived fixture. No Shipwright edits. Details: `CURRENT_TASK.md`, `tools/README.md`, `tools/golden/README.md`.
 3. **Pure C++ codec:** on the feature branch; host tests against the golden vectors; SaveManager not wired.
 4. **Read path and metadata:** classification, version-before-catch ordering, staged application, split-aware startup scan. Test before enabling writes.
 5. **Write path, migration, copy/erase:** paired snapshots, synchronous commit, gated migration, backup verification, sibling and partial-save preservation, copy and erase rules.

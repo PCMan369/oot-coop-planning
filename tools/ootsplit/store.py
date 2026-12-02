@@ -106,6 +106,8 @@ def _inspect(raw, mt):
         st = S.split_state(c)
     except S.SaveToolError as ex:
         return "corrupt", str(ex)
+    if st == "inconsistent":
+        return "version", "base beside world/player (RFC-001 s4, A5): refused, not corruption"
     if st == "legacy":
         return "ok", c
     if st != "split":

@@ -227,10 +227,35 @@ def p7_sections(mt, c, params):
 
 # ------------------------------------------------------------------ P9
 def p9_meta(mt, c, params):
+    """Startup metadata (the pinned StartupCheckAndInitMeta read set, vanilla path): split == original.
+
+    Checked two ways: read straight from the split sections (independent path) and from the in-memory
+    recombined base block (the path the planned loader uses). Every field in S.META_KEYS is compared.
+    """
     s = S.Split(c, mt, **params)
-    a = S.meta_from_base(c["sections"]["base"]["data"])
-    b = S.meta_from_sections(s)
-    return _res(S.canon(a) == S.canon(b), "meta from split == meta from original (field list is a synthetic approximation of InitMeta)")
+    try:
+        a = S.meta_from_base(c)
+    except S.MetaError as ex:        # the pinned scan would mark the slot invalid; the split path must too
+        errs = []
+        for fn in (lambda: S.meta_from_sections(s), lambda: S.meta_from_base(S.Recombine(s, mt))):
+            try:
+                fn()
+                errs.append(None)
+            except S.MetaError as ex2:
+                errs.append(str(ex2))
+        return _res(errs == [str(ex)] * 2, "slot invalid in the original (%s); the split path fails identically" % ex
+                    if errs == [str(ex)] * 2 else "original invalid (%s) but split path gave %r" % (ex, errs))
+    try:
+        direct = S.meta_from_sections(s)
+        via = S.meta_from_base(S.Recombine(s, mt))
+    except S.SaveToolError as ex:
+        return (FAIL, "split path raised %s: %s" % (type(ex).__name__, ex))
+    bad = ["%s (direct)" % k for k in S.META_KEYS if S.canon(a.get(k)) != S.canon(direct.get(k))]
+    bad += ["%s (recombined)" % k for k in S.META_KEYS if S.canon(a.get(k)) != S.canon(via.get(k))]
+    missing = [k for k in S.META_KEYS if k not in a]
+    ok = not bad and not missing and set(a) == set(S.META_KEYS)
+    return _res(ok, "all %d metadata fields equal, direct and via recombine" % len(S.META_KEYS)
+                if ok else "mismatch: " + ", ".join((bad + ["no field " + k for k in missing])[:6]))
 
 
 # ------------------------------------------------------------------ P8

@@ -43,6 +43,10 @@ class VersionError(SaveToolError):
     pass
 
 
+class InconsistentError(VersionError):
+    """RFC-001 s4 (A5): `base` present beside `world`/`player`. Refuse; leave the file untouched."""
+
+
 class OwnershipError(SaveToolError):
     pass
 
@@ -278,9 +282,18 @@ def check_versions(container, mt):
         raise VersionError("world/player maskVersion mismatch")
 
 
+# RFC-001 s2.3 (A1): the base loaders the build registers (SaveManager.cpp L177-187). Only v4-shaped
+# data is ever split (migration happens at a full save, which writes base v4).
+BASE_LOADER_VERSIONS = (1, 2, 3, 4)
+SPLIT_BASE_VERSION = 4
+
+
 def split_state(container):
+    """legacy | split | damaged | inconsistent | unknown (RFC-001 s4, A5)."""
     secs = _sections(container)
     hw, hp, hb = "world" in secs, "player" in secs, "base" in secs
+    if hb and (hw or hp):
+        return "inconsistent"     # A5: refuse, never silently ignore `base`
     if hw and hp:
         return "split"
     if hw != hp:
@@ -293,6 +306,8 @@ def Split(container, mt, *, campaign_id, created_at, player_id, updated_at,
           last_campaign_id=None):
     """Legacy container (sections.base) -> split container (world + player). Pure."""
     state = split_state(container)
+    if state == "inconsistent":
+        raise InconsistentError("base present beside world/player (RFC-001 s4, A5): refused, file untouched")
     if state != "legacy":
         raise SplitError("cannot split a container in state %r" % state)
     reason = unsupported_reason(container)
@@ -324,7 +339,12 @@ def Split(container, mt, *, campaign_id, created_at, player_id, updated_at,
         "completion": {},
         "data": W,
     }
-    names = list(secs)
+    if not _isint(base.get("version")):
+        raise SplitError("sections.base.version missing or not an integer")
+    if base["version"] != SPLIT_BASE_VERSION:
+        raise VersionError("sections.base.version %r: only v%d is split (migrate at a full save first)"
+                           % (base["version"], SPLIT_BASE_VERSION))
+    names = sorted(secs)                    # canonical order (A1): sections are always written sorted
     index = names.index("base")
     player = {
         "schemaVersion": mt.schema_version, "maskVersion": mt.version,
@@ -334,10 +354,11 @@ def Split(container, mt, *, campaign_id, created_at, player_id, updated_at,
         "local": {"transient": T, "unresolved": U},
     }
     new_secs = {}
-    for name in names:
-        if name == "base":
-            new_secs["world"] = {"version": mt.schema_version, "data": world}
-            new_secs["player"] = {"version": mt.schema_version, "data": player}
+    for name in sorted((set(names) - {"base"}) | {"world", "player"}):    # canonical sorted order
+        if name == "world":
+            new_secs[name] = {"version": mt.schema_version, "data": world}
+        elif name == "player":
+            new_secs[name] = {"version": mt.schema_version, "data": player}
         else:
             new_secs[name] = secs[name]
     out = {k: v for k, v in src.items() if k != "sections"}
@@ -348,6 +369,8 @@ def Split(container, mt, *, campaign_id, created_at, player_id, updated_at,
 
 def _check_state_for_recombine(container):
     st = split_state(container)
+    if st == "inconsistent":
+        raise InconsistentError("base present beside world/player (RFC-001 s4, A5): refused, file untouched")
     if st == "damaged":
         raise DamagedError("exactly one of world/player present (damaged; recover per RFC s5)")
     if st != "split":
@@ -372,13 +395,24 @@ def Recombine(container, mt):
     bs = player.get("baseSection")
     if type(bs) is not dict or type(bs.get("meta")) is not dict or not _isint(bs.get("index")):
         raise DamagedError("player.baseSection malformed")
-    base = dict(bs["meta"])
+    meta = bs["meta"]
+    if "data" in meta:
+        raise DamagedError("player.baseSection.meta must not contain 'data'")
+    if not _isint(meta.get("version")):
+        raise DamagedError("player.baseSection.meta.version missing or not an integer")
+    if meta["version"] not in BASE_LOADER_VERSIONS:
+        raise VersionError("base section version %r has no registered loader" % (meta["version"],))
+    names = sorted(n for n in secs if n not in ("world", "player"))
+    if bs["index"] != sum(1 for n in names if n < "base"):
+        raise DamagedError("player.baseSection.index %r does not match canonical sorted order (expected %d)"
+                           % (bs["index"], sum(1 for n in names if n < "base")))
+    base = dict(meta)
     base["data"] = data
-    names = [n for n in secs if n not in ("world", "player")]
-    items = [(n, secs[n]) for n in names]
-    items.insert(min(bs["index"], len(items)), ("base", base))
+    sections = {}
+    for n in sorted(names + ["base"]):          # canonical sorted order (A1)
+        sections[n] = base if n == "base" else secs[n]
     out = {k: v for k, v in c.items() if k != "sections"}
-    out["sections"] = dict(items)
+    out["sections"] = sections
     return {k: out[k] for k in container if k in out}
 
 
@@ -439,34 +473,125 @@ def params_of(container):
                 last_campaign_id=p["lastCampaignId"])
 
 
-META_FIELDS = ("deaths", "playerName", "healthCapacity", "questItems", "rupees", "items",
-               "upgrades", "equipment", "defenseHearts", "randomizerInf")
+# ---- exact startup metadata (TASK-004 checkpoint 2) -----------------------------------------
+# Read set of the pinned StartupCheckAndInitMeta (Shipwright ad4168a, SaveManager.cpp L615-770),
+# vanilla (fileType 0) path only. Sizes: SaveManager.h playerName[8], inventoryItems[24].
+META_REQUIRED = ("deaths", "playerName", "healthCapacity", "health", "rupees",
+                 "isMagicAcquired", "isDoubleMagicAcquired")
+META_INV_REQUIRED = ("questItems", "items", "equipment", "upgrades", "gsTokens", "defenseHearts")
+PLAYER_NAME_LEN = 8
+INVENTORY_ITEMS_LEN = 24
+# Names of every field the metadata contains (the read set; P9 compares each one).
+META_KEYS = ("deaths", "playerName", "healthCapacity", "health", "questItems", "inventoryItems",
+             "equipment", "upgrades", "isMagicAcquired", "isDoubleMagicAcquired", "rupees", "gsTokens",
+             "isDoubleDefenseAcquired", "filenameLanguage", "defense", "requiresOriginal",
+             "requiresMasterQuest", "quest", "fileType", "buildVersionMajor", "buildVersionMinor",
+             "buildVersionPatch", "buildVersion")
+QUEST_NORMAL, QUEST_MASTER, QUEST_SPEEDRUN, QUEST_SPEEDRUN_MASTER = 0, 1, 4, 5
 
 
-def meta_from_base(data):
-    """Approximation of the SaveManager InitMeta read set (RFC s4 step 6)."""
-    inv = data.get("inventory", {}) if type(data.get("inventory")) is dict else {}
-    return {"deaths": data.get("deaths"), "playerName": data.get("playerName"),
-            "healthCapacity": data.get("healthCapacity"), "questItems": inv.get("questItems"),
-            "rupees": data.get("rupees"), "items": inv.get("items"), "upgrades": inv.get("upgrades"),
-            "equipment": inv.get("equipment"), "defenseHearts": inv.get("defenseHearts"),
-            "randomizerInf": data.get("randomizerInf")}
+class MetaError(SaveToolError):
+    """The pinned scan would throw here (a required key is missing/malformed): slot invalid."""
+
+
+def _req(d, key, what="base"):
+    if type(d) is not dict or key not in d:
+        raise MetaError("%s.%s missing" % (what, key))
+    return d[key]
+
+
+def _int_arr(v, n, what):
+    if type(v) is not list or len(v) < n:
+        raise MetaError("%s is not an array of at least %d" % (what, n))
+    return list(v[:n])
+
+
+def meta_from_blocks(base_data, stats_data, file_type):
+    """THE pure metadata function: (base.data, sohStats.data, fileType) -> fileMetaInfo fields.
+
+    Mirrors the pinned scan for fileType 0 (missing fileType = 0). The split path calls this with the
+    in-memory recombined base block, so it is identical to the legacy path by construction.
+    """
+    if file_type is None:
+        file_type = 0
+    if file_type != 0:
+        raise UnsupportedFileTypeError("metadata for fileType %r is not modelled (only vanilla is split)" % (file_type,))
+    b = base_data
+    if type(b) is not dict:
+        raise MetaError("base.data is not an object")
+    m = {k: _req(b, k) for k in ("deaths", "healthCapacity", "health", "rupees",
+                                 "isMagicAcquired", "isDoubleMagicAcquired")}
+    m["playerName"] = _int_arr(_req(b, "playerName"), PLAYER_NAME_LEN, "base.playerName")
+    inv = _req(b, "inventory")
+    m["questItems"] = _req(inv, "questItems", "base.inventory")
+    m["inventoryItems"] = _int_arr(_req(inv, "items", "base.inventory"), INVENTORY_ITEMS_LEN, "base.inventory.items")
+    m["equipment"] = _req(inv, "equipment", "base.inventory")
+    m["upgrades"] = _req(inv, "upgrades", "base.inventory")
+    m["gsTokens"] = _req(inv, "gsTokens", "base.inventory")
+    m["defense"] = _req(inv, "defenseHearts", "base.inventory")
+    m["isDoubleDefenseAcquired"] = b.get("isDoubleDefenseAcquired", b.get("doubleDefense", 0))
+    m["filenameLanguage"] = b.get("filenameLanguage", 0)
+    mq = b.get("isMasterQuest", False)
+    m["requiresOriginal"] = not mq
+    m["requiresMasterQuest"] = bool(mq)
+    m["quest"] = QUEST_MASTER if mq else QUEST_NORMAL
+    m["fileType"] = file_type
+    st = stats_data if type(stats_data) is dict else {}
+    for k in ("buildVersionMajor", "buildVersionMinor", "buildVersionPatch"):
+        m[k] = st.get(k, 0)
+    m["buildVersion"] = st.get("buildVersion", "")
+    return m
+
+
+def _sections_stats(container):
+    st = container.get("sections", {}).get("sohStats")
+    d = st.get("data") if type(st) is dict else None
+    return d if type(d) is dict else {}
+
+
+def meta_from_base(container):
+    """Metadata from a LEGACY container (reads sections.base.data, sohStats, top-level fileType)."""
+    return meta_from_blocks(container["sections"]["base"]["data"], _sections_stats(container),
+                            container.get("fileType"))
+
+
+def _lookup(trees, path):
+    """Value at `path` across the W/P/T/U trees: integers are OR-ed (bits partition across trees)."""
+    found = []
+    for tr in trees:
+        node = tr
+        for k in path:
+            node = node.get(k) if type(node) is dict else None
+        if node is not None:
+            found.append(node)
+    if not found:
+        return None
+    if len(found) == 1:
+        return found[0]
+    if all(type(v) is int for v in found):
+        out = 0
+        for v in found:
+            out |= v
+        return out
+    raise MetaError("field %s present in several trees with non-integer values" % ".".join(path))
 
 
 def meta_from_sections(container):
-    """Same fields read straight from the split sections, without Recombine."""
+    """Metadata read straight from the split sections WITHOUT Recombine (an independent path for P9)."""
     p = container["sections"]["player"]["data"]
-    P, loc = p["data"], p["local"]
-    T, U = loc["transient"], loc["unresolved"]
     W = container["sections"]["world"]["data"]["data"]
-    inv = P.get("inventory", {}) if type(P.get("inventory")) is dict else {}
-    q = None
-    for tree in (U, P, W, T):
-        v = tree.get("inventory", {}).get("questItems") if type(tree.get("inventory")) is dict else None
+    P, loc = p["data"], p["local"]
+    trees = (P, W, loc["transient"], loc["unresolved"])
+    base = {}
+    for path in (("deaths",), ("playerName",), ("healthCapacity",), ("health",), ("rupees",),
+                 ("isMagicAcquired",), ("isDoubleMagicAcquired",), ("isDoubleDefenseAcquired",),
+                 ("doubleDefense",), ("filenameLanguage",), ("isMasterQuest",),
+                 ("inventory", "questItems"), ("inventory", "items"), ("inventory", "equipment"),
+                 ("inventory", "upgrades"), ("inventory", "gsTokens"), ("inventory", "defenseHearts")):
+        v = _lookup(trees, path)
         if v is not None:
-            q = v if q is None else q | v
-    return {"deaths": P.get("deaths"), "playerName": P.get("playerName"),
-            "healthCapacity": P.get("healthCapacity"), "questItems": q,
-            "rupees": P.get("rupees"), "items": inv.get("items"), "upgrades": inv.get("upgrades"),
-            "equipment": inv.get("equipment"), "defenseHearts": inv.get("defenseHearts"),
-            "randomizerInf": U.get("randomizerInf")}
+            node = base
+            for k in path[:-1]:
+                node = node.setdefault(k, {})
+            node[path[-1]] = v
+    return meta_from_blocks(base, _sections_stats(container), container.get("fileType"))
