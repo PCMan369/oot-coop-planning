@@ -6,14 +6,14 @@ This is the live task and handoff source. Follow it instead of relying on chat h
 
 - **Task ID:** TASK-004
 - **Title:** SaveManager split-save integration
-- **Status:** **Plan revision 4 APPROVED (D-036). Checkpoints 1 and 2 complete and reviewed. CHECKPOINT 3 AUTHORIZED (D-037, 2026-12-01) and IN PROGRESS: pure C++ ownership codec on Shipwright branch `task-004-split-save` (cut from the pin) with host-only Linux x86_64 tests. Checkpoint 4, SaveManager wiring, format-aware load/write, migration, copy/erase, durability, metadata integration and any full-game or non-Linux build are NOT authorized.**
+- **Status:** **Plan revision 4 APPROVED (D-036). Checkpoints 1 and 2 complete and reviewed. CHECKPOINT 3 (D-037, 2026-12-01) is COMPLETE and awaiting owner review (see the completion records at the end of this file): pure C++ ownership codec on Shipwright branch `task-004-split-save` (cut from the pin) with host-only Linux x86_64 tests. Checkpoint 4, SaveManager wiring, format-aware load/write, migration, copy/erase, durability, metadata integration and any full-game or non-Linux build are NOT authorized.**
 - **Plan:** [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md)
 - **Predecessor:** TASK-003 complete at `dd6421118c907a1856d3c1cb75a5e32054524bad`; followed by a small quest-runner correction commit (see "Correction (2026-11-30)" below); see the historical record below and `tools/README.md`.
 - **Approved design:** RFC-001 approved by the owner on 2026-11-29; D-035 authorized TASK-003; D-036 approved the TASK-004 plan decisions and RFC-001 amendments A1, A3, A4, A5 (A2 fork semantics deferred).
 - **Planning repository:** https://github.com/PCMan369/oot-coop-planning · `main`.
 - **Target source pin:** `PCMan369/Shipwright` · branch `anchor-ios-networking` · commit `ad4168a4e46be941e51965c6b9ad7ad891310030`. Branch head verified at this exact commit. Checkpoint 3 work happens only on the feature branch `task-004-split-save` cut from this commit.
 
-**Current boundary:** Checkpoint 3 only: a pure C++ codec and assert-based host tests on branch `task-004-split-save` of `PCMan369/Shipwright`, base exactly `ad4168a4e46be941e51965c6b9ad7ad891310030`; never `anchor-ios-networking`; no merge or PR. Do not edit or wire into `SaveManager.cpp`; no gameplay, Anchor, networking, HarkinianPad or libultraship changes. Original real saves stay outside git (only the owner-approved sanitized fixtures are committed). No real MQ save has been tested; no durability claim. Stop for owner review before Checkpoint 4.
+**Current boundary:** Checkpoint 3 is complete and awaiting owner review; no further implementation until the owner decides. Its scope was only: a pure C++ codec and assert-based host tests on branch `task-004-split-save` of `PCMan369/Shipwright`, base exactly `ad4168a4e46be941e51965c6b9ad7ad891310030`; never `anchor-ios-networking`; no merge or PR. Do not edit or wire into `SaveManager.cpp`; no gameplay, Anchor, networking, HarkinianPad or libultraship changes. Original real saves stay outside git (only the owner-approved sanitized fixtures are committed). No real MQ save has been tested; no durability claim. Stop for owner review before Checkpoint 4.
 
 ## Completed predecessor record — TASK-003
 
@@ -179,3 +179,8 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Host tests (Linux x86_64) consume this repo's `tools/golden/` by path: all 57 vectors (11 accepted incl. both sanitized-real pairs, 46 refusal), split and recombine directions byte-identical to the Python output, all 7 refusal codes matched, file/manifest hashes and the pinned real-fixture hashes verified. Extra tests: unknown-field/U-bit preservation, input immutability, canonical-JSON edge cases, id/timestamp/type checks, malformed-object robustness (13,278 mutations, only controlled refusals), direct validator-form refusals.
 - Results: 595 checks, 0 failed with g++ 13.3.0 (-O2) and clang++ 18.1.3 (-O2) with `-Wall -Wextra -Wpedantic -Werror`, and with ASan+UBSan (RelWithDebInfo). Not covered: startup metadata (P9), ReplaceWorld, derive_created_at, floats/numbers beyond 64 bits, other platforms/compilers. Documented deviation: C++ requires exact integer section/schema/mask versions (Python `==` also accepts `true`/`1.0`).
 - Stopped for owner review before Checkpoint 4.
+
+### Checkpoint 3 finishing fix (2026-12-02)
+
+- `Merge()` looked up object keys with `it.key().c_str()`, which truncates keys containing embedded NUL bytes; it now uses the exact `std::string`. Regression test `EmbeddedNulAndPrefixKeys` adds 2032 NUL/shared-prefix sibling keys (and `""`, `"\\0"`, `"a"`, `"a\\0"`, `"a\\0b"`, `"a\\0c"`) across all 11 accepted vectors; it fails against the old code and passes now.
+- Shipwright `task-004-split-save` is now at `a67f9237465c751b5583a4c268622ffe0c09ddb7` (previous `3683b14`). 2396 checks, 0 failed: g++ 13.3.0, clang++ 18.1.3, and ASan+UBSan; all 57 golden vectors pass and the approved fixtures are unchanged. Checkpoint 3 remains COMPLETE and awaiting owner review; no Checkpoint 4 work.
