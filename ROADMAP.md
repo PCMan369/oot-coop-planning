@@ -47,7 +47,7 @@ This is an ordering proposal based on the confirmed decisions and current reposi
 - Persist accepted shared-world changes into participant-local WorldState components. Preserve each participant's own PlayerState.
 - Define a revisioned checkpoint/acknowledgment policy and acceptable crash-loss window before building higher-level gameplay features.
 - Use atomic writes, recoverable backups, and snapshot validation. Ensure no server-side database or paid always-on host is required for campaign durability.
-- On reconnect or new room creation, recover from the latest compatible participant WorldState snapshot; detect stale revisions and missing events.
+- On reconnect or new room creation, reconcile every participating player's compatible saved WorldState using D-039 field-specific merge rules; detect stale/incompatible snapshots and missing events without choosing one latest snapshot as whole-world authority.
 - Ensure the session can be recreated after all clients disconnect, the room expires, or the Anchor server restarts.
 - Add safe recovery for interrupted saves and older snapshots.
 
