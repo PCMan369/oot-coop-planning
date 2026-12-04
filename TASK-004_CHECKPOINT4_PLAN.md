@@ -1,6 +1,6 @@
 # TASK-004 Checkpoint 4 plan — format-aware read path and startup metadata
 
-**Status: PROPOSAL, READ-ONLY. Awaiting owner approval. No Shipwright edits, builds or implementation have been done.**
+**Status: DECISIONS D1–D7 APPROVED (D-040, 2026-12-03). The plan is still READ-ONLY: no Shipwright edits, builds or implementation have been done, and implementation needs a separate owner go-ahead.** Out of scope: D-039's multi-participant WorldState merge is a separate future feature and is not part of Checkpoint 4.
 Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7ad891310030` (re-read for this plan, not only the Checkpoint 1 audit). Codec baseline: Shipwright `task-004-split-save` @ `e70479294e58a316c932003ba4df77c6b09c3596`, `save_codec/` (accepted, D-038). Scope is the six local read-path items only: no write path, migration, copy/erase, durability, Anchor or gameplay work; Checkpoint 5 is not started. **Separate design boundary (D-039):** session start/resume must merge all participating compatible WorldStates using field-specific rules. That multi-participant reconciliation is not implemented by this SaveManager read-path checkpoint and must not be added to its scope.
 
 ## 1. What the pinned source does today (verified, with consequences)
@@ -68,12 +68,18 @@ Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7a
 5. Startup scan side effects (rewrite/rename) are legacy-only today; any new branch that touches a split file would be a data-loss bug, so tests assert byte equality of the on-disk file after every scan outcome.
 6. File-select edits touch C overlay code that compiles only in the full game.
 
-## 8. Decisions requested from the owner
+## 8. Owner decisions — APPROVED 2026-12-03 (D-040)
 
-- **D1:** Restore the pre-`InitFile` `gSaveContext` snapshot (section 3) instead of the post-`InitFile` clean state.
-- **D2:** `Unsupported` = split form with non-vanilla `fileType` or a `randomizer`/`speedrun` section; legacy rando/speedrun files stay `Legacy` and load as today.
-- **D3:** Treat an unknown top-level `version` as `Incompatible` (refuse, untouched) rather than loading defaults.
-- **D4:** Add the file-select guard against choosing an existing-but-unloadable slot as a new game or copy target (step 5).
-- **D5:** Split slots are read-only for saving until Checkpoint 5 (step 6).
-- **D6:** A corrupt split file is refused untouched in this checkpoint (no quarantine); the recovery chain is Checkpoint 6.
-- **D7:** Who runs and verifies the game build for steps 2 to 7 (this proposal assumes the owner does).
+- **D1 (approved):** restore the pre-`InitFile` `gSaveContext` snapshot (section 3) instead of the post-`InitFile` clean state.
+- **D2 (approved):** `Unsupported` = split form with non-vanilla `fileType` or a `randomizer`/`speedrun` section; legacy rando/speedrun files stay `Legacy` and load as today.
+- **D3 (approved):** an unknown top-level `version` is `Incompatible` (refused, untouched) rather than loading defaults.
+- **D4 (approved):** the file-select guard against choosing an existing-but-unloadable slot as a new game or copy target (step 5).
+- **D5 (approved):** split slots are read-only for saving until Checkpoint 5 (step 6).
+- **D6 (approved):** a corrupt split file is refused untouched in this checkpoint (no quarantine); the recovery chain is Checkpoint 6.
+- **D7 (approved, revised):** the owner runs the full-game build and the manual game-side verification (steps 2–7 game files, checklist in section 6). Claude runs only the Linux host tests of `save_codec` (g++, clang++, ASan+UBSan) and no full-game or other-platform build. Game-side changes are therefore delivered unbuilt and unverified by Claude, and reported that way.
+
+## 9. Boundaries carried into implementation
+
+- Checkpoint 4 starts only on a separate owner go-ahead; until then nothing in Shipwright changes.
+- Branch `task-004-split-save` only; never `anchor-ios-networking`; no merge or PR; no Checkpoint 5 work (write path, migration, copy/erase, durability).
+- **D-039 is out of scope.** Merging every participant's WorldState at session start/resume is a separate future feature. Checkpoint 4 recombines one file in memory and loads that player's own save as today; it adds no multi-file reconciliation, no merge rules and no Anchor or networking code. Nothing in the read path should assume a single participant's WorldState is authoritative for a session (it only classifies and loads the one slot), so D-039 can later consume the recombined per-file world data unchanged.

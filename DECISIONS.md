@@ -397,3 +397,20 @@ This decision supersedes D-002's single-participant world-source selection model
 - This is a session-start/resume reconciliation rule. It does not remove D-034's runtime requirement that the current event coordinator durably commit a critical event before broadcasting it; runtime write coordination does not make that participant's pre-session snapshot authoritative.
 
 The detailed field-by-field merge table, mutable-field conflict policy, incompatible-campaign UX, and merged-revision algorithm remain open design work and must be settled before implementing session reconciliation.
+
+## D-040 — TASK-004 Checkpoint 4 plan decisions D1–D7 approved
+
+**Status: Confirmed owner approval**  
+**Date: 2026-12-03**
+
+The owner approved decisions D1–D7 of `TASK-004_CHECKPOINT4_PLAN.md` (read path and startup metadata) as follows:
+
+- **D1:** restore the pre-`InitFile` `gSaveContext` snapshot when a loader fails after validation (validation itself runs first, side-effect free).
+- **D2:** `Unsupported` = split form with a non-vanilla `fileType` or a `randomizer`/`speedrun` section. Legacy Randomizer and speedrun saves remain supported and load as before.
+- **D3:** an unknown top-level save `version` is refused and the file left untouched (no blank-game load).
+- **D4:** an existing but unloadable slot is protected from new-game overwrite and from being chosen as a copy target.
+- **D5:** a slot loaded from split form stays read-only for saving until Checkpoint 5 provides the split writer.
+- **D6:** a corrupt split save is refused untouched; no quarantine until the recovery chain exists (Checkpoint 6).
+- **D7:** the owner performs the full-game build and manual game-side verification. Claude runs only the approved Linux host tests and runs no full-game or other-platform build.
+
+**Not authorized by this decision:** starting Checkpoint 4 implementation, any Shipwright edit, or any build. Checkpoint 4 starts only on a separate owner go-ahead. Checkpoint 4 does **not** include D-039's multi-participant WorldState merge, which is a separate future feature (session start/resume reconciliation); the read path recombines a single file in memory only and must not preclude that work. D-001…D-039 are unchanged.
