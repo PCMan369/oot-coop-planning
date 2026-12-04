@@ -1,7 +1,7 @@
 # TASK-004 Checkpoint 4 plan — format-aware read path and startup metadata
 
 **Status: PROPOSAL, READ-ONLY. Awaiting owner approval. No Shipwright edits, builds or implementation have been done.**
-Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7ad891310030` (re-read for this plan, not only the Checkpoint 1 audit). Codec baseline: Shipwright `task-004-split-save` @ `e70479294e58a316c932003ba4df77c6b09c3596`, `save_codec/` (accepted, D-038). Scope is the six read-path items only: no write path, migration, copy/erase, durability, Anchor or gameplay work; Checkpoint 5 is not started.
+Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7ad891310030` (re-read for this plan, not only the Checkpoint 1 audit). Codec baseline: Shipwright `task-004-split-save` @ `e70479294e58a316c932003ba4df77c6b09c3596`, `save_codec/` (accepted, D-038). Scope is the six local read-path items only: no write path, migration, copy/erase, durability, Anchor or gameplay work; Checkpoint 5 is not started. **Separate design boundary (D-039):** session start/resume must merge all participating compatible WorldStates using field-specific rules. That multi-participant reconciliation is not implemented by this SaveManager read-path checkpoint and must not be added to its scope.
 
 ## 1. What the pinned source does today (verified, with consequences)
 

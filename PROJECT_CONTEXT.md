@@ -7,12 +7,12 @@ Build shared-world, individual-progression Ocarina of Time co-op on Ship of Hark
 ## Core model
 
 - Each campaign has one shared `WorldState`; each participant keeps their own `PlayerState`. World synchronization must never copy another player's health, hearts, rupees, wallet, ammunition, equipment, keys, songs, or personal reward claims.
-- An authorized session admin selects the starting WorldState. Joining players review changes and confirm before replacement; declining leaves local data untouched. Accepting replaces only WorldState after a recoverable backup.
+- At session start/resume, merge every participating player's compatible saved WorldState; no single participant's snapshot is authoritative (D-039). Use field-specific merge rules, preserve the greatest valid shared progress, and define explicit conflict rules for mutable fields. Each joining player reviews the merged result; declining leaves local data untouched. Accepting applies only merged WorldState after a recoverable backup.
 - Shared campaign progression includes clock/day-night, current age/time travel, exploration, stable mechanisms, doors, story/dungeon completion, and shared boss state. Personal progression and individual reward claims remain with each player.
 - Small keys are personal; their pickup locations are globally consumed and their unlocked doors are shared. Maps, compasses, and boss keys are personal; map/compass reward locations are individually claimable. Skulltula mode defaults to individual, locks after the first claim, and supports shared mode by group choice (D-004, D-016–D-020, D-026–D-029).
 - Vanilla co-op comes first; Randomizer is deferred. Keep campaign settings small and testing low-effort: prefer two isolated local clients, existing SoH debug/warp tools, a few test saves, and automated state tests. Do not build a polished debug panel unless existing tools prove insufficient.
 
-See `DECISIONS.md` for exact owner-confirmed rules and `SESSION_STATE_MODEL.md` for the session workflow.
+See `DECISIONS.md` for exact owner-confirmed rules and `SESSION_STATE_MODEL.md` for the session merge workflow. The field-by-field merge table and mutable-state conflict policy remain to be designed before runtime reconciliation is implemented.
 
 ## Current technical direction
 

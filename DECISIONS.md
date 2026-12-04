@@ -13,14 +13,14 @@ Store and synchronize campaign/world progression separately from each player's p
 - Player state remains personal. A shared-world update must not copy another player's rupees, Deku Nuts, other ammunition, items, equipment, health, or other personal progression.
 - The precise field-by-field schema remains to be designed and tested; the categories above are the working separation.
 
-## D-002 — Choose a world-state source at session start
+## D-002 — Choose a world-state source at session start (superseded)
 
-**Status: Confirmed concept; exact UI and overwrite timing remain open**  
+**Status: Superseded by D-039 on 2026-12-03**  
 **Date: 2026-11-27**
 
-At the beginning of a group session, ask which participant's saved WorldState should be used. The session admin/host, or another authorized person, chooses the source. That selected world snapshot becomes the canonical starting world for the session. The selected world progression is then synchronized to the other participants' world-state copies, while their player-state copies remain untouched.
+Historical rule: the session admin/host selected one participant's saved WorldState as the canonical starting snapshot and synchronized it to the other participants while preserving their PlayerState. This source-selection model is no longer current. D-039 requires merging every participating player's compatible saved WorldState; no participant's complete snapshot is authoritative.
 
-This is intended to make a returning/absent player catch up on world progression without inheriting another player's personal items or currency.
+The goal of preserving personal progression remains in force: session reconciliation must never copy another participant's PlayerState.
 
 ## D-003 — Absent-player catch-up
 
@@ -91,10 +91,11 @@ The owner does not intend to distribute prebuilt desktop game files to family me
 
 Each participant's persistent save data must keep the shared WorldState and that participant's personal PlayerState as separately serialized, independently replaceable components.
 
-- A session-start world selection replaces/synchronizes only the participants' WorldState component.
-- Each participant's PlayerState component remains their own and must not be overwritten by the selected world owner's player data.
-- During a session, accepted shared-world changes update the canonical campaign state and are checkpointed to participant WorldState copies.
-- A returning participant receives the latest WorldState while retaining their own PlayerState.
+- At session start/resume, merge the compatible saved WorldState from every participating player; no single participant's snapshot is selected as authoritative (D-039).
+- Distribute the resulting merged WorldState to each participant who accepts joining; update only their WorldState component.
+- Each participant's PlayerState and preserved local U/T data remain their own and must not be overwritten by another player's data.
+- During a session, accepted shared-world changes update the canonical merged campaign state and are checkpointed to participant WorldState copies.
+- A returning participant contributes their saved WorldState to reconciliation and receives the merged result while retaining their own PlayerState.
 - The exact field mapping, serialization schema, migration, and whether the components occupy separate physical files or separate records/sections in one save container remain open technical decisions.
 - Existing whole-SaveContext synchronization/merge behaviour must be audited and replaced or adapted; it is not the desired long-term save boundary.
 
@@ -107,7 +108,7 @@ Anchor rooms and the relay server are temporary session infrastructure, not the 
 
 - The persistent WorldState and each participant's persistent PlayerState are the durable campaign data.
 - Closing a room, everyone disconnecting, or restarting the relay must not erase progress that has already been successfully checkpointed to participant saves.
-- A new session must be able to select a participant's saved WorldState and rebuild the session while preserving every participant's own PlayerState.
+- A new or resumed session must reconcile the compatible saved WorldState from every participating player and rebuild the session from the merged result, while preserving every participant's own PlayerState (D-039).
 - The project does not require a permanent server-side database merely to preserve campaign progress.
 - Changes that have not yet been durably checkpointed may be lost in a crash or sudden shutdown. The implementation must define and test an acceptable checkpoint/acknowledgment strategy.
 
@@ -200,13 +201,13 @@ The player-facing co-op settings should be a small set of meaningful campaign ru
 **Status: Confirmed**  
 **Date: 2026-11-27**
 
-When a participant joins an existing campaign, show a short summary of meaningful differences between the campaign's selected WorldState and that participant's current local WorldState, then ask whether they want to proceed.
+When a participant joins or resumes an existing campaign, show a short summary of meaningful differences between the merged campaign WorldState and that participant's current local WorldState, then ask whether they want to proceed.
 
-- The preferred experience is a useful summary of changes such as current age/time, major story milestones, completed dungeons, and important world unlocks.
-- If a reliable comparison summary is too difficult to implement, use a simpler confirmation prompt before applying the campaign state.
-- Declining must not overwrite the participant's local save or WorldState.
-- Accepting applies only the selected campaign WorldState. The participant's PlayerState remains untouched.
-- Preserve a recoverable backup of the participant's previous WorldState before replacement.
+- The summary should cover meaningful changes such as current age/time, major story milestones, completed dungeons, and important world unlocks; it should reflect the combined progress contributed by the participating saves, not one selected source.
+- If a reliable comparison summary is too difficult to implement, use a simpler confirmation prompt before applying the merged campaign state.
+- Declining must not overwrite the participant's local save or WorldState and means they do not join that session.
+- Accepting applies only the merged campaign WorldState. The participant's PlayerState and preserved local data remain untouched.
+- Preserve a recoverable backup of the participant's previous WorldState before applying the merged result.
 
 ## D-024 — Accepted ownership defaults for the save schema
 
@@ -378,3 +379,21 @@ The owner reviewed Checkpoint 2 (Python reference, golden vectors, the two sanit
 **Date: 2026-12-03**
 
 The owner accepted Checkpoint 3 (pure C++ ownership codec). Accepted state: Shipwright branch `task-004-split-save`, base `ad4168a4e46be941e51965c6b9ad7ad891310030`, head `e70479294e58a316c932003ba4df77c6b09c3596`; the codec lives in top-level `save_codec/` (moved out of `soh/` in the last commit; not wired into the game build). This acceptance authorizes **no** further implementation: Checkpoint 4 needs its own approval of a read-only plan first. Branch rules from D-037 stay in force (no merge, no PR, never `anchor-ios-networking`). D-001…D-037 unchanged.
+
+## D-039 — Merge all participating WorldStates when starting or resuming a session
+
+**Status: Confirmed owner requirement**  
+**Date: 2026-12-03**
+
+This decision supersedes D-002's single-participant world-source selection model.
+
+- At session start or resume, collect the saved WorldState from every participating player's save that is compatible with the same campaign. No participant's complete WorldState is inherently authoritative—not the host's, session starter's, or the player with the newest timestamp or highest revision.
+- Merge the participating WorldStates using explicit, field-specific progression rules. The merged result must retain the greatest valid shared-world progress represented across the inputs. For example, if one player has completed dungeons A and C while another has completed A and B, the merged WorldState must reflect A, B, and C.
+- Do not apply numeric maximum, bitwise OR, or any other one-size-fits-all operation to every field. Each field's merge semantics must be justified by what that field means.
+- Non-monotonic or mutable shared-world fields require explicit conflict-resolution rules. They must not be silently resolved by choosing one participant's whole snapshot, timestamp, or revision. If a field has no approved merge rule, its conflict must be surfaced and its handling defined before runtime implementation.
+- Only compatible snapshots for the same campaign may be merged. Campaign identity, quest, schema, and mask compatibility must be checked; incompatible or unrelated campaign snapshots must not be blended silently.
+- Distribute the merged WorldState to participants who accept joining. Update only each participant's WorldState; preserve that participant's PlayerState and local U/T data.
+- A saved revision or timestamp is metadata, not proof that one snapshot contains all progress. The exact merged-revision rule remains to be specified.
+- This is a session-start/resume reconciliation rule. It does not remove D-034's runtime requirement that the current event coordinator durably commit a critical event before broadcasting it; runtime write coordination does not make that participant's pre-session snapshot authoritative.
+
+The detailed field-by-field merge table, mutable-field conflict policy, incompatible-campaign UX, and merged-revision algorithm remain open design work and must be settled before implementing session reconciliation.

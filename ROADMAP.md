@@ -27,19 +27,19 @@ This is an ordering proposal based on the confirmed decisions and current reposi
 
 **Exit condition:** A test harness can serialize, validate, save, restore, and compare world and player components independently. Updating one component cannot change the other.
 
-## Phase 2 — Session creation and world-source selection
+## Phase 2 — Session creation and WorldState reconciliation
 
-- On session start, show compatible world snapshots available from participants.
-- Show useful metadata: owner, campaign identity, save/checkpoint time, schema version, revision, and progress summary.
-- Let the session admin/authorized selector choose the initial world snapshot.
-- Before each participant applies the campaign world, show a short summary of meaningful differences and ask them to confirm. A simple confirmation prompt is an acceptable first implementation if a detailed comparison is too complex.
-- Preserve a recoverable backup of each participant's current WorldState before replacement.
-- Apply only the selected source's WorldState to participants; preserve every target's existing PlayerState.
+- On session start/resume, collect compatible saved WorldState snapshots from every participating player in the same campaign. No participant, including the host or session starter, is selected as the whole-world authority.
+- Show provenance and compatibility metadata for the contributing snapshots: participant, campaign identity, save/checkpoint time, schema/mask versions, revision, and progress summary.
+- Merge the inputs using explicit field-specific rules, retaining the greatest valid shared progress represented across all participants. For example, merge A/C dungeon completion from one save with A/B from another to produce A/B/C.
+- Do not use blanket numeric maximum or bitwise OR. Define conflict rules for mutable/non-monotonic fields; do not silently choose one participant's snapshot when conflicts occur.
+- Reject incompatible or unrelated campaign snapshots safely and visibly; never blend different campaign identities.
+- Before each participant applies the merged result, show a summary of meaningful differences and ask them to confirm. A simple confirmation prompt is an acceptable first implementation if a detailed comparison is too complex.
+- Preserve a recoverable backup of each accepting participant's current WorldState before applying the merged result.
+- Apply only the merged WorldState; preserve every target's existing PlayerState and local U/T data.
 - A participant who declines must not have their local save or WorldState overwritten.
-- Make the selected snapshot the canonical session world and synchronize only the world layer to the group.
-- Reject incompatible campaign/schema revisions safely and visibly.
 
-**Exit condition:** Starting from Player A's world snapshot updates each accepting participant's world component without modifying any player component; declining leaves that participant's local data untouched.
+**Exit condition:** Divergent compatible snapshots combine all approved shared progress (including the A/C plus A/B example) into one merged campaign WorldState, which each accepting participant can apply without modifying any player component; declining leaves that participant's local data untouched. The field-by-field merge table and mutable-field conflict rules must be approved before runtime implementation.
 
 ## Phase 3 — Durable shared-world persistence and reconnect
 

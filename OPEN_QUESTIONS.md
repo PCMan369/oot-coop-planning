@@ -10,14 +10,20 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 4. How should older vanilla/Anchor saves migrate into the separated format without losing, duplicating, or incorrectly classifying progress?
 5. Which health upgrades, heart pieces/containers, bottles, equipment, trade items, songs and other quest rewards are personal or shared? *(The owner-approved A/B/C/U categories and boundaries are now in D-031 and RFC-001 §1.4. Trade-chain bottles and other U-class rewards remain unsynchronized until separately classified.)*
 
-## Session world-source selection and joining
+## Session WorldState merge and joining
 
-1. Should the source list show every participant's most recent world snapshot, or only snapshots for the selected campaign ID?
-2. Which metadata should appear in the source selector beyond the joining confirmation summary: owner, timestamp, campaign identity, revision, dungeon/quest progress, and last-session summary?
-3. Should only the room owner/admin select the source, or can the group vote / another designated player decide?
-4. At what points should the selected snapshot be copied to participant-local WorldState saves: session start, each accepted world event/checkpoint, session end, or a combination?
-5. How should stale snapshots and deliberately branching/reseeding a campaign be represented?
-6. What should happen to session membership when a participant declines the joining confirmation? The local save must remain untouched; whether they can remain in the room as a spectator is not yet decided.
+D-039 resolves the core rule: session start/resume merges every participating player's compatible saved WorldState. No single participant's snapshot is authoritative. The following implementation details remain open:
+
+1. What exact compatibility checks are required before snapshots can be merged (campaign ID, quest identity, schema version, mask version, and any campaign-rule identity)? How should incompatible or unrelated campaign saves be presented?
+2. Which WorldState fields are monotonic achievements, and what is the correct merge operation for each field? The implementation must preserve all valid progress without assuming numeric maximum or bitwise OR globally.
+3. What explicit conflict rules should apply to non-monotonic or mutable fields such as campaign clock/time-of-day, current age/time-travel state, switches/mechanisms that can toggle, active boss health/phase, or other transient shared state?
+4. How should unresolved field conflicts be presented, and should session start be blocked until every field has an approved deterministic rule?
+5. How should the merged WorldState revision be generated? A higher revision or newer timestamp on one participant's save must not make that entire snapshot the winner.
+6. Which snapshot provenance should appear in the merge preview (participant, save time, revision, progress contributed, compatibility, and conflicts)?
+7. How should stale/offline participant saves, deliberate campaign forks/reseeding, and participants who decline the join confirmation be handled without losing otherwise unique progress?
+8. Should every current participant's save contribute before each participant confirms applying the merged result, or should a participant who declines be excluded from the merge inputs? The local save of anyone who declines must remain untouched.
+
+Do not reintroduce a single-source selector as a fallback for unresolved merge conflicts.
 
 ## Small-key availability and disconnect soft-locks
 

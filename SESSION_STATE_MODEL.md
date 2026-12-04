@@ -1,4 +1,4 @@
-# Session World-State Selection Model
+# Session World-State Merge Model
 
 This document captures the owner's session-start workflow and the required separation of persisted shared-world and individual-player data. It is a design model, not an implementation specification.
 
@@ -52,38 +52,42 @@ The working PlayerState categories are:
 
 These are approved ownership directions, not a complete mapping of existing SoH fields. The source audit must still identify exact structs, bitfields, flags, serialization, and migration behaviour. Do not infer ownership of an entire existing struct from these examples.
 
-## Session start: select a world source
+## Session start/resume: merge participating WorldStates
 
-1. Participants join a room/session.
-2. The game identifies compatible world snapshots for the intended campaign and shows who owns each snapshot and when it was saved.
-3. The session admin or another authorized decision-maker chooses which participant's WorldState becomes the starting world.
-4. The chosen WorldState is treated as the canonical starting snapshot for this session. This is a selection, not an automatic merge of divergent world histories.
-5. Before a participant's local world is replaced, show a short summary of meaningful differences between the selected campaign world and that participant's current world. The summary should cover key details such as current age/time, major story milestones, completed dungeons, and important unlocks.
-6. Ask that participant to confirm whether to proceed. If a trustworthy comparison summary is too complex to implement initially, a simple confirmation prompt is an acceptable fallback.
-7. If the participant declines, do not overwrite their local save or WorldState and do not silently put them into the campaign.
-8. If the participant accepts, preserve a recoverable backup of their current WorldState, then apply only the selected campaign WorldState. Their PlayerState remains unchanged.
-9. The selected WorldState becomes the canonical starting world, and accepted world changes become shared campaign progress.
+1. Participants identify the campaign they intend to resume or join.
+2. Collect the saved WorldState from every participating player's save. Include each participant's locally persisted progress, even when their snapshot is older or differs from the others.
+3. Verify that the inputs belong to the same campaign and have compatible quest, schema, and mask identities. Do not silently merge unrelated campaigns or incompatible formats.
+4. Merge all compatible inputs with field-specific rules. No participant—including the host or session starter—is chosen as the authoritative whole-world source. A higher timestamp or revision does not prove that a snapshot contains all progress.
+5. Preserve the greatest valid shared progress represented in the inputs. For example, if one participant completed dungeons A and C and another completed A and B, the merged campaign must contain A, B, and C.
+6. Use a documented merge operation for each field. Do not assume numeric maximum or bitwise OR is correct globally. Non-monotonic and mutable fields need explicit conflict rules; unresolved conflicts must be surfaced rather than silently settled by selecting one participant's entire snapshot.
+7. Compare the merged campaign WorldState with each participant's local WorldState. Show a short summary of meaningful differences—such as age/time, story milestones, dungeon completion, and world unlocks—and ask each participant to confirm. A simple confirmation is an acceptable first implementation if a reliable detailed summary is too difficult.
+8. If a participant declines, leave their save and WorldState untouched and do not silently put them into the session.
+9. For each participant who accepts, preserve a recoverable backup and apply only the merged WorldState. Their PlayerState and local U/T data remain unchanged.
+10. The merged result becomes the canonical WorldState for the session. Accepted shared-world changes then update that state and are checkpointed to participant WorldState copies.
 
-The selected source UI should identify the campaign, source participant, save/checkpoint time, and revision. Stale or incompatible snapshots must be clearly identified. The exact selector layout and campaign-branching workflow remain open.
+The participant list and contribution summary should identify which saved snapshots were included, their campaign identity, compatibility, save/checkpoint time, and revision. These details are for provenance and conflict review, not for selecting a winning snapshot. The exact summary layout, incompatible-campaign UX, field-level merge table, mutable-state conflict policy, and merged-revision rule remain open.
+
+D-034's runtime critical-event commit rule still applies: the current event coordinator durably writes a critical event before broadcasting it. That runtime coordination role does not make that participant's pre-session save the authoritative input to session reconciliation.
 
 ## During the session
 
-    Selected starting WorldState
-               |
-               v
-       Canonical session WorldState
-           /      |      |      \
-          v       v      v       v
-      Player A Player B Player C Player D
-      world    world    world    world
-      mirror   mirror   mirror   mirror
+    Player A saved WorldState ----\
+    Player B saved WorldState -----+--> field-specific merge
+    Player C saved WorldState -----+          |
+    Player D saved WorldState ----/           v
+                                    Merged canonical
+                                      WorldState
+                                      /  |  |  \
+                                     v   v  v   v
+                                    A   B  C   D
+                                 world mirrors
 
       Player A events -> PlayerState A only
       Player B events -> PlayerState B only
       Player C events -> PlayerState C only
       Player D events -> PlayerState D only
 
-Shared events update the canonical WorldState and are replicated/checkpointed to participant world components. Examples include shared time/age changes, dungeon switches, consumed unique pickup locations, unlocked doors, shared boss damage/defeat, and story milestones.
+Shared events update the canonical merged WorldState and are replicated/checkpointed to participant world components. Examples include shared time/age changes, dungeon switches, consumed unique pickup locations, unlocked doors, shared boss damage/defeat, and story milestones.
 
 Personal events update only the affected participant's PlayerState. Examples include earning rupees, using ammunition, receiving a personal item, taking damage, learning a scarecrow song, owning/spending a key, or claiming an individual reward. A personal event may cause a separate shared world effect: for example, spending a personal small key changes that player's key count, while the resulting unlocked door is shared.
 
@@ -129,20 +133,17 @@ In both modes, token counts are personal. The mode is a group/campaign choice, n
 
 ## Reconnecting after missing a session
 
-A returning player receives:
+A returning player contributes their saved WorldState to the next compatible session reconciliation. The merged result includes the greatest valid shared progress across the participating inputs, subject to the field-specific merge and conflict rules, and is applied only after the joining confirmation and backup flow.
 
-- The latest compatible canonical WorldState, subject to the joining confirmation and backup flow.
-- Their own saved PlayerState.
+The returning player retains their own saved PlayerState and local U/T data. They do not receive another participant's inventory, currency, ammunition, keys, equipment, health, scarecrow songs, or personal reward ownership.
 
-They do not receive the inventory, currency, ammunition, keys, equipment, health, scarecrow songs, or personal reward ownership of the player whose world snapshot was selected or of any teammate.
+## Example: divergent progress across participants
 
-## Example: four players, one absent
-
-- Session 1: A/B/C/D play together and reach 1/3 of a dungeon.
-- Session 2: A/B/C continue and reach 2/3. D is absent.
-- Session 3: A/B/C/D start again. The admin selects the latest compatible world snapshot, normally one of A/B/C's synchronized copies.
-- D reviews the campaign-world change summary and confirms. D's WorldState is brought to 2/3. D's PlayerState remains D's own and is not modified by what A/B/C earned during Session 2.
-- If D declines, D's local save remains untouched.
+- Player A's saved WorldState records dungeons A and C complete.
+- Player B's saved WorldState records dungeons A and B complete.
+- On session resume, both compatible snapshots contribute to the merge. The merged result records A, B, and C complete; neither player's whole snapshot wins.
+- Each participant reviews the merged result and confirms before their own WorldState is updated. Each keeps their own PlayerState and local U/T data.
+- If a participant declines, that participant's local save remains untouched.
 
 ## Durability and recovery constraints
 
@@ -152,8 +153,8 @@ The intended recovery path is:
 
 1. During a session, each accepted shared-world change is assigned an ordered campaign revision/event identity.
 2. The canonical world and participant world mirrors are checkpointed to durable local storage according to a defined commit/acknowledgment policy.
-3. On a later session, a participant's saved WorldState can be selected as the new session source.
-4. Only that WorldState is copied to the other participants. Each local PlayerState remains unchanged.
+3. On a later session, collect the compatible saved WorldState from every participating player's save.
+4. Merge all inputs with the approved field-specific rules, then distribute the merged WorldState to participants who accept. Each local PlayerState and local U/T data remain unchanged.
 5. A missing or stale participant can catch up from the selected durable world snapshot, without querying a historical room on the relay.
 
 A server-side database is not required for this design. Avoid making a paid or always-on host a requirement. A campaign export/import file can be an additional recovery/backup tool, but it should not be the only normal persistence mechanism if every participant already has local durable save storage.
@@ -164,7 +165,7 @@ The implementation still needs to define and test:
 - Whether a world change is checkpointed to the authoritative participant first, then mirrored, or requires acknowledgments from multiple participant devices before being committed.
 - How frequently the full snapshot is written versus journaling/replaying individual world events.
 - Atomic writes and recovery if the app or machine crashes during a checkpoint.
-- Backups before selected world replacement and rollback after a mistaken selection.
+- Backups before applying merged world progress and rollback after a mistaken merge or application.
 - Campaign identity, source owner, monotonically ordered revision/generation metadata, and visible stale-snapshot detection.
 - Idempotent event application and snapshot catch-up when an event is missed.
 - Host/admin handoff if the person coordinating the session disconnects.
@@ -173,12 +174,14 @@ Anchor's current queue is not durable and is bounded. New session recovery must 
 
 ## Important scope boundary
 
-Do not implement a generic "copy the host's whole save" operation. The required operation is specifically:
+Do not implement a generic "copy the host's whole save" or "copy the newest participant's whole world" operation. The required operation is conceptually:
 
-    target.WorldState = selectedSource.WorldState
+    mergedWorld = Merge(participantA.WorldState,
+                       participantB.WorldState,
+                       ...all participating WorldStates)
 
-while preserving:
-
+    target.WorldState = mergedWorld
     target.PlayerState = target.PlayerState
 
-This is a conceptual contract, not a final code/API name.
+The merge must use field-specific progression semantics. It must not select one input as the winner, and it must not modify any participant's PlayerState or local U/T data. This is a conceptual contract, not a final code/API name.
+

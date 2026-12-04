@@ -16,7 +16,7 @@ Use this document to track substantial technical/design proposals before impleme
 | ID | Topic | Status | Notes |
 |---|---|---|---|
 | RFC-001 | Persistent WorldState / PlayerState schema and migration | Approved | [RFC-001_SAVE_SCHEMA.md](RFC-001_SAVE_SCHEMA.md) (owner-approved 2026-11-29; D-035); offline validation tooling proceeds as TASK-003; game-source integration remains a later task |
-| RFC-002 | Session-start world-source selection and joining confirmation | Idea | Select one participant's world snapshot; show joining player a change summary/confirmation; preserve every recipient's player component |
+| RFC-002 | Session-start WorldState merge and joining confirmation | Idea | Merge all compatible participating snapshots using field-specific progression/conflict rules; show joining players the merged change summary; preserve every recipient's PlayerState and local data |
 | RFC-003 | Shared pickup claim ledger, small keys, and Skulltula modes | Idea | Globally consume unique pickup locations while awarding personal keys/items; support both approved Gold Skulltula campaign modes |
 | RFC-004 | Canonical shared-world events, checkpoints, and recovery | Idea | Ordering, idempotency, offline recovery, and no-paid-hosting durability |
 | RFC-005 | Shared enemy entities and multiplayer-aware AI | Idea | Stable actor identity, authority, combat and target selection |
