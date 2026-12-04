@@ -21,7 +21,7 @@ Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7a
 ## 2. Design
 
 **Pure, host-testable layer (in `save_codec/`, no game types):**
-- `ClassifySlot(json) -> {class, recombinedLegacy?}`: `Legacy` (has `base`, no `world`/`player`; every `fileType`, loaded exactly as today), `Split` (valid world+player; recombined in memory), `Damaged` (exactly one of world/player, or ownership/baseSection failure), `Incompatible` (schema/mask/section/base-loader version not supported), `Inconsistent` (A5: `base` beside `world`/`player`), `Unsupported` (split form with non-vanilla `fileType` or a `randomizer`/`speedrun` section; the writer never produces one). Pure over parsed JSON; no file IO, no `gSaveContext`.
+- `ClassifySlot(json) -> {class, recombinedLegacy?}`: `Legacy` (has `base`, no `world`/`player`; every `fileType`, loaded exactly as today), `Split` (valid world+player; recombined in memory), `Damaged` (exactly one of world/player, or ownership/baseSection failure), `Incompatible` (schema/mask/section/base-loader version not supported), `Inconsistent` (A5: `base` beside `world`/`player`), `Unsupported` (split form with a present nonzero/malformed `fileType`, or `fileType` absent beside a `randomizer` section, per D-041; an explicit integer `fileType` 0 stays vanilla whatever sections it has). Pure over parsed JSON; no file IO, no `gSaveContext`.
 - `ExtractSlotMeta(base data, sohStats data, fileType)`: the 23 `META_KEYS` read set (Python P9 is the reference). Used by **both** legacy-vanilla and split startup scans so they are identical by construction. Rando/speedrun slots keep the existing inline extraction unchanged (minimum diff).
 - A small generic `StagedLoad<Context>(live, snapshotFn, restoreFn, steps)` so the restore-on-failure logic is unit-testable without the game.
 
@@ -71,7 +71,7 @@ Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7a
 ## 8. Owner decisions — APPROVED 2026-12-03 (D-040)
 
 - **D1 (approved):** restore the pre-`InitFile` `gSaveContext` snapshot (section 3) instead of the post-`InitFile` clean state.
-- **D2 (approved):** `Unsupported` = split form with non-vanilla `fileType` or a `randomizer`/`speedrun` section; legacy rando/speedrun files stay `Legacy` and load as today.
+- **D2 (approved; AMENDED by D-041, 2026-12-04):** `Unsupported` = split form with a present nonzero/malformed `fileType`, or `fileType` absent beside a `randomizer` section. An explicit integer `fileType` 0 is authoritative: a `randomizer`/`speedrun` section beside it does not make the file Unsupported and is preserved. Original wording (superseded): non-vanilla `fileType` or a `randomizer`/`speedrun` section; legacy rando/speedrun files stay `Legacy` and load as today.
 - **D3 (approved):** an unknown top-level `version` is `Incompatible` (refused, untouched) rather than loading defaults.
 - **D4 (approved):** the file-select guard against choosing an existing-but-unloadable slot as a new game or copy target (step 5).
 - **D5 (approved):** split slots are read-only for saving until Checkpoint 5 (step 6).

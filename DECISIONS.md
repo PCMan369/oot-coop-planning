@@ -406,7 +406,7 @@ The detailed field-by-field merge table, mutable-field conflict policy, incompat
 The owner approved decisions D1–D7 of `TASK-004_CHECKPOINT4_PLAN.md` (read path and startup metadata) as follows:
 
 - **D1:** restore the pre-`InitFile` `gSaveContext` snapshot when a loader fails after validation (validation itself runs first, side-effect free).
-- **D2:** `Unsupported` = split form with a non-vanilla `fileType` or a `randomizer`/`speedrun` section. Legacy Randomizer and speedrun saves remain supported and load as before.
+- **D2 (amended by D-041, 2026-12-04):** `Unsupported` = split form with a present nonzero/malformed `fileType`, or absent `fileType` beside a `randomizer` section; an explicit integer `fileType` 0 stays vanilla regardless of sections. Legacy Randomizer and speedrun saves remain supported and load as before.
 - **D3:** an unknown top-level save `version` is refused and the file left untouched (no blank-game load).
 - **D4:** an existing but unloadable slot is protected from new-game overwrite and from being chosen as a copy target.
 - **D5:** a slot loaded from split form stays read-only for saving until Checkpoint 5 provides the split writer.
@@ -414,3 +414,17 @@ The owner approved decisions D1–D7 of `TASK-004_CHECKPOINT4_PLAN.md` (read pat
 - **D7:** the owner performs the full-game build and manual game-side verification. Claude runs only the approved Linux host tests and runs no full-game or other-platform build.
 
 **Not authorized by this decision:** starting Checkpoint 4 implementation, any Shipwright edit, or any build. Checkpoint 4 starts only on a separate owner go-ahead. Checkpoint 4 does **not** include D-039's multi-participant WorldState merge, which is a separate future feature (session start/resume reconciliation); the read path recombines a single file in memory only and must not preclude that work. D-001…D-039 are unchanged.
+
+## D-041 — Amend D-040 D2: Unsupported classification of split saves
+
+**Status: Confirmed owner approval**  
+**Date: 2026-12-04**
+
+Amends **only D2** of D-040 (D1, D3–D7 unchanged). The original D2 made a split save Unsupported when it had a `randomizer` or `speedrun` section. Step 1 implementation found this would refuse the accepted synthetic golden split vectors (they carry a `speedrun` section), and the pinned `SaveManager` explicitly documents old vanilla saves that contain randomizer sections, so section presence alone is not a reliable discriminator. Replacement rule:
+
+- An explicit integer `fileType` 0 is authoritative for vanilla split saves. A `randomizer` or `speedrun` section alongside it does not independently make the file Unsupported; those sections are preserved.
+- A present `fileType` that is nonzero or malformed (not an integer) makes a split save Unsupported.
+- If `fileType` is absent, a `randomizer` section causes a conservative Unsupported refusal; otherwise the existing vanilla default applies.
+- Legacy Randomizer and speedrun saves retain their existing Legacy handling.
+
+The implemented classification logic (Shipwright `save_codec/SlotClassifier.cpp`, commit 398f725e) already matched this rule; only comments and the README were corrected (commit da21de9646b4c472d1f70ab33e8fdae5c81bb61a). This decision does not authorize Step 2, SaveManager integration, game-side changes, builds, a merge or a PR. D-039's multi-participant merge remains a separate future feature. D-001…D-040 otherwise unchanged.
