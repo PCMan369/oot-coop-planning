@@ -428,3 +428,19 @@ Amends **only D2** of D-040 (D1, D3–D7 unchanged). The original D2 made a spli
 - Legacy Randomizer and speedrun saves retain their existing Legacy handling.
 
 The implemented classification logic (Shipwright `save_codec/SlotClassifier.cpp`, commit 398f725e) already matched this rule; only comments and the README were corrected (commit da21de9646b4c472d1f70ab33e8fdae5c81bb61a). This decision does not authorize Step 2, SaveManager integration, game-side changes, builds, a merge or a PR. D-039's multi-participant merge remains a separate future feature. D-001…D-040 otherwise unchanged.
+
+
+## D-042 — TASK-004 Checkpoint 4 Step 1 accepted
+
+**Status: Confirmed owner acceptance**  
+**Date: 2026-12-04**
+
+The owner accepts **Checkpoint 4 Step 1 only** of `TASK-004_CHECKPOINT4_PLAN.md`: the pure `save_codec` slot classifier (`ClassifySlot`), metadata extractor (`ExtractSlotMeta`), generic `StagedLoad` helper, and their host tests/documentation.
+
+- **Accepted Shipwright state:** branch `task-004-split-save`, head `a1bc60ad1941a31059c9d5ee7d9fe9394db6f1d3`, based on the previously accepted Checkpoint 3 work. This includes the Step 1 implementation, D-041 documentation correction, and review-cleanup tests.
+- **Latest reported Linux host-test results:** g++ 13.3.0; existing codec suite 2,396 checks and slot suite 12,719 checks, 0 failures. The final test-only additions were rerun with g++; clang++ and sanitizers were not rerun after those additions.
+- Acceptance is limited to Step 1. It does **not** authorize Steps 2–7, SaveManager or other game-side integration, any full-game or non-Linux build, Checkpoint 5 work, a merge, or a pull request. Every subsequent step requires a separate owner go-ahead.
+- The owner remains responsible for any future full-game build and game-side verification. Claude is limited to approved Linux host tests.
+- D-039's multi-participant WorldState merge remains a separate future feature and is not part of Checkpoint 4.
+
+D-001…D-041 are unchanged.

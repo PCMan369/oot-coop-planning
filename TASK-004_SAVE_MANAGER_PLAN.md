@@ -1,6 +1,6 @@
 # TASK-004 — SaveManager split-save integration
 
-**Status: PLAN APPROVED (D-036, 2026-12-01), revision 4. Checkpoints 1 and 2 COMPLETE and reviewed (the two sanitized real-derived fixture pairs were owner-approved and committed). CHECKPOINT 3 (D-037) ACCEPTED (D-038): pure C++ codec on Shipwright branch `task-004-split-save` only. Checkpoint 4 and any SaveManager integration are NOT authorized.** No Shipwright edits, C++, builds or migration may start until checkpoint 2 is reviewed and a later approval is recorded. Shipwright remains read-only.
+**Status: PLAN APPROVED (D-036, 2026-12-01), revision 4. Checkpoints 1–3 are complete and reviewed; Checkpoint 3 was accepted under D-038. Checkpoint 4 Step 1 is ACCEPTED by the owner under D-042 (2026-12-04), at Shipwright `task-004-split-save` head `a1bc60ad1941a31059c9d5ee7d9fe9394db6f1d3`. Steps 2–7, SaveManager/game-side integration, and all builds remain unauthorized pending separate owner approvals.** No merge or pull request is authorized; the feature branch remains separate from `anchor-ios-networking`.
 
 **Planning base:** planning repo `main` at `655060d` (plan revision 2); TASK-003 code at `43bb73b` (speedrun/rando refusal by `fileType`). Checkpoint 1 findings: `TASK-004_CHECKPOINT1_AUDIT.md`. A1 proposal: `RFC-001_AMENDMENT_PROPOSAL_A1.md`.
 

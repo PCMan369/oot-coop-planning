@@ -1,6 +1,6 @@
 # TASK-004 Checkpoint 4 plan — format-aware read path and startup metadata
 
-**Status: DECISIONS D1–D7 APPROVED (D-040, 2026-12-03). The plan document itself is read-only. Step 1 (pure `save_codec` classifier, metadata extractor, StagedLoad and Linux host tests) is IMPLEMENTED and awaiting owner acceptance (Shipwright `task-004-split-save` @ `a1bc60ad1941a31059c9d5ee7d9fe9394db6f1d3`); Steps 2–7 remain unauthorized and each requires separate owner approval. No game-side edits and no full-game build have been done.** Out of scope: D-039's multi-participant WorldState merge is a separate future feature and is not part of Checkpoint 4.
+**Status: DECISIONS D1–D7 APPROVED (D-040, 2026-12-03). The plan document itself is read-only. Step 1 (pure `save_codec` classifier, metadata extractor, StagedLoad and Linux host tests) is ACCEPTED by the owner (D-042, 2026-12-04; Shipwright `task-004-split-save` @ `a1bc60ad1941a31059c9d5ee7d9fe9394db6f1d3`); Steps 2–7 remain unauthorized and each require separate owner approval. No game-side edits and no full-game build have been done.** Out of scope: D-039's multi-participant WorldState merge is a separate future feature and is not part of Checkpoint 4.
 Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7ad891310030` (re-read for this plan, not only the Checkpoint 1 audit). Codec baseline: Shipwright `task-004-split-save` @ `e70479294e58a316c932003ba4df77c6b09c3596`, `save_codec/` (accepted, D-038). Scope is the six local read-path items only: no write path, migration, copy/erase, durability, Anchor or gameplay work; Checkpoint 5 is not started. **Separate design boundary (D-039):** session start/resume must merge all participating compatible WorldStates using field-specific rules. That multi-participant reconciliation is not implemented by this SaveManager read-path checkpoint and must not be added to its scope.
 
 ## 1. What the pinned source does today (verified, with consequences)
@@ -77,6 +77,14 @@ Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7a
 - **D5 (approved):** split slots are read-only for saving until Checkpoint 5 (step 6).
 - **D6 (approved):** a corrupt split file is refused untouched in this checkpoint (no quarantine); the recovery chain is Checkpoint 6.
 - **D7 (approved, revised):** the owner runs the full-game build and the manual game-side verification (steps 2–7 game files, checklist in section 6). Claude runs only the Linux host tests of `save_codec` (g++, clang++, ASan+UBSan) and no full-game or other-platform build. Game-side changes are therefore delivered unbuilt and unverified by Claude, and reported that way.
+
+## 10. Owner acceptance — Step 1 (D-042, 2026-12-04)
+
+The owner accepts Step 1 only at Shipwright `task-004-split-save` head `a1bc60ad1941a31059c9d5ee7d9fe9394db6f1d3`. Accepted deliverables are `ClassifySlot`, `ExtractSlotMeta`, `StagedLoad`, and their `save_codec` host tests/documentation.
+
+Reported final Linux g++ results: existing codec suite 2,396 checks and slot suite 12,719 checks, both with 0 failures. The final test-only additions were not rerun with clang++ or sanitizers.
+
+This acceptance does not authorize Step 2 or any later step. Steps 2–7 each require a separate owner go-ahead. SaveManager/game-side integration, full-game or non-Linux builds, Checkpoint 5 work, merge and PR remain unauthorized. D-039 remains outside Checkpoint 4.
 
 ## 9. Boundaries carried into implementation
 
