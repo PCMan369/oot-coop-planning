@@ -371,3 +371,10 @@ The owner reviewed Checkpoint 2 (Python reference, golden vectors, the two sanit
 - **Hard limits:** no edits to or wiring into `SaveManager.cpp`; no format-aware loading/writing, migration, copy/erase, durability or metadata integration; no gameplay, Anchor, networking, HarkinianPad or libultraship changes; no full-game builds and no macOS, Windows or iOS builds.
 - **Next gate:** stop for owner review before Checkpoint 4.
 - Decisions D-001…D-036 are unchanged.
+
+## D-038 — TASK-004 Checkpoint 3 accepted
+
+**Status: Confirmed owner approval**  
+**Date: 2026-12-03**
+
+The owner accepted Checkpoint 3 (pure C++ ownership codec). Accepted state: Shipwright branch `task-004-split-save`, base `ad4168a4e46be941e51965c6b9ad7ad891310030`, head `e70479294e58a316c932003ba4df77c6b09c3596`; the codec lives in top-level `save_codec/` (moved out of `soh/` in the last commit; not wired into the game build). This acceptance authorizes **no** further implementation: Checkpoint 4 needs its own approval of a read-only plan first. Branch rules from D-037 stay in force (no merge, no PR, never `anchor-ios-networking`). D-001…D-037 unchanged.

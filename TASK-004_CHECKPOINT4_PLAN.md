@@ -1,0 +1,79 @@
+# TASK-004 Checkpoint 4 plan — format-aware read path and startup metadata
+
+**Status: PROPOSAL, READ-ONLY. Awaiting owner approval. No Shipwright edits, builds or implementation have been done.**
+Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7ad891310030` (re-read for this plan, not only the Checkpoint 1 audit). Codec baseline: Shipwright `task-004-split-save` @ `e70479294e58a316c932003ba4df77c6b09c3596`, `save_codec/` (accepted, D-038). Scope is the six read-path items only: no write path, migration, copy/erase, durability, Anchor or gameplay work; Checkpoint 5 is not started.
+
+## 1. What the pinned source does today (verified, with consequences)
+
+| Path | Pinned behavior | Consequence for split saves |
+|---|---|---|
+| `Sram_OpenSave` (`z_sram.c:77`) | Calls `Save_LoadFile()` (void), then post-processes `gSaveContext` unconditionally. | A refusal cannot be reported; the game starts on whatever state is in memory. |
+| `Save_LoadFile` (`SaveManager.cpp:2886`) | **Before** `LoadFile`, destroys and recreates `gRandoContext`, resets rando settings. | Irreversible global side effect precedes any validation. Validation must run first. |
+| `SaveManager::LoadFile` (`:1345`) | `InitFile(false)`, parse into global `saveBlock`, run loaders, `InitMeta`, `OnLoadFile` hooks, all in one `try`. Any exception (loader, **hook**, InitMeta) renames the file to `file<N>-<ts>.bak`, shows a popup, and **returns void**. | Version/validation refusals must precede this `try`. A validated split file must never be renamed. Hook exceptions currently quarantine a good save. |
+| Unknown top-level `version` | `assert(false)` (no-op under `-DNDEBUG`, root `CMakeLists.txt:142`), then loads defaults; `InitMeta`, hooks run (F5). | A blank game opens, and a later save overwrites the file. |
+| `FileChoose_LoadGame` (`z_file_choose.c:2704`) | Calls `Sram_OpenSave()` (2 sites), then unconditionally `SET_NEXT_GAMESTATE(Play_Init)` and rewrites many `gSaveContext` fields. | A failed load still starts the game. This is the F2 hole. |
+| `BetterSaveMenu.cpp:126,135` | In-game "Reset / Return to spawn" calls `Sram_OpenSave()` mid-session, then advances the pause state. | Needs the same status handling; failure must not leave a half-loaded live game. |
+| `StartupCheckAndInitMeta` (`:615`) | Reads `sections["base"]["data"]`; a missing `base` throws inside its `try`, so the slot becomes `valid=false` with an "Unreadable Save" popup. For a legacy vanilla file with an old `randomizer` section it **rewrites the file** (`:662`); for an outdated rando file it **renames** it. | Today every split file would look unreadable. The rewrite/rename branches must never touch a split-form file (they would write a legacy or edited block over it). |
+| `valid` flag in file select | `!valid` means "empty slot": selecting it starts new-game creation (`z_file_choose.c:466`), and `Sram_InitSave` writes the slot. Copy/erase also treat `!valid` as empty (`z_file_copy_erase.c`). | An unloadable slot that still exists on disk can be overwritten by choosing it as a new game. Existing hazard, newly reachable for split files. |
+| Loaders | `LoadBaseVersionN` write `gSaveContext.` directly (118 references in v4 alone); section loaders (`sohStats`, trackers, `speedrun`, `randomizer`) write other globals. | Shapes the staging-versus-restore decision (section 3). |
+| `SaveFileThreaded` (`:1251`) | Legacy writer: rewrites `base` into global `saveBlock` and writes the file. | If a split file is loaded by the read path and then saved by this unchanged writer, `world`/`player` would be dropped (or `base` would coexist, which A5 refuses). Needs a guard until Checkpoint 5 (section 4, item 6). |
+
+## 2. Design
+
+**Pure, host-testable layer (in `save_codec/`, no game types):**
+- `ClassifySlot(json) -> {class, recombinedLegacy?}`: `Legacy` (has `base`, no `world`/`player`; every `fileType`, loaded exactly as today), `Split` (valid world+player; recombined in memory), `Damaged` (exactly one of world/player, or ownership/baseSection failure), `Incompatible` (schema/mask/section/base-loader version not supported), `Inconsistent` (A5: `base` beside `world`/`player`), `Unsupported` (split form with non-vanilla `fileType` or a `randomizer`/`speedrun` section; the writer never produces one). Pure over parsed JSON; no file IO, no `gSaveContext`.
+- `ExtractSlotMeta(base data, sohStats data, fileType)`: the 23 `META_KEYS` read set (Python P9 is the reference). Used by **both** legacy-vanilla and split startup scans so they are identical by construction. Rando/speedrun slots keep the existing inline extraction unchanged (minimum diff).
+- A small generic `StagedLoad<Context>(live, snapshotFn, restoreFn, steps)` so the restore-on-failure logic is unit-testable without the game.
+
+**Game side (`SaveManager`):**
+- `PrepareLoad(fileNum) -> LoadPlan{status, json}` runs under `saveMtx`: read, parse, classify, recombine. **No `gSaveContext`, rando-context, `saveBlock` or file mutation.** It is called at the top of `Save_LoadFile`, before the rando-context reset.
+- Status enum visible to C (`SaveManager.h`): `SAVE_LOAD_OK, _INCOMPATIBLE, _INCONSISTENT, _UNSUPPORTED, _DAMAGED, _LOADER_FAILED`. `Save_LoadFile`, `SaveManager::LoadFile` and `Sram_OpenSave` return it. `SaveFileMetaInfo` gains `slotStatus` (and keeps `valid`, so existing drawing code is unchanged).
+- Refusals (`Incompatible/Inconsistent/Unsupported`, and a `Damaged` split file) return before anything is touched: no rename, no `.bak`, distinct popup text ("requires a compatible build" versus "unreadable"), file left as is. Plain parse failure and legacy loader exceptions keep today's quarantine, but now also return a non-OK status. The recovery chain (`.prev`, `.pre-split.bak`) is Checkpoint 6 and does not exist yet, so a corrupt split file is refused untouched, not quarantined.
+- `OnLoadFile` hooks and `InitMeta` run only on OK, **outside** the quarantine `try` (a throwing hook is logged; it must not rename a good save).
+
+## 3. Staging context versus restore-on-failure (recommendation: validate first, then restore on failure)
+
+- **Staging context** means running loaders against a separate `SaveContext`. The loaders reference `gSaveContext` directly (hundreds of sites across four base versions) and the section loaders write other globals, so staging needs a large refactor of unrelated code and still would not cover those globals. High regression risk, no real gain.
+- **Restore-on-failure only** is simple but, taken alone, lets validation failures still run `InitFile`, the rando-context reset and partial loaders first.
+- **Recommended hybrid:** (1) all classification, version, ownership and recombine checks happen in the side-effect-free `PrepareLoad`, so every *refusal* leaves nothing to undo; (2) only a loader exception after successful validation needs recovery: copy `gSaveContext` **before `InitFile`**, restore it on failure, mark the slot not loaded, return `LOADER_FAILED`, do not quarantine a validated split file. This is a refinement of plan revision 4 (which restored to the post-`InitFile` clean state): restoring the pre-call state also keeps an in-game reload (BetterSaveMenu) intact. Residual risk: non-`gSaveContext` globals reset by `InitFile` (trackers, stats) are not restored; every load or new file re-inits them, file select never reads them, and the in-game reload failure case is listed as a risk below.
+
+## 4. Implementation order (each step reviewed and tested before the next)
+
+1. `save_codec`: `ClassifySlot`, `ExtractSlotMeta`, `StagedLoad` plus host tests. No game files touched.
+2. `SaveManager.h/.cpp`: status enum, `slotStatus`, `PrepareLoad`; startup scan uses classifier plus pure meta; split-form files are never rewritten or renamed by the scan.
+3. `LoadFile` staged with snapshot/restore; `Save_LoadFile` returns status; `Sram_OpenSave` returns it.
+4. Callers: `z_file_choose.c` (`FileChoose_LoadGame`: on non-OK, do not start `Play_Init`; return to the file-select state with the popup), `BetterSaveMenu.cpp` (non-OK: stay in the pause flow, state restored).
+5. File-select guard: a slot that exists on disk with `slotStatus != OK` cannot be chosen as a new game (no silent overwrite) and cannot be a copy target. Erase of such a slot is left as it is (Checkpoint 5).
+6. Until Checkpoint 5 provides the split writer: a save request for a slot loaded from split form is refused on the caller thread (logged, no write), so the legacy writer can never drop `world`/`player` or recreate `base` beside them.
+7. Wire `save_codec` sources into the game target (`soh/CMakeLists.txt`, include path). Last, because it is the first change the game build sees.
+
+## 5. Files likely to change (in Shipwright, on `task-004-split-save` only)
+
+`save_codec/` (new `SlotClassifier.*`, `SlotMeta.*`, tests, `CMakeLists.txt`), `soh/soh/SaveManager.h`, `soh/soh/SaveManager.cpp`, `soh/src/code/z_sram.c`, `soh/include/functions.h`, `soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c`, `soh/soh/Enhancements/QoL/BetterSaveMenu.cpp`, `soh/CMakeLists.txt`. Not touched: loaders' logic, `SaveBase`, copy/erase code, Anchor, `libultraship`.
+
+## 6. Host-test coverage (Linux x86_64, g++, clang++, ASan+UBSan; no game build)
+
+- Classification of all 57 golden vectors plus new classification vectors for each of the six classes (including legacy rando/speedrun staying `Legacy`, `base` beside split sections, one-of-two sections, version skew, split with `fileType != 0`).
+- `ExtractSlotMeta` equals the manifest `expectedMeta` for the 11 accepted vectors, legacy form versus recombined split form (both sanitized-real pairs included), and unreadable-field cases.
+- Property tests: refusals are side-effect-free (inputs unchanged, no "quarantine" outcome); recombined output is byte-identical to the legacy file.
+- `StagedLoad`: failure at each step restores the snapshot exactly, returns non-OK, and success leaves the new state.
+- **Not host-testable (needs the owner's full build):** `SaveManager`, file-select and `BetterSaveMenu` wiring, popups, the CMake integration. I will provide a manual checklist (copies of the two real saves, hand-made split fixtures, each status, in-game reload failure) and will not claim game-level verification.
+
+## 7. Risks
+
+1. **Game integration is unbuilt by me.** Step 7 and every game-side edit need the owner's build and device checks; a full-game build needs separate approval (D-008).
+2. Behavior changes for legacy files: a failed load no longer starts the game (this is the F2 fix); an unknown top-level `version` is refused instead of opening a blank game that later overwrites the file (decision D3).
+3. A split slot is read-only until Checkpoint 5 (decision D5). No writer exists yet, so a split file can only come from tests or hand edits; F1 (old builds open a split file as a blank game) still applies and needs the "no downgrade" documentation.
+4. In-game reload failure: `Save_LoadFile` already recreated the rando context before the failure, and tracker globals are not restored. Prepared validation makes this unlikely; the fallback is to return to file select.
+5. Startup scan side effects (rewrite/rename) are legacy-only today; any new branch that touches a split file would be a data-loss bug, so tests assert byte equality of the on-disk file after every scan outcome.
+6. File-select edits touch C overlay code that compiles only in the full game.
+
+## 8. Decisions requested from the owner
+
+- **D1:** Restore the pre-`InitFile` `gSaveContext` snapshot (section 3) instead of the post-`InitFile` clean state.
+- **D2:** `Unsupported` = split form with non-vanilla `fileType` or a `randomizer`/`speedrun` section; legacy rando/speedrun files stay `Legacy` and load as today.
+- **D3:** Treat an unknown top-level `version` as `Incompatible` (refuse, untouched) rather than loading defaults.
+- **D4:** Add the file-select guard against choosing an existing-but-unloadable slot as a new game or copy target (step 5).
+- **D5:** Split slots are read-only for saving until Checkpoint 5 (step 6).
+- **D6:** A corrupt split file is refused untouched in this checkpoint (no quarantine); the recovery chain is Checkpoint 6.
+- **D7:** Who runs and verifies the game build for steps 2 to 7 (this proposal assumes the owner does).
