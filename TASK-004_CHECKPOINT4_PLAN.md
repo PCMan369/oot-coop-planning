@@ -1,6 +1,6 @@
 # TASK-004 Checkpoint 4 plan — format-aware read path and startup metadata
 
-**Status: DECISIONS D1–D7 APPROVED (D-040, 2026-12-03). Checkpoint 4 Steps 1–3 are ACCEPTED by the owner (D-042/D-043/D-045, 2026-12-04; Shipwright `task-004-split-save` @ `cc4572361d36b6abca4ca599650742e272a4518a`). Steps 2–3 game-side code have not been compiled, linked or run; host tests cover only `save_codec`. Step 3 uses staged loading and status propagation, restores the pre-`InitFile(false)` `gSaveContext` snapshot on failure, and leaves every refusal/failure file untouched (including parse failures and Legacy/Split loader failures). Steps 4–7 remain unauthorized and require separate owner approval. No full-game build has been done.** Out of scope: D-039's multi-participant WorldState merge is a separate future feature and is not part of Checkpoint 4.
+**Status: DECISIONS D1–D7 APPROVED (D-040, 2026-12-03). Checkpoint 4 Steps 1–3 are ACCEPTED by the owner (D-042/D-043/D-045, 2026-12-04; Shipwright `task-004-split-save` @ `cc4572361d36b6abca4ca599650742e272a4518a`). Step 4 is AUTHORIZED only under D-046 (2026-12-04), based on that head, and is limited to `Sram_OpenSave()` caller handling in `z_file_choose.c` and `BetterSaveMenu.cpp`. Steps 2–3 game-side code remains uncompiled, unlinked or run; host tests cover only `save_codec`. Steps 5–7 remain unauthorized. No full-game build has been done.** Out of scope: D-039's multi-participant WorldState merge is a separate future feature and is not part of Checkpoint 4.
 Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7ad891310030` (re-read for this plan, not only the Checkpoint 1 audit). Codec baseline: Shipwright `task-004-split-save` @ `e70479294e58a316c932003ba4df77c6b09c3596`, `save_codec/` (accepted, D-038). Scope is the six local read-path items only: no write path, migration, copy/erase, durability, Anchor or gameplay work; Checkpoint 5 is not started. **Separate design boundary (D-039):** session start/resume must merge all participating compatible WorldStates using field-specific rules. That multi-participant reconciliation is not implemented by this SaveManager read-path checkpoint and must not be added to its scope.
 
 ## 1. What the pinned source does today (verified, with consequences)
@@ -41,7 +41,7 @@ Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7a
 1. `save_codec`: `ClassifySlot`, `ExtractSlotMeta`, `StagedLoad` plus host tests. No game files touched.
 2. `SaveManager.h/.cpp`: status enum, `slotStatus`, `PrepareLoad`; startup scan uses classifier plus pure meta; split-form files are never rewritten or renamed by the scan.
 3. `LoadFile` staged with snapshot/restore; `Save_LoadFile` returns status; `Sram_OpenSave` returns it.
-4. Callers: `z_file_choose.c` (`FileChoose_LoadGame`: on non-OK, do not start `Play_Init`; return to the file-select state with the popup), `BetterSaveMenu.cpp` (non-OK: stay in the pause flow, state restored).
+4. Callers: `z_file_choose.c` (`FileChoose_LoadGame`: check every `Sram_OpenSave()` result; on non-OK, do not enter `Play_Init` or `Select_Init`, and return to usable file select with the Step 3 popup), `BetterSaveMenu.cpp` (check both reload/reset paths; on non-OK, do not advance the pause flow or perform success-only mutations). This step is authorized under D-046 only for those two caller files.
 5. File-select guard: a slot that exists on disk with `slotStatus != OK` cannot be chosen as a new game (no silent overwrite) and cannot be a copy target. Erase of such a slot is left as it is (Checkpoint 5).
 6. Until Checkpoint 5 provides the split writer: a save request for a slot loaded from split form is refused on the caller thread (logged, no write), so the legacy writer can never drop `world`/`player` or recreate `base` beside them.
 7. Wire `save_codec` sources into the game target (`soh/CMakeLists.txt`, include path). Last, because it is the first change the game build sees.
@@ -119,3 +119,20 @@ Accepted scope and behavior:
 **Verification boundary:** this is source-review acceptance only. Step 2 and Step 3 game-side code remain uncompiled, unlinked and unrun. The previously reported g++ host tests (2,396 codec checks and 12,923 slot checks, 0 failures) cover `save_codec` only; clang++/sanitizers were not rerun after the final Step 2 fixes. No build/test was run for the final comment-only correction. The owner performs the full-game build and manual verification. No merge or PR.
 
 A known residual is that non-`gSaveContext` global state reset before loading (including Randomizer/tracker state) is not restored on staged-load failure. Steps 4–7 and Checkpoint 5 remain unauthorized and each requires separate owner approval. D-039 remains out of scope.
+
+
+# 13. Step 4 authorization — D-046 (2026-12-04)
+
+The owner authorizes Step 4 only, based on accepted Step 3 Shipwright head `cc4572361d36b6abca4ca599650742e272a4518a` on `task-004-split-save`.
+
+Scope:
+- Integrate the `SaveLoadStatus` returned by `Sram_OpenSave()` at every existing call site in `soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c` and `soh/soh/Enhancements/QoL/BetterSaveMenu.cpp`.
+- In `FileChoose_LoadGame`, check every branch that calls `Sram_OpenSave()`. On non-OK, do not enter `Play_Init` or `Select_Init`; return to a usable file-select state and preserve the Step 3 error popup. Keep independent `Sram_InitDebugSave` and `Sram_InitBossRushSave` paths unchanged.
+- In both BetterSaveMenu reload/reset paths, on non-OK do not advance the pause flow or perform success-only mutations (including setting `gSaveContext.ship.resetToSpawn`). Leave the current gameplay/pause state usable, relying on Step 3's context restoration and error popup.
+- The `Sram_OpenSave` return type is already declared in `soh/include/functions.h`. Change no declaration, SaveManager or `z_sram.c` code unless a strictly necessary issue is found; stop and report before expanding scope.
+- Preserve the Step 3 status/popup; do not swallow errors or create duplicate popups without a demonstrated need.
+- **Only these two caller files are in scope.** No Step 5 slot-overwrite/copy-target guard, save-slot UI, SaveManager, status API, write path, migration, copy/erase, durability, gameplay, network or unrelated cleanup.
+
+**Verification boundary:** inspect all `Sram_OpenSave()` call sites in the scoped files. Claude may run only approved Linux host test executables. No full-game, macOS, Windows, iOS/iPadOS or other-platform build. The owner performs the full-game build and manual UI/game verification. No merge or PR.
+
+Stop for owner review after Step 4. Steps 5–7 and Checkpoint 5 remain unauthorized. D-039 remains out of scope.
