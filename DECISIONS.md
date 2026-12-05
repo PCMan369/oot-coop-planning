@@ -565,3 +565,24 @@ The owner accepts **Checkpoint 4 Step 5 only** of `TASK-004_CHECKPOINT4_PLAN.md`
 - **Known UI limitation, accepted within scope:** an unloadable slot continues to be drawn/labeled like an empty slot, including the copy-destination hover text. Selection is nevertheless refused with existing error-sound feedback. Save-slot status drawing and new popups were out of scope for Step 5.
 - **Verification:** source/diff review only. The game UI code has not been compiled, linked or run. Reported g++ host executables pass (2,396 codec checks and 12,923 slot checks, 0 failures), but they exercise `save_codec` only and do not compile or test these file-select UI guards. No full-game build or runtime/UI verification occurred.
 - No merge or PR. Checkpoint 4 Steps 6–7 and Checkpoint 5 remain unauthorized and require separate owner approval. The owner remains responsible for full-game build and manual game-side verification. D-039's multi-participant WorldState merge remains out of scope. D-001…D-048 are unchanged.
+
+
+## D-050 — TASK-004 Checkpoint 4 Step 6 authorized
+
+**Status: Confirmed owner authorization**  
+**Date: 2026-12-04**
+
+The owner authorizes **Checkpoint 4 Step 6 only** of `TASK-004_CHECKPOINT4_PLAN.md`, starting from accepted Step 5 Shipwright head `5c39f2cd04acd3300b60974112d7b03a9460223e` on branch `task-004-split-save`.
+
+- **Goal:** prevent the existing legacy writer from modifying a slot whose on-disk save uses split form, until Checkpoint 5 supplies a split-aware writer. A split save must remain untouched: no rewrite that drops `world`/`player`, and no legacy `base` written beside split sections.
+- **File boundary:** exactly `soh/soh/SaveManager.h` and `soh/soh/SaveManager.cpp`. Stop and report before changing any other file or declaration.
+- **Per-slot format tracking:** add a per-slot marker for physical split form (use `LoadPlan.splitForm`, not only `LoadPlan.isSplit`, so split-shaped files refused as unsupported/inconsistent/damaged are still recognized as split-form). Initialize it false; set/update it during startup metadata scanning and from each fresh `PrepareLoad` result in the runtime load path, including validation refusals. A successfully loaded legacy save clears the marker for that slot. The marker follows file metadata when a save is copied to another slot and is cleared when that file is deleted.
+- **Central write guard:** in `SaveManager::SaveSection`, refuse a save request for a marked split-form slot before snapshot creation or queuing a worker; log the refusal and perform no write. Preserve legacy and truly new empty-slot save behavior.
+- **Queued-write race protection:** recheck the same marker inside `SaveFileThreaded` while holding `saveMtx`, before touching `saveBlock` or writing. This protects a split slot if a write was queued before the slot's format marker changed and the worker runs afterward. Do not otherwise change worker scheduling or save serialization.
+- **Deletion lifecycle correction required by Step 5:** `DeleteZeldaFile` must clear the split-form marker and reset `slotStatus = SAVE_LOAD_OK` when the file is deleted. Without resetting `slotStatus`, Step 5 would continue treating an erased damaged/refused slot as occupied and would block new-game/copy-destination use after deletion. Do not change other delete behavior.
+- Ensure a newly created save in an actually empty/deleted slot starts with the split marker false. Do not clear the marker merely because `InitFile(false)` runs during staged loading; preserve the prior slot marker on failed staged loads and update it from the validated plan in the proper load path.
+- No split writer, migration, Save UI, Step 7/CMake integration, durability/recovery, copy/erase redesign, gameplay/network work, or unrelated cleanup.
+- **Verification:** Claude may run only approved Linux host test executables. No full-game, macOS, Windows, iOS/iPadOS or other-platform build. Existing host tests exercise `save_codec` only and do not compile/verify SaveManager integration; state that plainly. No merge or PR.
+- Work only on `task-004-split-save`, starting from `5c39f2cd04acd3300b60974112d7b03a9460223e`. Commit and push the scoped changes, then stop for owner review. Do not begin Step 7.
+
+Step 7, Checkpoint 5 and later work remain unauthorized. D-039's multi-participant WorldState merge remains out of scope. D-001…D-049 are unchanged.
