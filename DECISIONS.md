@@ -495,22 +495,3 @@ The owner accepts **Checkpoint 4 Step 3 only** of `TASK-004_CHECKPOINT4_PLAN.md`
 - No merge or PR was made. This acceptance does **not** authorize Step 4, Steps 5–7, Checkpoint 5, any full-game/platform build by Claude, merge or PR. The owner remains responsible for the full-game build and manual game-side verification. D-039's multi-participant WorldState merge remains out of scope.
 
 D-001…D-044 are unchanged.
-
-
-## D-046 — TASK-004 Checkpoint 4 Step 4 authorized
-
-**Status: Confirmed owner authorization**  
-**Date: 2026-12-04**
-
-The owner authorizes **Checkpoint 4 Step 4 only** of `TASK-004_CHECKPOINT4_PLAN.md`, based on the accepted Step 3 Shipwright head `cc4572361d36b6abca4ca599650742e272a4518a` on branch `task-004-split-save`.
-
-- **Scope:** integrate the `SaveLoadStatus` returned by `Sram_OpenSave()` at every existing call site in `z_file_choose.c` and `BetterSaveMenu.cpp`.
-  - In `FileChoose_LoadGame`, every branch that calls `Sram_OpenSave()` must check for `SAVE_LOAD_OK`. On failure, do not transition to `Play_Init` or `Select_Init`, and return to a usable file-select state while preserving the Step 3 error popup. Paths using `Sram_InitDebugSave` or `Sram_InitBossRushSave` are not `Sram_OpenSave` calls and must retain their existing behavior.
-  - In both `BetterSaveMenu.cpp` reload/reset paths, check the status. On failure, do not advance the pause-menu flow or perform post-success mutations such as setting `resetToSpawn`; leave the existing gameplay/pause state usable, relying on Step 3's restored `gSaveContext` and error popup.
-- **File boundary:** edit only `soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c` and `soh/soh/Enhancements/QoL/BetterSaveMenu.cpp`. The `Sram_OpenSave` return type is already declared in `soh/include/functions.h`; do not change it or other declarations unless the source proves a strictly necessary C-compatible adjustment, and stop/report before expanding scope.
-- Do not change `SaveManager`, `z_sram.c`, or the status API. Do not implement Step 5's existing-unloadable-slot/new-game/copy-target guards, save-slot metadata UI, copy/erase behavior, write path, migration, durability, gameplay/network features, or unrelated cleanup.
-- Preserve Step 3's existing error popup; do not silently discard or replace the returned status. Avoid duplicate popups unless the existing UI has no usable error message.
-- **Verification:** inspect every `Sram_OpenSave` call site in the two scoped files. Claude may run only the approved Linux host test executables; no full-game, macOS, Windows, iOS/iPadOS or other-platform build. The owner remains responsible for the full-game build and manual UI/game verification.
-- Work only on `task-004-split-save`, starting from `cc4572361d36b6abca4ca599650742e272a4518a`. No merge or PR. Stop for owner review after Step 4.
-
-Steps 5–7, Checkpoint 5 and later work remain unauthorized. D-039's multi-participant WorldState merge remains out of scope. D-001…D-045 are unchanged.
