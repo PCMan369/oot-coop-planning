@@ -78,7 +78,20 @@ Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7a
 - **D6 (approved):** a corrupt split file is refused untouched in this checkpoint (no quarantine); the recovery chain is Checkpoint 6.
 - **D7 (approved, revised):** the owner runs the full-game build and the manual game-side verification (steps 2–7 game files, checklist in section 6). Claude runs only the Linux host tests of `save_codec` (g++, clang++, ASan+UBSan) and no full-game or other-platform build. Game-side changes are therefore delivered unbuilt and unverified by Claude, and reported that way.
 
+## 9. Boundaries carried into implementation
+
+- Work only on Shipwright branch `task-004-split-save`, cut from the exact pinned source; never change `anchor-ios-networking`. No merge or PR without separate owner approval.
+- Each Checkpoint 4 step requires its own owner authorization. An accepted/authorized step does not authorize later steps.
+- Checkpoint 5 (write path, migration, copy/erase and durability) is out of scope.
+- **D-039 is out of scope.** Session start/resume must merge all compatible participant WorldStates with field-specific rules. Checkpoint 4 only validates and loads one participant's own save; it adds no multi-file reconciliation, merge rules, Anchor or networking code.
+
 ## 10. Owner acceptance — Step 1 (D-042, 2026-12-04)
+
+The owner accepts Step 1 only at Shipwright `task-004-split-save` head `a1bc60ad1941a31059c9d5ee7d9fe9394db6f1d3`. Accepted deliverables are `ClassifySlot`, `ExtractSlotMeta`, `StagedLoad`, and their `save_codec` host tests/documentation.
+
+Reported final Linux g++ results: existing codec suite 2,396 checks and slot suite 12,719 checks, both with 0 failures. The final test-only additions were not rerun with clang++ or sanitizers.
+
+This acceptance does not authorize Step 2 or any later step. D-039 remains outside Checkpoint 4.
 
 ## 11. Owner acceptance — Step 2 (D-043, 2026-12-04)
 
@@ -93,18 +106,19 @@ Reported final g++ host tests: 2,396 existing codec checks and 12,923 slot check
 
 **Not verified:** `SaveManager.h/.cpp` has not been compiled, linked or run. Host tests cover the pure `save_codec` layer only. This acceptance records source review, not game-build/runtime verification. The owner performs the full-game build and manual game-side verification under D-040 D7; codec sources are wired into the game target in Step 7.
 
-Step 2 acceptance does not authorize Step 3 or Steps 4–7, a full-game or non-Linux build, Checkpoint 5 work, merge or PR. Each later step requires a separate owner go-ahead. D-039 remains outside Checkpoint 4.
+## 12. Owner authorization — Step 3 (D-044, 2026-12-04)
 
+The owner authorizes Step 3 only, starting from accepted Step 2 head `2c6a7f31adc794f1fd68b7d45dc82134a8ba6119`.
 
+Scope:
+- Stage `SaveManager::LoadFile` using the existing `StagedLoad` helper and the exact `LoadPlan` produced by `PrepareLoad`.
+- Return `SaveLoadStatus` from `SaveManager::LoadFile`, `Save_LoadFile` and `Sram_OpenSave`.
+- Run `PrepareLoad` at the start of `Save_LoadFile`, before resetting/recreating `gRandoContext) or other load-side state; pass the same validated plan into the load path rather than re-reading another file.
+- Snapshot `gSaveContext` before `InitFile(false)); if a load step/loader throws, restore that exact pre-`InitFile` snapshot, mark the slot invalid with `SAVE_LOAD_LOADER_FAILED), and return a non-OK status.
+- Validation refusals return before load-side effects. Do not rename/quarantine validated files or corrupt split-form files, and do not implement a recovery chain.
 
-The owner accepts Step 1 only at Shipwright `task-004-split-save` head `a1bc60ad1941a31059c9d5ee7d9fe9394db6f1d3`. Accepted deliverables are `ClassifySlot`, `ExtractSlotMeta`, `StagedLoad`, and their `save_codec` host tests/documentation.
+File boundary: `SaveManager.h/.cpp`, `z_sram.c), and only C-compatible declarations strictly needed for the return status. Do not edit `z_file_choose.c`, `BetterSaveMenu.cpp), or unrelated callers; they are Step 4.
 
-Reported final Linux g++ results: existing codec suite 2,396 checks and slot suite 12,719 checks, both with 0 failures. The final test-only additions were not rerun with clang++ or sanitizers.
+**Verification boundary:** run only the approved Linux `save_codec` host tests. Do not run a full-game, macOS, Windows, iOS/iPadOS or other-platform build. Step 2 and Step 3 game-side code remain uncompiled/unlinked/unrun until the owner's full-game build and manual verification. No merge or PR.
 
-This acceptance does not authorize Step 2 or any later step. Steps 2–7 each require a separate owner go-ahead. SaveManager/game-side integration, full-game or non-Linux builds, Checkpoint 5 work, merge and PR remain unauthorized. D-039 remains outside Checkpoint 4.
-
-## 9. Boundaries carried into implementation
-
-- Checkpoint 4 starts only on a separate owner go-ahead; until then nothing in Shipwright changes.
-- Branch `task-004-split-save` only; never `anchor-ios-networking`; no merge or PR; no Checkpoint 5 work (write path, migration, copy/erase, durability).
-- **D-039 is out of scope.** Merging every participant's WorldState at session start/resume is a separate future feature. Checkpoint 4 recombines one file in memory and loads that player's own save as today; it adds no multi-file reconciliation, no merge rules and no Anchor or networking code. Nothing in the read path should assume a single participant's WorldState is authoritative for a session (it only classifies and loads the one slot), so D-039 can later consume the recombined per-file world data unchanged.
+Steps 4–7 and Checkpoint 5 remain unauthorized and each requires separate approval. D-039 remains out of scope.

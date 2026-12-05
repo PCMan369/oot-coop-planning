@@ -461,3 +461,20 @@ The owner accepts **Checkpoint 4 Step 2 only** of `TASK-004_CHECKPOINT4_PLAN.md`
 - D-039's multi-participant WorldState merge remains a separate future feature and is not part of Checkpoint 4.
 
 D-001…D-042 are unchanged.
+
+## D-044 — TASK-004 Checkpoint 4 Step 3 authorized
+
+**Status: Confirmed owner authorization**  
+**Date: 2026-12-04**
+
+The owner authorizes **Checkpoint 4 Step 3 only** of `TASK-004_CHECKPOINT4_PLAN.md`, based on the accepted Step 2 source head `2c6a7f31adc794f1fd68b7d45dc82134a8ba6119` on Shipwright branch `task-004-split-save`.
+
+- **Scope:** stage `SaveManager::LoadFile` using the existing `StagedLoad` helper; ensure the same validated `LoadPlan` produced by `PrepareLoad` is consumed for loading; return `SaveLoadStatus` from `SaveManager::LoadFile`, `Save_LoadFile`, and `Sram_OpenSave`; perform validation before resetting/recreating `gRandoContext` or making other load-side changes; snapshot `gSaveContext` before `InitFile(false)`; restore that pre-`InitFile` snapshot if any load step throws; set slot status to `SAVE_LOAD_LOADER_FAILED` and return a non-OK status on loader failure.
+- Validation refusals must return before load-side effects. Do not quarantine or rename validated files, incompatible/inconsistent/unsupported saves, or corrupt split-form saves. Do not add the future recovery chain.
+- **File boundary:** `SaveManager.h/.cpp`, `z_sram.c`, and only the C-compatible declaration file(s) strictly required to propagate the return status. Do not edit `z_file_choose.c`, `BetterSaveMenu.cpp`, or unrelated callers; those are Step 4.
+- Reuse Step 2's `PrepareLoad` and Step 1's codec/helper. Avoid parsing/re-reading a different file between validation and application.
+- Work only on `task-004-split-save`; do not alter `anchor-ios-networking`. Run only approved Linux host tests. No full-game, platform, or non-Linux build. Do not merge or create a PR.
+- Stop for owner review before Step 4. This authorization does not accept or verify the uncompiled Step 2 game-side code, and it does not authorize any build or runtime test by Claude. The owner remains responsible for the full-game build and manual game-side verification.
+- Steps 4–7 and Checkpoint 5 work remain unauthorized. D-039's multi-participant WorldState merge remains out of scope.
+
+D-001…D-043 are unchanged.
