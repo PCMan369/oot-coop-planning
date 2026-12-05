@@ -1,6 +1,6 @@
 # TASK-004 Checkpoint 4 plan — format-aware read path and startup metadata
 
-**Status: DECISIONS D1–D7 APPROVED (D-040, 2026-12-03). The plan document itself is read-only. Steps 1–2 are ACCEPTED by the owner (D-042 and D-043, 2026-12-04; Shipwright `task-004-split-save` @ `2c6a7f31adc794f1fd68b7d45dc82134a8ba6119`). Step 2's `SaveManager.h/.cpp` code has not been compiled, linked or run; current host tests cover only `save_codec`. Steps 3–7 remain unauthorized and each require separate owner approval. No game-side edits and no full-game build have been done.** Out of scope: D-039's multi-participant WorldState merge is a separate future feature and is not part of Checkpoint 4.
+**Status: DECISIONS D1–D7 APPROVED (D-040, 2026-12-03). Checkpoint 4 Steps 1–3 are ACCEPTED by the owner (D-042/D-043/D-045, 2026-12-04; Shipwright `task-004-split-save` @ `cc4572361d36b6abca4ca599650742e272a4518a`). Steps 2–3 game-side code have not been compiled, linked or run; host tests cover only `save_codec`. Step 3 uses staged loading and status propagation, restores the pre-`InitFile(false)` `gSaveContext` snapshot on failure, and leaves every refusal/failure file untouched (including parse failures and Legacy/Split loader failures). Steps 4–7 remain unauthorized and require separate owner approval. No full-game build has been done.** Out of scope: D-039's multi-participant WorldState merge is a separate future feature and is not part of Checkpoint 4.
 Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7ad891310030` (re-read for this plan, not only the Checkpoint 1 audit). Codec baseline: Shipwright `task-004-split-save` @ `e70479294e58a316c932003ba4df77c6b09c3596`, `save_codec/` (accepted, D-038). Scope is the six local read-path items only: no write path, migration, copy/erase, durability, Anchor or gameplay work; Checkpoint 5 is not started. **Separate design boundary (D-039):** session start/resume must merge all participating compatible WorldStates using field-specific rules. That multi-participant reconciliation is not implemented by this SaveManager read-path checkpoint and must not be added to its scope.
 
 ## 1. What the pinned source does today (verified, with consequences)
@@ -28,8 +28,7 @@ Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7a
 **Game side (`SaveManager`):**
 - `PrepareLoad(fileNum) -> LoadPlan{status, json}` runs under `saveMtx`: read, parse, classify, recombine. **No `gSaveContext`, rando-context, `saveBlock` or file mutation.** It is called at the top of `Save_LoadFile`, before the rando-context reset.
 - Status enum visible to C (`SaveManager.h`): `SAVE_LOAD_OK, _INCOMPATIBLE, _INCONSISTENT, _UNSUPPORTED, _DAMAGED, _LOADER_FAILED`. `Save_LoadFile`, `SaveManager::LoadFile` and `Sram_OpenSave` return it. `SaveFileMetaInfo` gains `slotStatus` (and keeps `valid`, so existing drawing code is unchanged).
-- Refusals (`Incompatible/Inconsistent/Unsupported`, and a `Damaged` split file) return before anything is touched: no rename, no `.bak`, distinct popup text ("requires a compatible build" versus "unreadable"), file left as is. Plain parse failure and legacy loader exceptions keep today's quarantine, but now also return a non-OK status. The recovery chain (`.prev`, `.pre-split.bak`) is Checkpoint 6 and does not exist yet, so a corrupt split file is refused untouched, not quarantined.
-- `OnLoadFile` hooks and `InitMeta` run only on OK, **outside** the quarantine `try` (a throwing hook is logged; it must not rename a good save).
+- Refusals (`Incompatible/Inconsistent/Unsupported`, and a `Damaged` split file) return before anything is touched: no rename, no `.bak`, distinct popup text ("requires a compatible build" versus "unreadable"), file left as is. Step 3 leaves every refusal/failure file untouched: parse failures, classification/validation refusals, and staged-loader failures for both Legacy and Split saves are not renamed or quarantined. A parse failure cannot reliably identify the original save form, so it is preserved rather than guessed to be Legacy. The `.prev` / `.pre-split.bak` recovery chain and any quarantine after its exhaustion are deferred to Checkpoint 6. `OnLoadFile` hooks and `InitMeta` run only after a successful staged load; a post-load hook/metadata exception is logged and does not rename the save.
 
 ## 3. Staging context versus restore-on-failure (recommendation: validate first, then restore on failure)
 
@@ -106,19 +105,17 @@ Reported final g++ host tests: 2,396 existing codec checks and 12,923 slot check
 
 **Not verified:** `SaveManager.h/.cpp` has not been compiled, linked or run. Host tests cover the pure `save_codec` layer only. This acceptance records source review, not game-build/runtime verification. The owner performs the full-game build and manual game-side verification under D-040 D7; codec sources are wired into the game target in Step 7.
 
-## 12. Owner authorization — Step 3 (D-044, 2026-12-04)
+## 12. Step 3 authorization and acceptance — D-044 / D-045 (2026-12-04)
 
-The owner authorizes Step 3 only, starting from accepted Step 2 head `2c6a7f31adc794f1fd68b7d45dc82134a8ba6119`.
+D-044 authorized Step 3 only, starting from accepted Step 2 head `2c6a7f31adc794f1fd68b7d45dc82134a8ba6119`. The owner accepted the completed Step 3 source review under D-045 at Shipwright `task-004-split-save` head `cc4572361d36b6abca4ca599650742e272a4518a` (implementation `63e4f2e157c6ad609d503c4379334215dac5d9de`, followed by a comment-only correction in `soh/include/z64save.h`).
 
-Scope:
-- Stage `SaveManager::LoadFile` using the existing `StagedLoad` helper and the exact `LoadPlan` produced by `PrepareLoad`.
+Accepted scope and behavior:
+- Stage `SaveManager::LoadFile` with the existing `StagedLoad` helper and the exact `LoadPlan` produced by `PrepareLoad`.
 - Return `SaveLoadStatus` from `SaveManager::LoadFile`, `Save_LoadFile` and `Sram_OpenSave`.
-- Run `PrepareLoad` at the start of `Save_LoadFile`, before resetting/recreating `gRandoContext) or other load-side state; pass the same validated plan into the load path rather than re-reading another file.
-- Snapshot `gSaveContext` before `InitFile(false)); if a load step/loader throws, restore that exact pre-`InitFile` snapshot, mark the slot invalid with `SAVE_LOAD_LOADER_FAILED), and return a non-OK status.
-- Validation refusals return before load-side effects. Do not rename/quarantine validated files or corrupt split-form files, and do not implement a recovery chain.
+- Run validation before load-side effects; snapshot `gSaveContext` before `InitFile(false)` and restore it if snapshot creation, `InitFile`, or a section loader fails. Report `SAVE_LOAD_LOADER_FAILED` for a staged-pipeline failure.
+- **No quarantine in Step 3:** leave every file untouched on refusal/failure, including parse-damaged files and Legacy/Split loader failures. The form of a parse-damaged file cannot be reliably identified. The recovery chain and any quarantine after its exhaustion are deferred to Checkpoint 6.
+- The Step 3 file boundary was `SaveManager.h/.cpp`, `z_sram.c`, and required C-compatible declarations in `z64save.h` and `functions.h`. Step 4 callers `z_file_choose.c` and `BetterSaveMenu.cpp` were not touched.
 
-File boundary: `SaveManager.h/.cpp`, `z_sram.c), and only C-compatible declarations strictly needed for the return status. Do not edit `z_file_choose.c`, `BetterSaveMenu.cpp), or unrelated callers; they are Step 4.
+**Verification boundary:** this is source-review acceptance only. Step 2 and Step 3 game-side code remain uncompiled, unlinked and unrun. The previously reported g++ host tests (2,396 codec checks and 12,923 slot checks, 0 failures) cover `save_codec` only; clang++/sanitizers were not rerun after the final Step 2 fixes. No build/test was run for the final comment-only correction. The owner performs the full-game build and manual verification. No merge or PR.
 
-**Verification boundary:** run only the approved Linux `save_codec` host tests. Do not run a full-game, macOS, Windows, iOS/iPadOS or other-platform build. Step 2 and Step 3 game-side code remain uncompiled/unlinked/unrun until the owner's full-game build and manual verification. No merge or PR.
-
-Steps 4–7 and Checkpoint 5 remain unauthorized and each requires separate approval. D-039 remains out of scope.
+A known residual is that non-`gSaveContext` global state reset before loading (including Randomizer/tracker state) is not restored on staged-load failure. Steps 4–7 and Checkpoint 5 remain unauthorized and each requires separate owner approval. D-039 remains out of scope.

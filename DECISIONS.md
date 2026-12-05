@@ -478,3 +478,20 @@ The owner authorizes **Checkpoint 4 Step 3 only** of `TASK-004_CHECKPOINT4_PLAN.
 - Steps 4–7 and Checkpoint 5 work remain unauthorized. D-039's multi-participant WorldState merge remains out of scope.
 
 D-001…D-043 are unchanged.
+
+
+## D-045 — TASK-004 Checkpoint 4 Step 3 accepted; conservative no-quarantine read path
+
+**Status: Confirmed owner acceptance (source review; game-side build/runtime verification pending)**  
+**Date: 2026-12-04**
+
+The owner accepts **Checkpoint 4 Step 3 only** of `TASK-004_CHECKPOINT4_PLAN.md`, implemented on Shipwright branch `task-004-split-save` and reviewed through final head `cc4572361d36b6abca4ca599650742e272a4518a` (Step 3 implementation commit `63e4f2e157c6ad609d503c4379334215dac5d9de`, followed by a comment-only correction in `soh/include/z64save.h`).
+
+- **Accepted scope:** staged `SaveManager::LoadFile` using the exact `LoadPlan` from `PrepareLoad`; validation before load-side effects; `SaveLoadStatus` propagation through `SaveManager::LoadFile`, `Save_LoadFile` and `Sram_OpenSave`; snapshot of `gSaveContext` before `InitFile(false)` and restoration on staged-load failure; slot status `SAVE_LOAD_LOADER_FAILED`. The staged status covers failure during snapshot creation, `InitFile`, or a section loader. The failure path leaves the file untouched.
+- **Shipwright files changed by Step 3:** `soh/soh/SaveManager.cpp`, `soh/soh/SaveManager.h`, `soh/src/code/z_sram.c`, `soh/include/z64save.h`, and `soh/include/functions.h`. Step 4 callers `z_file_choose.c` and `BetterSaveMenu.cpp` were not changed.
+- **No-quarantine rule for this read path:** no Step 3 refusal or failure renames/quarantines a save. This includes incompatible/inconsistent/unsupported/damaged classification or validation refusals, parse failures, and staged loader failures for both Legacy and Split files. In particular, a validated Legacy file is not quarantined when its loader fails. A parse-damaged file also remains untouched because its original format cannot be reliably identified as Legacy or Split. The recovery chain/quarantine policy remains deferred to Checkpoint 6; it is not implemented by Step 3.
+- `gSaveContext` is restored to its pre-`InitFile(false)` state on staged-load failure (or remains unchanged if snapshot creation itself fails). A known residual is that non-`gSaveContext` globals reset before loading, including Randomizer/tracker state, are not restored by this snapshot.
+- **Verification:** source/diff review only. The game-side Step 2 and Step 3 changes remain uncompiled, unlinked and unrun. The previously reported g++ host results (2,396 codec checks and 12,923 slot checks, 0 failures) exercise `save_codec`, not the game-side integration; clang++ and sanitizers were not rerun after the final Step 2 review fixes. No builds or tests were run for the comment-only correction.
+- No merge or PR was made. This acceptance does **not** authorize Step 4, Steps 5–7, Checkpoint 5, any full-game/platform build by Claude, merge or PR. The owner remains responsible for the full-game build and manual game-side verification. D-039's multi-participant WorldState merge remains out of scope.
+
+D-001…D-044 are unchanged.
