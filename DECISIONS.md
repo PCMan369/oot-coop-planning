@@ -548,3 +548,20 @@ The owner authorizes **Checkpoint 4 Step 5 only** of `TASK-004_CHECKPOINT4_PLAN.
 - Work only on `task-004-split-save`, starting from `98a7db007930f2fd8c03d6a0a9c7857960056e11`. No merge or PR. Stop for owner review after Step 5.
 
 Steps 6–7, Checkpoint 5 and later work remain unauthorized. D-039's multi-participant WorldState merge remains out of scope. D-001…D-047 are unchanged.
+
+
+## D-049 — TASK-004 Checkpoint 4 Step 5 accepted
+
+**Status: Confirmed owner acceptance (source review; game-side build/runtime verification pending)**  
+**Date: 2026-12-04**
+
+The owner accepts **Checkpoint 4 Step 5 only** of `TASK-004_CHECKPOINT4_PLAN.md`, implemented on Shipwright branch `task-004-split-save` at final reviewed head `5c39f2cd04acd3300b60974112d7b03a9460223e`, directly on accepted Step 4 head `98a7db007930f2fd8c03d6a0a9c7857960056e11`.
+
+- **Accepted file boundary:** exactly `soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c` and `soh/src/overlays/gamestates/ovl_file_choose/z_file_copy_erase.c` (12 insertions, 2 deletions).
+- **New-game guard:** in `FileChoose_UpdateMainMenu`, a slot with `valid == false` and `slotStatus != SAVE_LOAD_OK` is rejected with the existing error sound. It does not enter new-game creation or overwrite the slot's player name. Truly absent slots (`valid == false`, `slotStatus == SAVE_LOAD_OK`) retain the original new-game path; valid saves retain their existing compatibility/open path.
+- **Copy-destination guard:** in `FileChoose_SelectCopyDest`, a destination is accepted only when `valid == false` and `slotStatus == SAVE_LOAD_OK`. An unloadable existing file is rejected with the existing error sound; it is not assigned to `copyDestFileIndex` and copy confirmation is not entered. Normal empty destinations and occupied valid slots retain their prior behavior.
+- **Narrow copy/erase exception respected:** in `z_file_copy_erase.c`, only the copy-destination eligibility check changed. Copy-source selection, actual copy, copy animations, erase selection/execution, and other copy/erase behavior were not changed. No SaveManager or header changes were made.
+- **Status semantics reviewed:** the accepted SaveManager constructor initializes statuses to `SAVE_LOAD_OK`; startup scanning calls `StartupCheckAndInitMeta` only for files that exist. The scan assigns non-OK status to existing files refused/damaged during parsing/classification/metadata extraction, while absent slots remain `SAVE_LOAD_OK`. Failed runtime loads also set the slot invalid and record a non-OK status.
+- **Known UI limitation, accepted within scope:** an unloadable slot continues to be drawn/labeled like an empty slot, including the copy-destination hover text. Selection is nevertheless refused with existing error-sound feedback. Save-slot status drawing and new popups were out of scope for Step 5.
+- **Verification:** source/diff review only. The game UI code has not been compiled, linked or run. Reported g++ host executables pass (2,396 codec checks and 12,923 slot checks, 0 failures), but they exercise `save_codec` only and do not compile or test these file-select UI guards. No full-game build or runtime/UI verification occurred.
+- No merge or PR. Checkpoint 4 Steps 6–7 and Checkpoint 5 remain unauthorized and require separate owner approval. The owner remains responsible for full-game build and manual game-side verification. D-039's multi-participant WorldState merge remains out of scope. D-001…D-048 are unchanged.
