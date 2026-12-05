@@ -586,3 +586,23 @@ The owner authorizes **Checkpoint 4 Step 6 only** of `TASK-004_CHECKPOINT4_PLAN.
 - Work only on `task-004-split-save`, starting from `5c39f2cd04acd3300b60974112d7b03a9460223e`. Commit and push the scoped changes, then stop for owner review. Do not begin Step 7.
 
 Step 7, Checkpoint 5 and later work remain unauthorized. D-039's multi-participant WorldState merge remains out of scope. D-001…D-049 are unchanged.
+
+
+## D-051 — TASK-004 Checkpoint 4 Step 6 accepted
+
+**Status: Confirmed owner acceptance (source review; game-side build/runtime verification pending)**  
+**Date: 2026-12-05**
+
+The owner accepts **Checkpoint 4 Step 6 only** of `TASK-004_CHECKPOINT4_PLAN.md`, implemented on Shipwright branch `task-004-split-save` at final reviewed head `73821d01f81bb0f603f3c8d3155e0d47ff295c02`. The implementation commit is `387d61d27b28546da4ded0def1003f976c8cb70a`; the final concurrency correction is `73821d01f81bb0f603f3c8d3155e0d47ff295c02`. Both are directly on accepted Step 5 head `5c39f2cd04acd3300b60974112d7b03a9460223e`. The cumulative Step 6 diff changes exactly `soh/soh/SaveManager.cpp` and `soh/soh/SaveManager.h`.
+
+Accepted implementation and behavior:
+- Add a per-slot `splitFormat` marker for the physical on-disk format. It is initialized false, set from `LoadPlan.splitForm` for split-shaped files (including refused split-shaped files), cleared for classified Legacy or absent files and on deletion, and preserved when a file cannot be identified. It is not cleared by staged `InitFile` work. Metadata copy carries it to the destination slot.
+- `PrepareLoad` holds `saveMtx` continuously across the existence check, file read/parse, classification and marker update. This closes the marker-update gap where a queued legacy writer could otherwise run before the marker was set.
+- `SaveSection` refuses a marked split slot before snapshot creation or worker queueing. `SaveFileThreaded` rechecks under `saveMtx` before touching `saveBlock` or writing, protecting against work that was queued before the marker changed.
+- `CopyZeldaFile` runs `DeleteZeldaFile(to)` first, then holds `saveMtx` across the physical file copy and destination metadata transfer, avoiding a write between copying a split file and copying its marker. The delete call releases its own lock before the copy lock is acquired; no recursive mutex acquisition is introduced.
+- `DeleteZeldaFile` clears `splitFormat` and resets `slotStatus = SAVE_LOAD_OK`, restoring Step 5 empty-slot eligibility after deletion.
+- Hook audit: the current `OnLoadFile` registration refreshes the item tracker and does not save; the current `OnSaveFile` registration sends Anchor team state and does not call `SaveSection`. No recursive save call was found. Because these hooks execute while `saveMtx` is held, a future hook that calls `SaveSection` could deadlock; this remains a documented maintenance constraint, not a current recursion.
+
+**Verification limit:** source/diff review only. Neither Step 6 commit was compiled, linked or run. The reported g++ host executables pass 2,396 codec checks and 12,923 slot checks with 0 failures, but they exercise `save_codec` only and do not compile or verify `SaveManager.h/.cpp`. No full-game or platform build was performed. No merge or PR.
+
+Step 7, Checkpoint 5 and later work remain unauthorized and require separate owner approval. D-039's multi-participant WorldState merge remains out of scope. D-001…D-050 are unchanged.
