@@ -529,3 +529,22 @@ The owner accepts **Checkpoint 4 Step 4 only** of `TASK-004_CHECKPOINT4_PLAN.md`
 - All four `Sram_OpenSave()` call sites in the two scoped files are handled. The Step 3 error popup is not duplicated or replaced.
 - **Verification:** source/diff review only for the changed caller code; it has not been compiled, linked or run. The reported g++ host executables pass with 2,396 codec checks and 12,923 slot checks, but those tests exercise only `save_codec` and do not compile or test the file-select/pause-menu caller wiring. No full-game build or runtime/UI verification has occurred.
 - No merge or PR. Steps 5–7 and Checkpoint 5 remain unauthorized and require separate owner approval. The owner remains responsible for the full-game build and manual verification. D-039's multi-participant WorldState merge remains out of scope. D-001…D-046 are unchanged.
+
+
+## D-048 — TASK-004 Checkpoint 4 Step 5 authorized
+
+**Status: Confirmed owner authorization**  
+**Date: 2026-12-04**
+
+The owner authorizes **Checkpoint 4 Step 5 only** of `TASK-004_CHECKPOINT4_PLAN.md`, starting from accepted Step 4 Shipwright head `98a7db007930f2fd8c03d6a0a9c7857960056e11` on branch `task-004-split-save`.
+
+- **Goal:** prevent an existing on-disk save whose `slotStatus != SAVE_LOAD_OK` from being mistaken for an empty slot and overwritten as a new game or selected as a copy destination. A truly absent slot has `slotStatus == SAVE_LOAD_OK` and remains eligible for new-game/copy-destination behavior.
+- **File boundary:** exactly `soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c` and `soh/src/overlays/gamestates/ovl_file_choose/z_file_copy_erase.c`.
+  - In `FileChoose_UpdateMainMenu`, block the new-game path for an existing slot with non-OK `slotStatus`; preserve normal empty-slot and valid-save behavior.
+  - In `FileChoose_SelectCopyDest`, block selection of an existing slot with non-OK `slotStatus`; preserve normal empty destination behavior.
+- **Narrow copy/erase exception:** `z_file_copy_erase.c` is authorized only for the copy-destination eligibility guard in `FileChoose_SelectCopyDest`. Do not change copy-source selection, actual copy execution, copy animations, erase selection/execution, or any other copy/erase behavior.
+- Do not add save-slot status UI, new popups, metadata drawing changes, SaveManager/status changes, write-path work, migration, Step 6/7 work, gameplay/network work, or unrelated cleanup. Preserve the existing Step 3 refusal popup where available; a rejected selection may use the existing error feedback.
+- **Verification:** inspect the exact slotStatus semantics in the accepted SaveManager code. Claude may run only approved Linux host test executables; no full-game, macOS, Windows, iOS/iPadOS or other-platform build. Host tests must be described honestly as not compiling/testing the game UI callers.
+- Work only on `task-004-split-save`, starting from `98a7db007930f2fd8c03d6a0a9c7857960056e11`. No merge or PR. Stop for owner review after Step 5.
+
+Steps 6–7, Checkpoint 5 and later work remain unauthorized. D-039's multi-participant WorldState merge remains out of scope. D-001…D-047 are unchanged.

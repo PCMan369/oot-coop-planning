@@ -1,6 +1,6 @@
 # TASK-004 Checkpoint 4 plan — format-aware read path and startup metadata
 
-**Status: DECISIONS D1–D7 APPROVED (D-040, 2026-12-03). Checkpoint 4 Steps 1–4 are ACCEPTED by the owner (D-042/D-043/D-045/D-047, 2026-12-04; Shipwright `task-004-split-save` @ `98a7db007930f2fd8c03d6a0a9c7857960056e11`). Steps 2–4 game-side code have not been compiled, linked or run; reported g++ host tests cover only `save_codec`. Step 3 uses staged loading and status propagation, restores the pre-`InitFile(false)` `gSaveContext` snapshot on failure, and leaves every refusal/failure file untouched (including parse failures and Legacy/Split loader failures). Step 4 checks all four `Sram_OpenSave()` callers in `z_file_choose.c` and `BetterSaveMenu.cpp` and preserves the failure UI flow. Steps 5–7 remain unauthorized and require separate owner approval. No full-game build has been done.** Out of scope: D-039's multi-participant WorldState merge is a separate future feature and is not part of Checkpoint 4.
+**Status: DECISIONS D1–D7 APPROVED (D-040, 2026-12-03). Checkpoint 4 Steps 1–4 are ACCEPTED by the owner (D-042/D-043/D-045/D-047, 2026-12-04; Shipwright `task-004-split-save` @ `98a7db007930f2fd8c03d6a0a9c7857960056e11`). Step 5 is AUTHORIZED under D-048 only for the existing-unloadable-slot new-game and copy-destination guards in `z_file_choose.c` and `z_file_copy_erase.c`. Steps 2–5 game-side code have not been compiled, linked or run; reported g++ host tests cover only `save_codec`. Step 3 uses staged loading and status propagation, restores the pre-`InitFile(false)` `gSaveContext` snapshot on failure, and leaves every refusal/failure file untouched (including parse failures and Legacy/Split loader failures). Step 4 checks all four `Sram_OpenSave()` callers in `z_file_choose.c` and `BetterSaveMenu.cpp`. Steps 6–7 remain unauthorized. No full-game build has been done.** Out of scope: D-039's multi-participant WorldState merge is a separate future feature and is not part of Checkpoint 4.
 Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7ad891310030` (re-read for this plan, not only the Checkpoint 1 audit). Codec baseline: Shipwright `task-004-split-save` @ `e70479294e58a316c932003ba4df77c6b09c3596`, `save_codec/` (accepted, D-038). Scope is the six local read-path items only: no write path, migration, copy/erase, durability, Anchor or gameplay work; Checkpoint 5 is not started. **Separate design boundary (D-039):** session start/resume must merge all participating compatible WorldStates using field-specific rules. That multi-participant reconciliation is not implemented by this SaveManager read-path checkpoint and must not be added to its scope.
 
 ## 1. What the pinned source does today (verified, with consequences)
@@ -42,13 +42,13 @@ Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7a
 2. `SaveManager.h/.cpp`: status enum, `slotStatus`, `PrepareLoad`; startup scan uses classifier plus pure meta; split-form files are never rewritten or renamed by the scan.
 3. `LoadFile` staged with snapshot/restore; `Save_LoadFile` returns status; `Sram_OpenSave` returns it.
 4. Callers — ACCEPTED under D-047: check all `Sram_OpenSave()` call sites in `z_file_choose.c` and `BetterSaveMenu.cpp`; on non-OK, file select returns to its main menu without entering `Select_Init`/`Play_Init`, while pause-menu reloads remain on the choice prompt without advancing or applying success-only mutations.
-5. File-select guard: a slot that exists on disk with `slotStatus != OK` cannot be chosen as a new game (no silent overwrite) and cannot be a copy target. Erase of such a slot is left as it is (Checkpoint 5).
+5. File-select guard — AUTHORIZED under D-048: an on-disk slot with `slotStatus != SAVE_LOAD_OK` cannot be chosen as a new game or copy destination. Empty slots with `slotStatus == SAVE_LOAD_OK` retain normal behavior. The new-game guard is in `z_file_choose.c` (`FileChoose_UpdateMainMenu`); the sole copy/erase-file exception is the copy-destination eligibility guard in `z_file_copy_erase.c` (`FileChoose_SelectCopyDest`). Copy-source, actual copy, erase, and other copy/erase behavior are unchanged. Erase of an unloadable slot remains as-is (Checkpoint 5).
 6. Until Checkpoint 5 provides the split writer: a save request for a slot loaded from split form is refused on the caller thread (logged, no write), so the legacy writer can never drop `world`/`player` or recreate `base` beside them.
 7. Wire `save_codec` sources into the game target (`soh/CMakeLists.txt`, include path). Last, because it is the first change the game build sees.
 
 ## 5. Files likely to change (in Shipwright, on `task-004-split-save` only)
 
-`save_codec/` (new `SlotClassifier.*`, `SlotMeta.*`, tests, `CMakeLists.txt`), `soh/soh/SaveManager.h`, `soh/soh/SaveManager.cpp`, `soh/src/code/z_sram.c`, `soh/include/functions.h`, `soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c`, `soh/soh/Enhancements/QoL/BetterSaveMenu.cpp`, `soh/CMakeLists.txt`. Not touched: loaders' logic, `SaveBase`, copy/erase code, Anchor, `libultraship`.
+`save_codec/` (new `SlotClassifier.*`, `SlotMeta.*`, tests, `CMakeLists.txt`), `soh/soh/SaveManager.h`, `soh/soh/SaveManager.cpp`, `soh/src/code/z_sram.c`, `soh/include/functions.h`, `soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c`, `soh/src/overlays/gamestates/ovl_file_choose/z_file_copy_erase.c` (Step 5 copy-destination guard only), `soh/soh/Enhancements/QoL/BetterSaveMenu.cpp`, `soh/CMakeLists.txt`. Not touched: loaders' logic, `SaveBase`, copy-source, actual copy, erase, other copy/erase behavior, Anchor, `libultraship`.
 
 ## 6. Host-test coverage (Linux x86_64, g++, clang++, ASan+UBSan; no game build)
 
@@ -145,3 +145,19 @@ Accepted implementation and behavior:
 - The Step 3 error popup is neither duplicated nor replaced.
 
 **Verification boundary:** source/diff review only for the caller changes. They have not been compiled, linked or run. Reported g++ host executables pass (2,396 codec checks and 12,923 slot checks, 0 failures), but exercise only `save_codec`; they do not compile/test C/C++ caller integration or UI behavior. No full-game build or runtime verification has occurred. No merge or PR. Steps 5–7 and Checkpoint 5 remain unauthorized and require separate owner approval. D-039 remains out of scope.
+
+
+## 15. Step 5 authorization — D-048 (2026-12-04)
+
+The owner authorizes Step 5 only, starting from accepted Step 4 Shipwright head `98a7db007930f2fd8c03d6a0a9c7857960056e11` on `task-004-split-save`.
+
+Scope:
+- In `z_file_choose.c` / `FileChoose_UpdateMainMenu`, refuse the new-game path when the slot has an on-disk file and `slotStatus != SAVE_LOAD_OK`. Preserve normal empty-slot and valid-save behavior.
+- In `z_file_copy_erase.c` / `FileChoose_SelectCopyDest`, refuse a copy destination when its on-disk file exists and `slotStatus != SAVE_LOAD_OK`. Preserve normal empty destination behavior.
+- **Explicit narrow exception:** `z_file_copy_erase.c` is in scope only for the copy-destination eligibility guard. Copy-source selection, actual copying, copy animations, erase selection/execution, and all other copy/erase behavior remain untouched.
+- An absent save file has `slotStatus == SAVE_LOAD_OK`; do not accidentally block truly empty slots. Confirm this against the accepted `SaveFileMetaInfo` and startup scan implementation.
+- No save-slot UI/status drawing, new popups, SaveManager/status API changes, write path, migration, Step 6/7 work, Checkpoint 5, gameplay/network or unrelated cleanup.
+
+**Verification boundary:** Claude may run only approved Linux host test executables. No full-game or other-platform build. Host tests cover `save_codec` only and do not verify the changed C/UI paths. No merge or PR. Stop for owner review after Step 5.
+
+Steps 6–7 and Checkpoint 5 remain unauthorized. D-039 remains out of scope.
