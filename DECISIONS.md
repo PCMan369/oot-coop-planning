@@ -444,3 +444,20 @@ The owner accepts **Checkpoint 4 Step 1 only** of `TASK-004_CHECKPOINT4_PLAN.md`
 - D-039's multi-participant WorldState merge remains a separate future feature and is not part of Checkpoint 4.
 
 D-001…D-041 are unchanged.
+
+
+## D-043 — TASK-004 Checkpoint 4 Step 2 accepted
+
+**Status: Confirmed owner acceptance (source review; game-side build/runtime verification pending)**  
+**Date: 2026-12-04**
+
+The owner accepts **Checkpoint 4 Step 2 only** of `TASK-004_CHECKPOINT4_PLAN.md`, implemented on Shipwright branch `task-004-split-save` and reviewed through head `2c6a7f31adc794f1fd68b7d45dc82134a8ba6119`.
+
+- **Accepted scope:** `SaveLoadStatus` and per-slot `slotStatus`; side-effect-free `PrepareLoad(fileNum)`; startup metadata scanning through `ClassifySlot`; vanilla metadata extraction through `ExtractSlotMetaFromContainer`; split-form startup scan that uses the in-memory recombined legacy container and does not rewrite, rename, or quarantine the split file; legacy Randomizer and Speedrun metadata paths remain inline.
+- **Review corrections included:** legacy `sections.base.version` is checked against registered loaders 1–4 (missing/malformed is Damaged; unsupported integer is Incompatible); `isMasterQuest` follows pinned C++ boolean/default behavior; `sohStats.data` must exist and be an object, with individual missing build-version fields retaining their old defaults.
+- **Latest reported Linux host tests:** g++ only; existing codec suite 2,396 checks and slot suite 12,923 checks, 0 failures. clang++ and sanitizers were not rerun after the Step 2 review fixes.
+- **Verification limitation:** the new `SaveManager.h/.cpp` code has not been compiled, linked, or run. The host tests exercise `save_codec`, not the game-side integration. Step 2 acceptance is a source/diff review, not a claim of game-build or runtime verification. The codec sources are scheduled to be wired into the game target in Step 7; the owner remains responsible for the full-game build and manual game-side verification under D-040 D7.
+- This acceptance does **not** authorize Step 3 or any later step, a full-game or non-Linux build, Checkpoint 5 work, merge, or PR. Each later step requires a separate owner go-ahead. No source changes beyond the accepted Step 2 state are authorized by this decision.
+- D-039's multi-participant WorldState merge remains a separate future feature and is not part of Checkpoint 4.
+
+D-001…D-042 are unchanged.

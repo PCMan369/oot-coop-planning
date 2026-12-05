@@ -1,6 +1,6 @@
 # TASK-004 Checkpoint 4 plan — format-aware read path and startup metadata
 
-**Status: DECISIONS D1–D7 APPROVED (D-040, 2026-12-03). The plan document itself is read-only. Step 1 (pure `save_codec` classifier, metadata extractor, StagedLoad and Linux host tests) is ACCEPTED by the owner (D-042, 2026-12-04; Shipwright `task-004-split-save` @ `a1bc60ad1941a31059c9d5ee7d9fe9394db6f1d3`); Steps 2–7 remain unauthorized and each require separate owner approval. No game-side edits and no full-game build have been done.** Out of scope: D-039's multi-participant WorldState merge is a separate future feature and is not part of Checkpoint 4.
+**Status: DECISIONS D1–D7 APPROVED (D-040, 2026-12-03). The plan document itself is read-only. Steps 1–2 are ACCEPTED by the owner (D-042 and D-043, 2026-12-04; Shipwright `task-004-split-save` @ `2c6a7f31adc794f1fd68b7d45dc82134a8ba6119`). Step 2's `SaveManager.h/.cpp` code has not been compiled, linked or run; current host tests cover only `save_codec`. Steps 3–7 remain unauthorized and each require separate owner approval. No game-side edits and no full-game build have been done.** Out of scope: D-039's multi-participant WorldState merge is a separate future feature and is not part of Checkpoint 4.
 Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7ad891310030` (re-read for this plan, not only the Checkpoint 1 audit). Codec baseline: Shipwright `task-004-split-save` @ `e70479294e58a316c932003ba4df77c6b09c3596`, `save_codec/` (accepted, D-038). Scope is the six local read-path items only: no write path, migration, copy/erase, durability, Anchor or gameplay work; Checkpoint 5 is not started. **Separate design boundary (D-039):** session start/resume must merge all participating compatible WorldStates using field-specific rules. That multi-participant reconciliation is not implemented by this SaveManager read-path checkpoint and must not be added to its scope.
 
 ## 1. What the pinned source does today (verified, with consequences)
@@ -79,6 +79,23 @@ Prepared 2026-12-03 from the exact pinned source `ad4168a4e46be941e51965c6b9ad7a
 - **D7 (approved, revised):** the owner runs the full-game build and the manual game-side verification (steps 2–7 game files, checklist in section 6). Claude runs only the Linux host tests of `save_codec` (g++, clang++, ASan+UBSan) and no full-game or other-platform build. Game-side changes are therefore delivered unbuilt and unverified by Claude, and reported that way.
 
 ## 10. Owner acceptance — Step 1 (D-042, 2026-12-04)
+
+## 11. Owner acceptance — Step 2 (D-043, 2026-12-04)
+
+The owner accepts Step 2 only at Shipwright `task-004-split-save` head `2c6a7f31adc794f1fd68b7d45dc82134a8ba6119`. Accepted scope: `SaveLoadStatus` and `slotStatus`; side-effect-free `PrepareLoad`; startup scanning through `ClassifySlot`; vanilla metadata extraction through `ExtractSlotMetaFromContainer`; and protection of split-form files from startup-scan rewrites/renames. Legacy Randomizer and Speedrun metadata handling remains inline.
+
+The accepted head includes these review corrections:
+- Legacy `sections.base.version`: integer versions 1–4 supported; missing/malformed is Damaged; other integers are Incompatible.
+- `isMasterQuest`: absent defaults to false; only JSON booleans accepted.
+- `sohStats.data`: required and must be an object; missing individual build-version fields inside a valid object retain defaults.
+
+Reported final g++ host tests: 2,396 existing codec checks and 12,923 slot checks, 0 failures. clang++ and sanitizers were not rerun after the final Step 2 fixes.
+
+**Not verified:** `SaveManager.h/.cpp` has not been compiled, linked or run. Host tests cover the pure `save_codec` layer only. This acceptance records source review, not game-build/runtime verification. The owner performs the full-game build and manual game-side verification under D-040 D7; codec sources are wired into the game target in Step 7.
+
+Step 2 acceptance does not authorize Step 3 or Steps 4–7, a full-game or non-Linux build, Checkpoint 5 work, merge or PR. Each later step requires a separate owner go-ahead. D-039 remains outside Checkpoint 4.
+
+
 
 The owner accepts Step 1 only at Shipwright `task-004-split-save` head `a1bc60ad1941a31059c9d5ee7d9fe9394db6f1d3`. Accepted deliverables are `ClassifySlot`, `ExtractSlotMeta`, `StagedLoad`, and their `save_codec` host tests/documentation.
 
