@@ -606,3 +606,18 @@ Accepted implementation and behavior:
 **Verification limit:** source/diff review only. Neither Step 6 commit was compiled, linked or run. The reported g++ host executables pass 2,396 codec checks and 12,923 slot checks with 0 failures, but they exercise `save_codec` only and do not compile or verify `SaveManager.h/.cpp`. No full-game or platform build was performed. No merge or PR.
 
 Step 7, Checkpoint 5 and later work remain unauthorized and require separate owner approval. D-039's multi-participant WorldState merge remains out of scope. D-001…D-050 are unchanged.
+
+
+## D-052 — TASK-004 Checkpoint 4 Step 7 accepted
+
+**Status: Confirmed owner acceptance (source review; game-build verification pending)**  
+**Date: 2026-12-05**
+
+The owner accepts **Checkpoint 4 Step 7 only** of `TASK-004_CHECKPOINT4_PLAN.md`, implemented on Shipwright branch `task-004-split-save` at `477696e33992be6fd1ae50c1c72e47cd55c8d488`, directly on accepted Step 6 head `73821d01f81bb0f603f3c8d3155e0d47ff295c02`.
+
+- **Accepted file boundary:** exactly `soh/CMakeLists.txt` (10 insertions, 0 deletions).
+- Register the three production codec sources (`OwnershipCodec.cpp`, `SlotClassifier.cpp`, `SlotMeta.cpp`) in the `soh` target through `ALL_FILES`, and add the top-level `save_codec` directory to the target's private include directories.
+- The standalone `save_codec/CMakeLists.txt`, its test sources, and `add_subdirectory(save_codec)` are not included in the game target. The existing source glob does not duplicate these top-level codec sources.
+- **Reported host tests:** 2,396 codec checks and 12,923 slot checks, 0 failures. These standalone tests exercise `save_codec` only; they do not verify the game's CMake wiring or compile/test the SaveManager and UI integration.
+- **Verification limit:** the Step 7 CMake change has not been configured or built. No full-game or platform build, link, or runtime verification has occurred. The owner performs the full-game build and manual game-side verification.
+- No merge or PR. Checkpoint 5 and all later implementation remain unauthorized. D-039's multi-participant WorldState merge remains out of scope. D-001…D-051 are unchanged.
