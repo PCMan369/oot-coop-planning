@@ -66,6 +66,108 @@ The extraction must meet all three requirements:
 
 The effective result must be derived by simulating the relevant command sequence through the pinned handler semantics, including scene/room alternate-header selection and room-load execution. Distinguish the configured increment (`envCtx.timeIncrement`) from the active progression speed (`gTimeSpeed`), and account for the handler's Sun's Song condition. The normal update advances `dayTime` using `gTimeSpeed`; it ordinarily applies a 2× nighttime multiplier unless `gTimeSpeed >= 0x190`. Pause/message/transition conditions can suppress a tick and must not be mistaken for a configured frozen clock. Do not label a room “frozen” or “advancing” from a raw byte alone, and do not treat a missing command as a universal default without tracing the state it inherits.
 
+## Runtime clock observation contract — cross-platform proposal (Step 1)
+
+**Status:** Draft for owner review. The owner approved beginning the cross-platform compatibility audit with this platform-neutral contract on 2026-12-14. This section records a technical proposal, not a final API decision or implementation authorization.
+
+### Portability target
+
+The detector belongs in common Shipwright gameplay code. It must compile as part of the same game logic on every target currently listed in [BUILD_MATRIX.md](BUILD_MATRIX.md):
+
+- Windows x86_64;
+- Linux x86_64, with CachyOS as the first validation environment;
+- macOS Intel x86_64 and Apple Silicon arm64;
+- iOS/iPadOS arm64 through HarkinianPad.
+
+The current project target matrix does not establish Linux ARM as a supported co-op target; do not silently add it to the acceptance scope. Consoles remain out of scope.
+
+HarkinianPad's owner-confirmed active build branch is codemagic/anchor-ios-unsigned-ipa at e0d0b63e59340627034c7ae11ae8e840a30bed34. Its sources.lock.json pins PCMan369/Shipwright@ad4168a4e46be9419e51965c6b9ad7ad891310030. The owner-tested desktop source revision is PCMan369/Shipwright@477696e33992be6fd1ae50c1c72e47cd55c8d488. Before implementation, re-check both moving branch/lockfile identities and compare the exact changed functions again.
+
+### Verified runtime command path
+
+The active OTR resource path is the relevant observation point—not the old decompilation-only C command loop.
+
+On the owner-tested desktop revision 477696e...:
+
+- Initial scene commands are executed by OTRPlay_SpawnScene through OTRScene_ExecuteCommands (soh/soh/z_play_otr.cpp, especially the call around line 84).
+- When a room is actually activated, OTRfunc_800973FC invokes OTRScene_ExecuteCommands for roomCtx->roomToLoad (soh/soh/z_scene_otr.cpp, around lines 471–485).
+- Scene_CommandAlternateHeaderList selects an alternate header and recursively calls the same OTRScene_ExecuteCommands interpreter (around lines 337–374).
+- The command dispatch table routes SCENE_CMD_ID_TIME_SETTINGS to Scene_CommandTimeSettings, implemented in this same OTR file (around lines 251–282 and 416–438).
+
+The HarkinianPad active branch's pinned source revision ad4168a... has the same z_play_otr.cpp / z_scene_otr.cpp entry points, recursive alternate-header dispatch, and time-setting handler structure. This confirms a common SoH-level path exists in both currently relevant source lines; it does not prove a co-op build or Anchor session has been tested on iOS.
+
+z_room.c contains a decompilation path after an unconditional return to OTRfunc_800973FC; the code after that return is not the live OTR room-command path. Do not place the detector solely around the old C Scene_ExecuteCommands call.
+
+### Observation boundary and event
+
+Use a scoped observation around actual command-stream execution:
+
+1. Begin a **scene-header** observation at the scene-spawn call that executes the scene's OTR command stream.
+2. Begin a **room-header** observation only when the room-load completion path is committing roomCtx->roomToLoad as the active room, immediately around its OTRScene_ExecuteCommands call. Do not emit an observation merely because a room resource was requested, read, cached, or preloaded.
+3. Observe every Scene_CommandTimeSettings invocation reached by that command stream, in execution order. The observation scope must remain active through recursive alternate-header execution so it records the header actually selected by sceneLayer, including the adult-night fallback to adult-day when that is what SoH selects.
+4. Finalize one header observation after the outer command stream completes. This finalization is required even when the selected header contains no time-settings command.
+
+The exact code wrapper/API is not fixed by this draft. The important contract is that the observer knows whether the outer execution is a scene or room header, retains context through nested alternate headers, and records the actual execution path rather than inferring it from a resource pointer or an assumed default layer.
+
+### Data to observe
+
+The proposed immutable observation payload should contain only copied, stable values—never pointers to PlayState, SOH::Scene, resource objects, or command memory.
+
+**Header context**
+- header kind: scene or room;
+- current scene ID and, for a room observation, the active room identity/index;
+- actual sceneLayer;
+- selected header path: base header, selected alternate, or SoH fallback selection;
+- whether the execution was a normal active load, not a background resource operation.
+
+**Command history**
+- number of time-settings commands encountered;
+- for every invocation, the raw hour, minute, and requested time-increment bytes;
+- dayTime, envCtx.timeIncrement, and gTimeSpeed immediately before and after the handler;
+- sunsSongState at the time the handler runs;
+- the relevant cutscene/entrance context needed to explain special header selection and SoH behavior.
+
+**Final header result**
+- whether zero, one, or multiple time-settings commands ran;
+- the final dayTime, envCtx.timeIncrement, and active gTimeSpeed after the complete selected command stream;
+- whether dayTime was explicitly set by a command or inherited from the pre-execution state;
+- whether the header made no time-setting change because it contained no such command.
+
+A missing time-settings command and an explicit speed byte of 0xFF are different observations. In the pinned handler, an explicit 0xFF speed sets envCtx.timeIncrement to zero; if no command runs, the handler makes no such assignment. Likewise, envCtx.timeIncrement and active gTimeSpeed must remain separate: the handler updates gTimeSpeed only when sunsSongState == SUNSSONG_INACTIVE.
+
+### Interpretation and area-clock policy boundary
+
+The observer reports what SoH actually did; it does not itself decide which participants share an area or overwrite a shared clock.
+
+- LogicalAreaId is resolved separately from scene/room-instance identity. Do not infer that two rooms share an area merely because their time settings match, or that different rooms are separate areas merely because their settings differ.
+- The first participant entering an unoccupied area follows normal SoH setup; the resulting effective state initializes that area's active shared clock.
+- A later participant entering an occupied area adopts the existing area's active dayTime after local scene/room setup. A room transition within an occupied area must not reset the shared dayTime merely because the newly loaded header has a fixed starting time.
+- The observation may identify a new room's effective rate, but it must not make “last room loaded wins” the policy. If rooms assigned to one logical area produce incompatible effective rates, flag a mapping/policy conflict for resolution; either the area identity is wrong or a deterministic shared-area rate policy must be explicitly defined. That aggregation policy remains open.
+- Sun's Song remains scoped to the current area (D-054). Its active state must be represented in the observation because the time-settings handler may update envCtx.timeIncrement without replacing gTimeSpeed.
+- The effective base progression uses active gTimeSpeed. Normal SoH night-time advancement may apply its existing 2× rule, except where the existing threshold suppresses it. This is part of SoH behavior, not a platform-specific rate calculation.
+- Pause, message, transition, and other per-frame tick suppression must not be classified as an area's configured frozen-time behavior.
+- An area's active clock exists only while at least one participant occupies that area; remove it when the last participant leaves (D-063). No empty-area background clock or wall-clock catch-up is added.
+
+### Cross-platform implementation constraints
+
+- Keep observation and interpretation in shared Shipwright game code, using ordinary fixed-width values and common C/C++ facilities.
+- Do not use operating-system clocks/timers, UIKit, AppKit, Win32, POSIX-specific timing, SDL wall-clock APIs, platform background workers, or platform-specific app lifecycle code to detect room time behavior.
+- Do not advance a shared game clock from elapsed real-world time. SoH's game update remains the clock source; the observer reads state around the actual SoH command execution.
+- Keep observation synchronous with the game-thread command execution. Do not retain live game/resource pointers or let callbacks outlive the command scope.
+- The observation's logical values must be independent of CPU architecture, compiler, rendering backend, input method, and whether the client is desktop or HarkinianPad.
+- Anchor transport and app suspension/reconnect are separate from this detector contract and are the next compatibility checkpoint, especially for iOS/iPadOS.
+
+### Step 1 completion criteria
+
+- The actual OTR scene and room command paths are identified and source-pinned.
+- Header observation detects both executed time commands and the absence of a time command.
+- Selected alternate-header execution is captured without assuming a layer or flattening away fallback behavior.
+- Raw request values are separated from effective dayTime, envCtx.timeIncrement, and gTimeSpeed.
+- Logical area identity is kept separate from clock behavior.
+- No per-platform detector, wall-clock simulation, or “last room loaded wins” rule is introduced.
+
+**Step 1 result:** this contract is drafted from source review at the owner-tested desktop revision and HarkinianPad's active iOS source pin. It is ready for owner review; it is not yet a final approved implementation specification. No Shipwright or HarkinianPad source files were modified, and no builds or runtime tests were run for this design checkpoint.
+
 ## Full retail scene inventory
 
 - `SCENE_HYRULE_FIELD` (`0x51`): advancing-time example confirmed by the owner.
