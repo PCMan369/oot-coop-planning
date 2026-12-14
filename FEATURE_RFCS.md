@@ -16,14 +16,14 @@ Use this document to track substantial technical/design proposals before impleme
 | ID | Topic | Status | Notes |
 |---|---|---|---|
 | RFC-001 | Persistent WorldState / PlayerState schema and migration | Approved | [RFC-001_SAVE_SCHEMA.md](RFC-001_SAVE_SCHEMA.md) (owner-approved 2026-11-29; D-035); offline validation tooling proceeds as TASK-003; game-source integration remains a later task |
-| RFC-002 | Session-start WorldState merge and joining confirmation | Idea | Merge all compatible participating snapshots using field-specific progression/conflict rules; show joining players the merged change summary; preserve every recipient's PlayerState and local data |
+| RFC-002 | Session-start WorldState merge and joining confirmation | Draft | Owner policies recorded in D-039 and D-053–D-059. Merge all compatible participants' WorldStates with field-specific rules, preserve partial dungeon milestones, support area-local clocks, group conflict resolution, recalculation after declines, and per-player consent. See [RFC-002_WORLDSTATE_MERGE.md](RFC-002_WORLDSTATE_MERGE.md). |
 | RFC-003 | Shared pickup claim ledger, small keys, and Skulltula modes | Idea | Globally consume unique pickup locations while awarding personal keys/items; support both approved Gold Skulltula campaign modes |
 | RFC-004 | Canonical shared-world events, checkpoints, and recovery | Idea | Ordering, idempotency, offline recovery, and no-paid-hosting durability |
 | RFC-005 | Shared enemy entities and multiplayer-aware AI | Idea | Stable actor identity, authority, combat and target selection |
 | RFC-006 | Shared boss encounters and individual rewards | Idea | One boss encounter/state; shared defeat and individually claimable personal rewards |
 | RFC-007 | Session-wide SoH / co-op behaviour settings | Idea | Keep player-facing campaign settings small; Skulltula collection mode is an approved campaign-level choice; keep core invariants mandatory |
 | RFC-008 | Cross-platform version handshake and self-build workflow | Idea | One compatible release across Apple, Windows, and Linux |
-| RFC-009 | Shared clock, age, and time-travel progression | Idea | Synchronize campaign day/night time and child/adult age; retain personal scarecrow songs |
+| RFC-009 | Shared clock, age, and time-travel progression | Draft | Area-specific shared day/night clocks, Sun's Song scoped to the current area, and campaign-wide age/time travel; detailed area mapping and Temple transition flow remain open (D-012–D-013, D-053–D-055) |
 | RFC-010 | Shared exploration, personal dungeon items, and Epona instances | Idea | Share room/floor discovery and Epona unlock while retaining personal maps, compasses, boss keys, and separate riding instances |
 | RFC-011 | Per-player story reward claims | Idea | Separate shared dungeon/story completion from each participant's personal claim, including Spiritual Stone catch-up after a boss is already defeated |
 

@@ -28,7 +28,7 @@ These must be separate data components with independent load/save/replace behavi
 
 The working WorldState categories are:
 
-- Shared world clock and day/night cycle.
+- Area-specific shared clocks: participants in the same gameplay area share time; different areas may have different local time states and retain normal SoH time behavior (D-012, D-053).
 - Shared current age (child/adult) and time-travel progression.
 - Shared campaign/story milestones, dungeon completion, world gates, switches, mechanisms, doors, and boss defeat state.
 - Shared room/floor exploration discoveries. This shares discovery information, not ownership of a map or compass item.
@@ -60,12 +60,13 @@ These are approved ownership directions, not a complete mapping of existing SoH 
 4. Merge all compatible inputs with field-specific rules. No participant—including the host or session starter—is chosen as the authoritative whole-world source. A higher timestamp or revision does not prove that a snapshot contains all progress.
 5. Preserve the greatest valid shared progress represented in the inputs. For example, if one participant completed dungeons A and C and another completed A and B, the merged campaign must contain A, B, and C.
 6. Use a documented merge operation for each field. Do not assume numeric maximum or bitwise OR is correct globally. Non-monotonic and mutable fields need explicit conflict rules; unresolved conflicts must be surfaced rather than silently settled by selecting one participant's entire snapshot.
-7. Compare the merged campaign WorldState with each participant's local WorldState. Show a short summary of meaningful differences—such as age/time, story milestones, dungeon completion, and world unlocks—and ask each participant to confirm. A simple confirmation is an acceptable first implementation if a reliable detailed summary is too difficult.
-8. If a participant declines, leave their save and WorldState untouched and do not silently put them into the session.
-9. For each participant who accepts, preserve a recoverable backup and apply only the merged WorldState. Their PlayerState and local U/T data remain unchanged.
-10. The merged result becomes the canonical WorldState for the session. Accepted shared-world changes then update that state and are checkpointed to participant WorldState copies.
+7. Build a provisional merged result and show each participant the meaningful changes and any conflicts. The summary should cover combined partial dungeon/story milestones, area-specific time where relevant, campaign age, and important unlocks.
+8. If a participant declines, exclude that participant and their snapshot from the final session. Recalculate using only the remaining participants and obtain fresh acceptance from everyone still joining. The declining participant's save remains untouched.
+9. Resolve required mutable-state conflicts by group choice. If a required conflict remains unresolved, block session startup. Do not apply anything while the roster or proposed result is still changing.
+10. Once the final roster and merged result are accepted by all remaining participants, preserve a recoverable backup and apply only merged WorldState to each accepting participant. Their PlayerState and local U/T data remain unchanged.
+11. The accepted merged result becomes the canonical WorldState for the session. Accepted shared-world changes then update that state and are checkpointed to participant WorldState copies.
 
-The participant list and contribution summary should identify which saved snapshots were included, their campaign identity, compatibility, save/checkpoint time, and revision. These details are for provenance and conflict review, not for selecting a winning snapshot. The exact summary layout, incompatible-campaign UX, field-level merge table, mutable-state conflict policy, and merged-revision rule remain open.
+The participant list and contribution summary should identify which snapshots were included, their campaign identity, compatibility, checkpoint time, revision, and content identity. These details are provenance only, never a way to select a winning snapshot. D-059 defines the revision and sourcePlayerId meanings. The exact persisted provenance format, field-level milestone map, gameplay-area identities, and conflict UI remain technical design work.
 
 D-034's runtime critical-event commit rule still applies: the current event coordinator durably writes a critical event before broadcasting it. That runtime coordination role does not make that participant's pre-session save the authoritative input to session reconciliation.
 
@@ -87,7 +88,7 @@ D-034's runtime critical-event commit rule still applies: the current event coor
       Player C events -> PlayerState C only
       Player D events -> PlayerState D only
 
-Shared events update the canonical merged WorldState and are replicated/checkpointed to participant world components. Examples include shared time/age changes, dungeon switches, consumed unique pickup locations, unlocked doors, shared boss damage/defeat, and story milestones.
+Shared events update the canonical merged WorldState and are replicated/checkpointed to participant world components. Examples include area-local clock/day/night changes, campaign-wide age changes, dungeon switches, consumed unique pickup locations, unlocked doors, shared boss damage/defeat, and individual story/dungeon milestones.
 
 Personal events update only the affected participant's PlayerState. Examples include earning rupees, using ammunition, receiving a personal item, taking damage, learning a scarecrow song, owning/spending a key, or claiming an individual reward. A personal event may cause a separate shared world effect: for example, spending a personal small key changes that player's key count, while the resulting unlocked door is shared.
 
@@ -95,11 +96,13 @@ The system must ensure that a WorldState update cannot accidentally copy a teamm
 
 ## Specific campaign rules
 
-### Shared clock and age
+### Shared area clocks and campaign age
 
-- All players use one campaign day/night cycle.
-- Child/adult age and time-travel progression are shared; players do not independently remain in different ages.
-- Exact clock advancement, pause, and simultaneous time-changing action rules remain technical design questions.
+- Participants in the same gameplay area share that area's time and day/night state. Different areas may have different local time states and retain their normal SoH time behavior, including frozen-time areas and different time rates (D-012, D-053).
+- The Sun's Song changes day/night for everyone in the current area; participants elsewhere are unaffected (D-054).
+- Do not add a custom background clock or special clock pausing/ticking for empty areas, nor special per-area persistence solely for empty areas or session boundaries. Use normal SoH behavior in those cases.
+- The exact mapping of rooms into gameplay areas and the saved representation of area time remain technical design questions.
+- Child/adult age is campaign-wide. The intended age-change flow brings participants together at the Temple of Time to transition as a group (D-013, D-055); exact coordination and travel behavior remain to be designed.
 
 ### Exploration, dungeon items, and keys
 
@@ -118,8 +121,9 @@ The campaign stores one selected collection mode, shared consistently across all
 
 In both modes, token counts are personal. The mode is a group/campaign choice, not an independent per-player option. New campaigns default to individual mode; the group may change it only before the first claim, which locks the choice (D-027–D-028). When a legacy save founds a shared-mode campaign, its existing `gsFlags` seed the shared consumed-location set while the founder's token count remains personal (D-029).
 
-### Story rewards and bosses
+### Partial dungeon progression, story rewards, and bosses
 
+- Merge shared dungeon progression at the smallest meaningful, source-verified milestone granularity. Do not treat every dungeon as one completed/not-completed boolean where separately shareable progress exists (D-057).
 - Shared dungeon/story completion is recorded once in WorldState.
 - Rewards intended for each player are represented by individual claim records and stored in that player's PlayerState.
 - Example: player A completes a dungeon and defeats its boss. The dungeon completion and boss defeat become shared. Players B/C/D can later visit the completed dungeon and each claim their own Spiritual Stone copy without repeating the boss fight. Each player can claim their own copy once.
@@ -155,7 +159,7 @@ The intended recovery path is:
 2. The canonical world and participant world mirrors are checkpointed to durable local storage according to a defined commit/acknowledgment policy.
 3. On a later session, collect the compatible saved WorldState from every participating player's save.
 4. Merge all inputs with the approved field-specific rules, then distribute the merged WorldState to participants who accept. Each local PlayerState and local U/T data remain unchanged.
-5. A missing or stale participant can catch up from the selected durable world snapshot, without querying a historical room on the relay.
+5. A missing or stale participant can catch up through a later compatible all-participant reconciliation, without querying a historical room on the relay or selecting one participant's whole snapshot.
 
 A server-side database is not required for this design. Avoid making a paid or always-on host a requirement. A campaign export/import file can be an additional recovery/backup tool, but it should not be the only normal persistence mechanism if every participant already has local durable save storage.
 
@@ -166,7 +170,7 @@ The implementation still needs to define and test:
 - How frequently the full snapshot is written versus journaling/replaying individual world events.
 - Atomic writes and recovery if the app or machine crashes during a checkpoint.
 - Backups before applying merged world progress and rollback after a mistaken merge or application.
-- Campaign identity, source owner, monotonically ordered revision/generation metadata, and visible stale-snapshot detection.
+- Campaign identity, coordinator/publisher identity, monotonically ordered revision/generation metadata, contributor provenance, result digest, and visible stale-snapshot detection.
 - Idempotent event application and snapshot catch-up when an event is missed.
 - Host/admin handoff if the person coordinating the session disconnects.
 

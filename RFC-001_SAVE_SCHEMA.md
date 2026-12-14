@@ -160,9 +160,11 @@ world {
     skulltulaModeLockedAtRevision: int | null   // null until first GS claim; then locked (D-028)
   },
   revision:        int    // monotonic, +1 per accepted world change
-  sourcePlayerId:  string // who produced this revision (D-002)
+  sourcePlayerId:  string // participant who coordinated/published this revision; not an authoritative WorldState source (D-059)
   updatedAt:       int64
-  clock:  { dayTime, nightFlag, totalDays, linkAge }
+  // The former single campaign-wide clock shape below is superseded by D-053. Replace it with the reviewed area-clock representation before implementation.
+  // clock: { dayTime, nightFlag, totalDays } -- historical D-012 shape; not the current design.
+  age: linkAge
   flags:  { eventChkInf[14], itemGetInf[4], infTable[30] }   // each mask(W), words
   scenes: [124] { chest, swch, clear, collect, rooms, floors }  // mask(W) per word
   worldMapAreaData
@@ -294,5 +296,7 @@ Owner review still needed: **approval of RFC-001 itself**. D-026…D-034 settle 
 | A4 | 2026-12-01 | D-036 | `playerId` is a random 128-bit id per save file, regenerated on copy (§2.3) | **Applied** |
 | A5 | 2026-12-01 | D-036 | `base` present beside `world`/`player` is inconsistent: refuse, leave untouched (§4) | **Applied** |
 | A6 | 2026-12-03 | D-039 | Replace single-participant WorldState source selection with field-specific merging of all compatible participating WorldStates; preserve each target's PlayerState/local data; mutable-field conflicts and merged revision require explicit rules | **Applied** |
+| A7 | 2026-12-13 | D-053–D-055 | Replace the singular campaign-wide clock with area-specific shared time, keep campaign age global, and scope Sun's Song to the current area. Exact area grouping and persisted representation are deferred to RFC-002. The former §2.2 `clock` shape is marked historical pending the replacement schema. | **Required; representation pending RFC-002 review** |
+| A8 | 2026-12-13 | D-059 | Redefine `sourcePlayerId` as the participant who coordinated/published the revision, not the source of authoritative progress. Contributor provenance is separate. | **Applied to field comment; provenance schema pending RFC-002 review** |
 
-All other RFC-001 text is unchanged from the version approved in D-035.
+All other RFC-001 text is unchanged from the version approved in D-035, except for the amendment notes above. The approved save-schema structure must be reconciled with A7's area-clock requirement before implementing that structure.

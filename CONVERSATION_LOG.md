@@ -138,3 +138,14 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - Owner reports the existing Anchor connection and synchronization between CachyOS and Intel macOS worked in a basic smoke test. Exact host direction and reconnect/event coverage were not recorded. This does not implement or validate D-039's all-participant WorldState merge.
 - Clarified `global.sav` only contains audio, Z-targeting and language settings; other UI/application settings are stored separately, so the initial observation was expected.
 - Created [TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md](TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md) and updated CURRENT_TASK, Checkpoint 4 plan, BUILD_HISTORY, BUILD_MATRIX and TEST_MATRIX. Checkpoint 5 and merge/PR remain unauthorized; D-039 remains unimplemented.
+
+
+## 2026-12-13 — D-053–D-059: area clocks and D-039 session policies
+
+- Amended D-012: players in the same gameplay area share its day/night time; different areas may have different local time states and retain normal SoH time behavior. No new background clock or special empty-area/between-session persistence behavior is requested.
+- Confirmed Sun's Song affects only participants in the current area. Child/adult age remains campaign-wide; the intended group age-change flow reunites participants at the Temple of Time (D-053–D-055).
+- Confirmed Water Temple water level is shared by everyone and is one mutually exclusive state, not a set of independent flags (D-056).
+- Confirmed D-039 must merge independently meaningful partial dungeon/story milestones, not only completed-dungeon booleans (D-057).
+- Confirmed a participant who declines is excluded from the merge; recalculate and request fresh acceptance from the remaining group. Required unresolved conflicts block session startup; saves remain untouched until final acceptance (D-058).
+- Defined revisions as accepted campaign-state generations. sourcePlayerId identifies the coordinator/publisher, while contributor provenance is separate; clients should verify a deterministic merged-state digest (D-059).
+- Drafted RFC-002_WORLDSTATE_MERGE.md and updated SESSION_STATE_MODEL.md, OPEN_QUESTIONS.md, PROJECT_CONTEXT.md, FEATURE_RFCS.md, RFC-001 schema notes, and CURRENT_TASK.md. This is design documentation only: no Shipwright edits, implementation, builds, or PR.

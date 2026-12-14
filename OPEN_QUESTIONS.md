@@ -12,18 +12,22 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 
 ## Session WorldState merge and joining
 
-D-039 resolves the core rule: session start/resume merges every participating player's compatible saved WorldState. No single participant's snapshot is authoritative. The following implementation details remain open:
+D-039 and D-053–D-059 establish the session merge requirements and owner-approved policies. RFC-002 records the current design proposal. Remaining questions are implementation/design details that must be settled before runtime reconciliation:
 
-1. What exact compatibility checks are required before snapshots can be merged (campaign ID, quest identity, schema version, mask version, and any campaign-rule identity)? How should incompatible or unrelated campaign saves be presented?
-2. Which WorldState fields are monotonic achievements, and what is the correct merge operation for each field? The implementation must preserve all valid progress without assuming numeric maximum or bitwise OR globally.
-3. What explicit conflict rules should apply to non-monotonic or mutable fields such as campaign clock/time-of-day, current age/time-travel state, switches/mechanisms that can toggle, active boss health/phase, or other transient shared state?
-4. How should unresolved field conflicts be presented, and should session start be blocked until every field has an approved deterministic rule?
-5. How should the merged WorldState revision be generated? A higher revision or newer timestamp on one participant's save must not make that entire snapshot the winner.
-6. Which snapshot provenance should appear in the merge preview (participant, save time, revision, progress contributed, compatibility, and conflicts)?
-7. How should stale/offline participant saves, deliberate campaign forks/reseeding, and participants who decline the join confirmation be handled without losing otherwise unique progress?
-8. Should every current participant's save contribute before each participant confirms applying the merged result, or should a participant who declines be excluded from the merge inputs? The local save of anyone who declines must remain untouched.
+1. **Gameplay-area identity:** what stable grouping of rooms constitutes one shared-time area, and how does the game determine area membership at scene transitions?
+2. **Area clock representation:** how should the current time/day state for an occupied area be represented in WorldState without creating a custom background clock or extra persistence behavior for empty areas/between sessions? RFC-001's single global clock shape needs a reviewed amendment before implementation.
+3. **Sun's Song arbitration:** how should near-simultaneous activations in one area be coalesced into one group transition without cancelling or duplicating it?
+4. **Temple of Time group transition:** what happens while participants are travelling, waiting, disconnected, or unable to reach the Temple when an age change is initiated? The player-facing direction is group transition, not independent age changes.
+5. **Partial dungeon milestone map:** identify each shared, independently meaningful dungeon/story milestone from source behavior. Keep personal rewards/claims and U-class data separate; do not infer a milestone from an unverified flag.
+6. **Other mutable WorldState:** define safe conflict behavior for switches, mechanisms, transient puzzle state, and any future active boss state. Water Temple's three level flags are one shared mutually exclusive state (D-056); active boss health/phase remains subject to the boss feature design.
+7. **Compatibility UX:** confirm the exact user-facing behavior for saves with a different campaign identity, quest, schema, mask, or campaign-rule identity. Such inputs must not be blended.
+8. **Forks and stale saves:** define deliberate campaign fork/reseed behavior and how stale/offline participant snapshots are identified without silently discarding valid progress.
+9. **Join summary and consent UI:** define a practical summary of combined milestones, conflicts, contributors, and revisions. If someone declines, remove them and recalculate; obtain fresh acceptance from everyone remaining. Required unresolved conflicts block startup (D-058).
+10. **Provenance representation:** specify where contributor IDs, input revisions/content identities, merge-policy version, result digest, and coordinator/publisher identity are stored and displayed. D-059 defines their meanings but not the final schema.
+11. **Revision/digest canonicalization:** define semantic-content comparison and canonical digest inputs so different clients produce the same result. D-059's revision behavior remains the requirement.
+12. **Persistent application dependency:** safe application requires a recoverable backup and a split-aware WorldState write path. Do not implement or bypass the current SaveManager split-format write refusal; this must be authorized separately and coordinated with Checkpoint 5.
 
-Do not reintroduce a single-source selector as a fallback for unresolved merge conflicts.
+No participant's PlayerState or local U/T data may be changed by reconciliation. Do not reintroduce a single-source selector as a fallback for unresolved conflicts.
 
 ## Small-key availability and disconnect soft-locks
 
@@ -31,10 +35,14 @@ Do not reintroduce a single-source selector as a fallback for unresolved merge c
 
 ## Shared clock, age, and world interactions
 
-1. What exact clock rules should apply during pauses, menus, scene transitions, and when all players are inactive?
-2. How should time-changing actions such as Sun's Song be arbitrated when participants trigger them near-simultaneously?
-3. Which age-dependent actor, event, and cutscene states need explicit shared progression handling beyond the current age value?
-4. How should Epona availability and each player's separate riding instance be represented across scene changes, disconnections, and save/load?
+Owner-approved behavior is recorded in D-012–D-013 and D-053–D-055:
+
+- Participants in the same gameplay area share that area's time/day-night state; different areas may have different local times and normal SoH time rates.
+- Sun's Song affects everyone in the current area and no one in another area.
+- Empty-area and between-session behavior follows normal SoH behavior; no added background clock or special persistence system is requested.
+- Age is campaign-wide. The intended age-change experience reunites participants at the Temple of Time.
+
+Remaining technical details: gameplay-area boundaries, representation of area time in the save schema, simultaneous Sun's Song arbitration, and the exact group waiting/travel flow for Temple of Time transitions. Epona's shared unlock and personal riding instances remain under D-015.
 
 ## Collectibles and reward claims
 

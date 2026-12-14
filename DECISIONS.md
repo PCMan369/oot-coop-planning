@@ -112,19 +112,25 @@ Anchor rooms and the relay server are temporary session infrastructure, not the 
 - The project does not require a permanent server-side database merely to preserve campaign progress.
 - Changes that have not yet been durably checkpointed may be lost in a crash or sudden shutdown. The implementation must define and test an acceptable checkpoint/acknowledgment strategy.
 
-## D-012 — One shared day/night cycle
+## D-012 — Shared day/night behavior
 
-**Status: Confirmed**  
-**Date: 2026-11-27**
+**Status: Confirmed; amended by D-053 and D-054**  
+**Original date: 2026-11-27; amended: 2026-12-13**
 
-All participants in a campaign use the same world clock and day/night cycle. Time-of-day is campaign WorldState, not an independent per-player clock.
+The original single campaign-wide clock rule is superseded. Co-op uses area-specific shared time:
+
+- Participants in the same gameplay area share that area's current time and day/night state.
+- Different areas may have different local time states and retain their normal Ship of Harkinian time behavior, including areas where time is frozen or advances at a different rate.
+- The exact grouping of rooms into gameplay areas must be established during technical design; an area is not automatically equivalent to one room.
+- Do not add a custom background clock, pause/resume simulation for empty areas, or special per-area time persistence solely for unoccupied areas or between sessions. Where no participant is in an area, and between sessions, retain normal SoH behavior unless a later owner decision changes this.
+- Time and day/night are shared within an occupied area group, not independently controlled by each player.
 
 ## D-013 — Shared age and time-travel progression
 
-**Status: Confirmed**  
-**Date: 2026-11-27**
+**Status: Confirmed; group transition clarified by D-055**  
+**Date: 2026-11-27; clarified: 2026-12-13**
 
-Child/adult age and progression through time-travel changes are shared campaign progression. All participants follow the same current world age; players do not independently remain in different ages in the same campaign.
+Child/adult age and time-travel progression are shared campaign progression. All participants follow the same current world age; players do not independently remain in different ages in the same campaign. The intended player-facing behavior is for participants to reunite at the Temple of Time and make an age change together. The exact waiting, travel, and transition flow remains for technical design.
 
 ## D-014 — Scarecrow songs are personal
 
@@ -382,21 +388,23 @@ The owner accepted Checkpoint 3 (pure C++ ownership codec). Accepted state: Ship
 
 ## D-039 — Merge all participating WorldStates when starting or resuming a session
 
-**Status: Confirmed owner requirement**  
-**Date: 2026-12-03**
+**Status: Confirmed owner requirement; session policies expanded by D-053–D-059**  
+**Date: 2026-12-03; expanded: 2026-12-13**
 
 This decision supersedes D-002's single-participant world-source selection model.
 
-- At session start or resume, collect the saved WorldState from every participating player's save that is compatible with the same campaign. No participant's complete WorldState is inherently authoritative—not the host's, session starter's, or the player with the newest timestamp or highest revision.
-- Merge the participating WorldStates using explicit, field-specific progression rules. The merged result must retain the greatest valid shared-world progress represented across the inputs. For example, if one player has completed dungeons A and C while another has completed A and B, the merged WorldState must reflect A, B, and C.
-- Do not apply numeric maximum, bitwise OR, or any other one-size-fits-all operation to every field. Each field's merge semantics must be justified by what that field means.
-- Non-monotonic or mutable shared-world fields require explicit conflict-resolution rules. They must not be silently resolved by choosing one participant's whole snapshot, timestamp, or revision. If a field has no approved merge rule, its conflict must be surfaced and its handling defined before runtime implementation.
-- Only compatible snapshots for the same campaign may be merged. Campaign identity, quest, schema, and mask compatibility must be checked; incompatible or unrelated campaign snapshots must not be blended silently.
-- Distribute the merged WorldState to participants who accept joining. Update only each participant's WorldState; preserve that participant's PlayerState and local U/T data.
-- A saved revision or timestamp is metadata, not proof that one snapshot contains all progress. The exact merged-revision rule remains to be specified.
+- At session start or resume, collect the saved WorldState from every participating player's save that is compatible with the same campaign. No participant's complete WorldState is inherently authoritative—not the host, session starter, coordinator, or the player with the newest timestamp or highest revision.
+- Merge participating WorldStates using explicit, field-specific progression rules. Retain the greatest valid shared progress represented across the inputs, including independently completed portions of dungeons and other multi-step progression. Do not reduce a dungeon to one completed/not-completed value when its shareable progress has finer-grained milestones.
+- Do not apply numeric maximum, bitwise OR, or any other one-size-fits-all operation to every field. Each field's merge semantics must be justified by what it means.
+- Non-monotonic or mutable shared-world fields require explicit conflict-resolution rules. They must not be silently resolved by choosing one participant's whole snapshot, timestamp, or revision.
+- Only compatible snapshots for the same campaign may be merged. Campaign identity, quest, schema, mask, and applicable campaign-rule compatibility must be checked. Incompatible or unrelated campaign snapshots must not be blended silently.
+- A participant who declines the proposed merge is excluded from the final participant set and from the merge inputs. Recalculate the result without that participant, then ask all remaining participants to review and accept the revised result. The declining participant's save remains untouched.
+- Conflicts that require a group choice must be resolved by the participants who remain in the session. If a required conflict remains unresolved, session startup is blocked; no participant save is modified.
+- Distribute the accepted merged WorldState only to participants who accept joining. Preserve each participant's PlayerState and local U/T data.
+- A saved revision or timestamp is metadata, not proof that one snapshot contains all progress. Revision and provenance semantics are defined by D-059; the contributor record must not make any participant's snapshot authoritative.
 - This is a session-start/resume reconciliation rule. It does not remove D-034's runtime requirement that the current event coordinator durably commit a critical event before broadcasting it; runtime write coordination does not make that participant's pre-session snapshot authoritative.
 
-The detailed field-by-field merge table, mutable-field conflict policy, incompatible-campaign UX, and merged-revision algorithm remain open design work and must be settled before implementing session reconciliation.
+The field-level progress map, gameplay-area identity, exact conflict presentation, and persistent area-clock representation remain technical design work. See RFC-002. D-039 itself does not authorize implementation, Checkpoint 5, a split-save writer, merge/PR, or gameplay/network changes.
 
 ## D-040 — TASK-004 Checkpoint 4 plan decisions D1–D7 approved
 
@@ -621,3 +629,64 @@ The owner accepts **Checkpoint 4 Step 7 only** of `TASK-004_CHECKPOINT4_PLAN.md`
 - **Reported host tests:** 2,396 codec checks and 12,923 slot checks, 0 failures. These standalone tests exercise `save_codec` only; they do not verify the game's CMake wiring or compile/test the SaveManager and UI integration.
 - **Verification limit:** the Step 7 CMake change has not been configured or built. No full-game or platform build, link, or runtime verification has occurred. The owner performs the full-game build and manual game-side verification.
 - No merge or PR. Checkpoint 5 and all later implementation remain unauthorized. D-039's multi-participant WorldState merge remains out of scope. D-001…D-051 are unchanged.
+
+
+## D-053 — Area-specific shared clocks
+
+**Status: Confirmed owner decision**  
+**Date: 2026-12-13**
+
+Amend D-012. Participants in the same gameplay area share that area's time and day/night state. Different areas may have different local time states, and each area retains normal Ship of Harkinian time behavior, including frozen-time areas and areas with different time rates. The definition and grouping of gameplay areas remain technical design work.
+
+Do not add a custom background clock, special clock pausing/ticking for empty areas, or additional per-area time persistence solely to handle unoccupied areas or session boundaries. Retain normal SoH behavior in those cases unless a later decision changes it.
+
+## D-054 — Sun's Song changes the current area's shared time
+
+**Status: Confirmed owner decision**  
+**Date: 2026-12-13**
+
+Using the Sun's Song changes day/night for all participants in the same gameplay area. Participants in other areas are not affected. Near-simultaneous activations in the same area must resolve as one intended group transition rather than accidentally cancelling or duplicating the effect. Exact input arbitration is a technical design detail.
+
+## D-055 — Age changes are campaign-wide group transitions
+
+**Status: Confirmed owner design direction**  
+**Date: 2026-12-13**
+
+Child/adult age remains campaign-wide: all participants use the same age. An age change is a group progression event, not an independent per-player action. The intended player-facing flow is for participants to reunite at the Temple of Time and transition together. The exact travel, waiting, and transition behavior remains to be designed.
+
+## D-056 — Water Temple water level is shared campaign state
+
+**Status: Confirmed owner decision; consistent with D-030**  
+**Date: 2026-12-13**
+
+The Water Temple water level is one shared state for the campaign, so all participants encounter the same level. Its three known level flags represent alternative levels and must be treated as one mutually exclusive state, not blindly combined as independent bits. If compatible saves disagree on the level during reconciliation, the remaining group must resolve the conflict before the session starts.
+
+## D-057 — Merge partial shared progression at its actual milestone granularity
+
+**Status: Confirmed owner requirement**  
+**Date: 2026-12-13**
+
+D-039 merging must retain independently completed portions of shared progression, including partial dungeon progress. Do not model a dungeon only as one completion boolean if its shareable state contains separately meaningful milestones. The exact field-to-milestone map must be established from source behavior; personal rewards and unclassified/U data remain excluded.
+
+## D-058 — Declines, group conflict resolution, and session-start gate
+
+**Status: Confirmed owner decision**  
+**Date: 2026-12-13**
+
+- Begin with provisional snapshots from the intended participants.
+- A participant who declines is removed from the final session roster and from the merge inputs. Recalculate the merged result without that participant and obtain fresh acceptance from everyone still joining.
+- A conflict requiring a choice must be resolved by the remaining group. Do not silently choose a participant's value as a fallback.
+- Do not start the session while a required WorldState conflict remains unresolved.
+- No local save is modified during provisional collection, conflict resolution, or a declined/cancelled reconciliation.
+
+## D-059 — Merged revision and provenance semantics
+
+**Status: Confirmed owner design direction**  
+**Date: 2026-12-13**
+
+- A WorldState revision identifies an accepted campaign-state generation. It is not a progress score and never selects the winning snapshot.
+- If all input WorldStates have identical semantic content, retain the highest input revision.
+- If the inputs differ semantically and reconciliation is accepted, assign a new revision equal to the highest input revision plus one. Refuse to wrap on integer overflow.
+- RFC-001's sourcePlayerId is redefined as the participant who coordinated or published that revision. It does not mean that participant's snapshot was authoritative or contributed all progress.
+- Keep contributor provenance separate from sourcePlayerId. The proposed record should identify every included participant and their input revision/content identity, plus the merge-policy version and resulting content digest. Exact persisted representation remains for RFC-002/RFC-001 schema review.
+- A deterministic digest of the semantic merged WorldState should allow participants to verify that they calculated the same result. The digest must exclude non-semantic publication metadata and must be based on a documented canonical representation.
