@@ -206,3 +206,10 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - The five scene families contain 13 original IDs total: Market Entrance 3, Market Back Alley 2, Market Square 3, Temple of Time Exterior 3, and Castle Courtyard Guards 2. These 13 IDs become five area buckets.
 - Correct arithmetic: `101 − 13 + 5 = 93`.
 - Corrected the explanation in RFC-002, RFC-002_SCENE_AREA_CATALOG, CURRENT_TASK, and OPEN_QUESTIONS. No design policy or implementation scope changed.
+
+## 2026-12-14 — Owner clarification: exhaustive effective room-clock audit
+
+- The owner specified three required audit steps: (1) inspect all room headers because rooms can override scene-level settings; (2) inspect every reachable alternate header, not just default child-day; and (3) calculate and record the effective result rather than merely transcribing raw commands.
+- Updated RFC-002_SCENE_AREA_CATALOG, RFC-002, OPEN_QUESTIONS, CURRENT_TASK, SESSION_STATE_MODEL, and this log with the explicit requirements.
+- The required output for each reachable configuration includes raw time-command bytes, fixed-versus-inherited `dayTime`, effective `timeIncrement`, and effective frozen/advancing behavior after applying actual SoH header selection and command execution order, including normal night-rate behavior.
+- This clarifies the research acceptance criteria; it does not claim the ROM data has been extracted or authorize implementation. RFC-002 remains Needs review and project work remains design-only.
