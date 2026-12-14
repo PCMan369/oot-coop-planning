@@ -1,9 +1,9 @@
 # RFC-002 — Session-Start WorldState Merge and Joining Confirmation
 
-**Status:** Needs review — owner-approved policies are recorded in D-039 and D-053–D-062; the source-backed technical proposal is ready for owner review. This is not implementation approval.  
+**Status:** Needs review — owner-approved policies are recorded in D-039 and D-053–D-065; owner feedback has accepted the occupied-area clock lifecycle and semantic dungeon milestone model. The complete scene-to-area/time-behavior map and other technical details remain open. This is not implementation approval.  
 **Date:** 2026-12-13 · **Source pin:** PCMan369/Shipwright@477696e33992be6fd1ae50c1c72e47cd55c8d488  
 **Scope:** Session start/resume reconciliation for vanilla co-op campaigns  
-**Related:** D-001, D-010–D-013, D-016–D-023, D-030, D-034, D-039, D-053–D-062; RFC-001; SESSION_STATE_MODEL.md
+**Related:** D-001, D-010–D-013, D-016–D-023, D-030, D-034, D-039, D-053–D-065; RFC-001; SESSION_STATE_MODEL.md
 
 ## 1. Goal
 
@@ -129,25 +129,32 @@ D-012 is amended by D-053 and D-054: time is shared inside a gameplay area, not 
 - Sun's Song already distinguishes scenes where time advances from scenes where time is frozen and uses different transition behavior ([`z_parameter.c`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_parameter.c#L7042-L7105)).
 - The scene table and entrance table identify day/night/era variants as distinct scene IDs routed as alternatives for the same named outdoor locations: [Market entrance](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/scene_table.h#L39-L49) / [entrances](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/entrance_table.h#L85-L88), [back alley and market square](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/entrance_table.h#L147-L150), [market square entrances](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/entrance_table.h#L235-L239), [Temple of Time exterior](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/entrance_table.h#L458-L461), and [Castle Courtyard Guards](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/scene_table.h#L81-L86) / [entrances](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/entrance_table.h#L170-L173)).
 
-**Proposed stable logical area map**
+**Proposed stable logical area map and coverage**
 
-Use symbolic, versioned `areaId` values. Rooms inside the same scene share its area clock; `sceneLayer` changes do not create a new area. The distinct scene IDs below should be grouped because the scene and entrance tables identify them as day/night/era versions of the same play space:
+The five multi-scene groups below are the explicit day/night/era aliases identified so far in the pinned scene and entrance tables. They are **not** the complete list of gameplay areas. The map must cover every playable scene and distinguish (a) which scene IDs represent the same logical play area from (b) whether that area's clock advances.
 
-| areaId | Scene IDs grouped into this area |
-|---|---|
-| `market_entrance` | `SCENE_MARKET_ENTRANCE_DAY`, `SCENE_MARKET_ENTRANCE_NIGHT`, `SCENE_MARKET_ENTRANCE_RUINS` |
-| `market_back_alley` | `SCENE_BACK_ALLEY_DAY`, `SCENE_BACK_ALLEY_NIGHT` |
-| `market_square` | `SCENE_MARKET_DAY`, `SCENE_MARKET_NIGHT`, `SCENE_MARKET_RUINS` |
-| `temple_of_time_exterior` | `SCENE_TEMPLE_OF_TIME_EXTERIOR_DAY`, `SCENE_TEMPLE_OF_TIME_EXTERIOR_NIGHT`, `SCENE_TEMPLE_OF_TIME_EXTERIOR_RUINS` |
-| `castle_courtyard_guards` | `SCENE_CASTLE_COURTYARD_GUARDS_DAY`, `SCENE_CASTLE_COURTYARD_GUARDS_NIGHT` |
+Use symbolic, versioned `areaId` values. Rooms inside one scene share its area clock; room numbers are never clock keys, and `sceneLayer` changes alone do not create a new area. Group separate scene IDs only when evidence shows they are alternative representations of the same gameplay space.
 
-All other scenes default to their own stable `scene:<sceneId>` area until source evidence justifies another grouping. In particular, keep `SCENE_CASTLE_COURTYARD_ZELDA`, separate indoor rooms, dungeon scenes, and boss arenas separate for now; do not group adjacent maps merely because they share a town or dungeon name. Day/night layers of one scene remain one scene/area.
+| areaId | Scene IDs grouped into this area | Time behavior |
+|---|---|---|
+| `market_entrance` | `SCENE_MARKET_ENTRANCE_DAY`, `SCENE_MARKET_ENTRANCE_NIGHT`, `SCENE_MARKET_ENTRANCE_RUINS` | Follow and validate the scene time settings |
+| `market_back_alley` | `SCENE_BACK_ALLEY_DAY`, `SCENE_BACK_ALLEY_NIGHT` | Follow and validate the scene time settings |
+| `market_square` | `SCENE_MARKET_DAY`, `SCENE_MARKET_NIGHT`, `SCENE_MARKET_RUINS` | Follow and validate the scene time settings |
+| `temple_of_time_exterior` | `SCENE_TEMPLE_OF_TIME_EXTERIOR_DAY`, `SCENE_TEMPLE_OF_TIME_EXTERIOR_NIGHT`, `SCENE_TEMPLE_OF_TIME_EXTERIOR_RUINS` | Follow and validate the scene time settings |
+| `castle_courtyard_guards` | `SCENE_CASTLE_COURTYARD_GUARDS_DAY`, `SCENE_CASTLE_COURTYARD_GUARDS_NIGHT` | Follow and validate the scene time settings |
+| `kokiri_forest` | `SCENE_KOKIRI_FOREST` | Frozen-time example: time does not pass during normal play |
+| `hyrule_field` | `SCENE_HYRULE_FIELD` | Advancing-time example: normal time progression applies |
+| `scene:<sceneId>` | Every other scene, each assigned its own area unless a reviewed mapping proves it is another representation of an existing area | Use that scene's own SoH time settings; do not assume every area advances |
+
+Kokiri Forest and Hyrule Field are important counterexamples to a single global clock-rate assumption: they are separate areas, and time is frozen in the former while it advances normally in the latter. The full scene audit may identify additional aliases, but proximity or similar naming is not enough to group scenes. Keep `SCENE_CASTLE_COURTYARD_ZELDA`, separate indoor rooms, dungeon scenes, and boss arenas separate unless source evidence supports grouping them.
+
+**Area identity and clock behavior are separate properties.** Each area's normal SoH time settings determine whether its clock is frozen or advances and at what rate. Frozen-time areas remain frozen during normal play; advancing areas retain their normal SoH rate behavior, including the existing faster-at-night behavior. Any additional scene resources grouped into one logical area must have compatible time behavior or an explicitly reviewed deterministic rule.
 
 **Clock lifecycle and merge rules**
 1. A logical area has one active shared `dayTime` only while at least one session participant is inside it.
 2. The first participant entering an unoccupied area follows normal SoH scene-entry time setup. Once the area is occupied, later entrants adopt that area's active `dayTime` after their scene has loaded.
 3. All participants inside that area use the same `dayTime`. Different occupied areas have independent values; they are never compared or merged against one another.
-4. The active scene's `timeIncrement` and existing SoH night-time rate behavior control advancement. The rate is not selected by highest revision or participant preference. Before implementation, verify that the day/night/era variants grouped above have compatible time increments; if a group differs, the mapping/rate policy must be revised rather than allowing clients to drift.
+4. The active scene's `timeIncrement` and existing SoH night-time rate behavior control advancement. The rate is not selected by highest revision or participant preference. Frozen-time areas remain frozen during normal play; advancing areas retain their normal SoH rate. Before implementation, verify that every scene alias grouped into one area has compatible time behavior; if a group differs, revise the grouping or define an explicit deterministic rule rather than allowing clients to drift.
 5. When the last participant leaves an area, remove its active clock. Do not tick or retain an empty-area background clock. At session start, discard stale entries for areas no current participant occupies; first entry into an empty area uses normal SoH scene-entry behavior. This honors D-053's no-special-empty-area/between-session rule.
 6. `nightFlag` is derived from `dayTime`, not an independent merge field. A 16-bit time-of-day is not a monotonic number: same-area disagreements are mutable conflicts for D-060, not numeric maximum.
 7. Scene variants must agree with the shared campaign age and the area's shared day/night state. If a participant's locally selected variant disagrees with the active area's time, the client must transition to the matching variant rather than leaving players in contradictory versions of the same area.
@@ -261,7 +268,7 @@ Before the pure merge engine can be accepted, test at minimum:
 
 The remaining technical work before implementation is narrower and explicitly listed:
 
-1. Extract and compare actual scene `timeIncrement` values for every grouped day/night/era variant in §4.2. If grouped variants differ, revise that mapping or specify one deterministic shared rate.
+1. **Complete the scene-to-area/time-behavior map.** Account for every playable scene, identify any further scene-ID aliases that represent the same gameplay area, and record whether each area's normal SoH time is frozen or advancing. The five known day/night/era groups are only the explicit multi-scene aliases identified so far, not a complete area catalogue. Compare actual `timeIncrement` settings across every scene resource grouped into one area. Kokiri Forest (time frozen) and Hyrule Field (time advances) are distinct-area examples; verify their scene settings along with the rest of the inventory. If one area's mapped scenes have incompatible time behavior, revise the mapping or specify one deterministic shared rate.
 2. Finalize the RFC-001 amendment for active `world.areaClocks`, the session-resume seed/cleanup behavior, the derived `nightFlag`, and the structural schema-version bump. Decide the long-term handling of `totalDays`; keep `bgsDayCount` personal.
 3. Complete the named per-dungeon/per-puzzle milestone list from source events. The blue-warp reward split must be redesigned so shared boss completion is distinct from personal reward claims. Leave ambiguous v1 flags local until that mapping and its migration are reviewed.
 4. Define safe merge policies for additional mutable shared mechanisms. Water Temple is the only currently confirmed multi-bit mechanism state; active boss health/phase remains for the boss feature RFC.
@@ -271,12 +278,12 @@ The remaining technical work before implementation is narrower and explicitly li
 
 ### 11.1 Owner review requested
 
-The policy decisions in D-039 and D-053–D-062 are recorded. Owner review is requested on these technical proposals before any implementation plan is authorized:
+The policy decisions in D-039 and D-053–D-065 are recorded. The latest owner review accepted items 2 and 3 below. Item 1 is revised and remains open; items 4 and 5 have not yet been reviewed:
 
-1. **Clock grouping:** accept the five explicit scene-variant groups in §4.2, with every other scene unique by default until supported by evidence.
-2. **Clock lifecycle:** accept one clock per occupied area, later entrants adopting it, and removal when the last participant leaves; no empty-area background clock or stored clocks for unoccupied areas.
-3. **Dungeon progress:** accept a semantic `world.completion` milestone set, with personal reward claims kept separate and no raw blue-warp/switch/clear flag unions.
-4. **Conservative legacy treatment:** accept that ambiguous legacy completion/reward flags remain local until a reviewed per-dungeon migration exists. This means the first safe version will not recover every historical partial dungeon mechanism from old saves automatically.
-5. **Day counters:** accept keeping `bgsDayCount` personal and excluding `totalDays` from area-clock logic pending its schema/mask treatment.
+1. **Clock grouping and behavior — revised, not yet approved:** the five explicit scene-variant groups in §4.2 are only the known multi-scene aliases, not the complete area catalogue. Complete the scene-to-area map for every scene and record each area's normal frozen/advancing time behavior. Kokiri Forest and Hyrule Field are owner-identified examples of distinct areas with different clock behavior.
+2. **Clock lifecycle — accepted (D-063):** one clock per occupied area; the first entrant follows normal SoH scene setup, later entrants adopt the active area's clock, and the clock is removed when the last participant leaves. No empty-area background clock or stored clock for an unoccupied area.
+3. **Dungeon progress — accepted (D-064):** use a semantic `world.completion` milestone set for verified shared progress, keep personal reward claims separate, and do not union raw blue-warp/switch/clear flags.
+4. **Conservative legacy treatment — not yet reviewed:** ambiguous legacy completion/reward flags remain local until a reviewed per-dungeon migration exists. This means the first safe version will not recover every historical partial dungeon mechanism from old saves automatically.
+5. **Day counters — not yet reviewed:** consider keeping `bgsDayCount` personal and excluding `totalDays` from area-clock logic pending its schema/mask treatment.
 
 A review response does not authorize the merge engine, Anchor protocol, SaveManager writes, Checkpoint 5, full-game changes, merge, or PR. Those require separate explicit task authorization.
