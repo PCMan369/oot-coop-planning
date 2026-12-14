@@ -100,6 +100,15 @@ These tests translate confirmed rules into observable pass/fail scenarios. Expan
 - Linux ↔ iPadOS/iOS
 - Four mixed-platform clients in one campaign
 
+### Executed owner smoke test — CachyOS ↔ Intel macOS (recorded 2026-12-13)
+
+| ID | Scenario | Result | Evidence boundary |
+|---|---|---|---|
+| XP-SMOKE-01 | Run the same Shipwright revision (`477696e33992be6fd1ae50c1c72e47cd55c8d488`) on CachyOS x86_64 and Intel macOS x86_64; exercise existing Anchor connection/synchronization | PASS, owner-reported | Exact host/client direction, player count, reconnect sequence and synchronized event list were not captured. This is a basic smoke test, not exhaustive compatibility certification or a D-039 test. |
+
+Related CachyOS save regression tests: transferred vanilla legacy save load → modify → save → close/reopen → reload passed; new save creation in a separate empty slot passed without damaging the old save. Manual copy, delete and Reset / Return to Spawn tests remain outstanding/not reported.
+
+D-039's multi-participant WorldState merge is not implemented or tested by XP-SMOKE-01. Full details: [TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md](TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md).
 ## Test data hygiene
 
 Use locally supplied, legally acquired game data. Do not commit ROMs, ROM-derived assets, or generated game archives to the planning repository or source-control history.
