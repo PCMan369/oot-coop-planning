@@ -488,3 +488,13 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Two transfer slots/team; RESYNC_BUSY with bounded 2/4/8-second retry; backup replacement priority; disconnect/epoch/term/generation/overflow cancels and cleans staging. Relay references the bounded tail and only buffers a 4-chunk window; recipient staging uses a capped temporary file.
 - Source-audit prerequisite: current Shipwright Network::SendDataToRemote() performs one SDLNet_TCP_Send and ignores the return count. TCP partial writes must be handled/tested before chunk framing is reliable. No source/protocol implementation made.
 - **Next action:** define degraded-durability user-visible status and recovery transitions, then decide whether the RFCs are sufficiently review-ready to prepare Claude's D-071 independent feasibility packet. Snapshot sizes, limits and timers remain provisional pending measurement.
+
+
+## RFC-004 degraded-durability and recovery UX — 2026-12-14
+
+- Added proposed §7.4 player-facing states: **Protected**, **Reduced protection**, and **Restoring protection**, separate from **Switching coordinator**, **Recovering shared world**, and per-action pending/unknown/failed save outcomes.
+- Backup loss alone does not freeze normal gameplay. The primary continues D-034 durable-before-broadcast critical writes in visibly degraded mode. A replacement is not protected until exact-current `BACKUP_READY` durable write/read-back verification.
+- Primary loss fences the old term and gates new shared events during promotion. Even after safe promotion, status remains reduced until a second device is ready. If no replica proves the accepted watermark, shared gameplay pauses for checkpoint/D-039 recovery.
+- Recovery uses a common verified checkpoint where available, D-039 all-eligible-participant field-specific reconciliation, D-060 only for unresolved mutable W ties, and the existing D-023 per-participant review. No whole-save winner/picker is introduced; P/U/T remain local.
+- Added failure tests 45–53 for visibility, transitions, degraded gameplay, coordinator promotion, recovery, per-action ambiguity, and reconnect separation. Updated OPEN_QUESTIONS, SESSION_STATE_MODEL, FEATURE_RFCS, and CONVERSATION_LOG. No owner decisions or source/protocol/build/runtime code changed.
+- **Next action:** assemble the D-071 Claude independent feasibility/realism review packet from the current RFCs, source pins, build matrix, and owner test evidence; stop for Claude's report and owner review before any implementation or further protocol/build work.
