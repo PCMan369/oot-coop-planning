@@ -35,6 +35,7 @@ See `DECISIONS.md` for owner-confirmed rules, `SESSION_STATE_MODEL.md` for the s
 - Confirmed requirements: `DECISIONS.md`.
 - Session architecture: `SESSION_STATE_MODEL.md`.
 - Canonical event replication and recovery: `RFC-004_SHARED_EVENTS_CHECKPOINTS.md` (Draft; no implementation authorization).
+- Mandatory independent pre-implementation review: `CLAUDE_FEASIBILITY_REVIEW_PACKET.md` (prepared under D-071; Claude assessment and owner consideration still pending).
 - Current source pins/roles: `REPO_MAP.md` (re-check live before implementation).
 - Save evidence and current schema proposal: `SAVE_SYSTEM_AUDIT.md`, `RFC-001_SAVE_SCHEMA.md`.
 - Platform/build, tests, unresolved questions: `BUILD_MATRIX.md`, `BUILD_HISTORY.md`, `TEST_MATRIX.md`, `OPEN_QUESTIONS.md`.
