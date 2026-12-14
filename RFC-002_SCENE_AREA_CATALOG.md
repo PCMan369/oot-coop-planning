@@ -288,9 +288,9 @@ The grace-period duration and the race-safe ordering of a reconnect arriving at 
 
 ## RFC-002 Step 3 — foreground resynchronization barrier proposal
 
-**Status:** Technical proposal for owner review; one design direction (the session-wide sequence) is accepted as D-069. The remaining protocol proposal is not approved for implementation.  
+**Status:** Refined technical proposal for owner review; D-069's session-wide sequence is accepted. Snapshot publisher, relay fence, and coordinator handoff are specified below, but the protocol is not approved for implementation.  
 **Date:** 2026-12-14  
-**Inputs:** D-034, D-039, D-059, D-060, D-063, D-068, D-069; Step 2 Anchor/iOS lifecycle source audit above.
+**Inputs:** D-034, D-039, D-059, D-060, D-063, D-068, D-069; Step 2 Anchor/iOS lifecycle source audit above. Rechecked source heads on 2026-12-14: Shipwright anchor-ios-networking ad4168a4e46be9419e51965c6b9ad7ad891310030; owner-tested task-004-split-save 477696e33992be6fd1ae50c1c72e47cd55c8d488; Anchor relay main 55971905898c5716d9e14896034b02d676eeda36.
 
 ### Goal and non-negotiable boundaries
 
@@ -330,17 +330,71 @@ Do not include another participant's PlayerState, any participant's local U/T da
 
 ### Required resync fence and message order
 
-The state coordinator must create a snapshot cut and start the post-cut event stream as one serialized operation:
+The coordinator's game-thread single-writer creates the immutable canonical snapshot; the relay provides the recipient-side atomic buffer/fan-out fence. Use the following order:
 
-1. The client enters RESYNC_REQUIRED, stops applying shared-state packets, and gates shared-state-changing gameplay until synchronization completes. Keep the platform lifecycle/event pump running. Do not treat a surviving TCP socket as proof that the client is current.
-2. The client sends a resync request containing campaign/session identity, expected sessionEpoch, current connectionGeneration and resyncId, last applied sessionSequence, local compatibility identity, current scene/room/logical area, and IDs of locally submitted critical events whose outcomes were not acknowledged.
-3. The coordinator validates compatibility and captures an immutable canonical snapshot at watermark W. At the same serialized fence, it registers or buffers all subsequently accepted events with sequence greater than W. It must not capture a snapshot and only later subscribe to deltas; that gap would lose events.
-4. The coordinator sends the snapshot with W, then the ordered post-snapshot events. It sends a RESYNC_COMPLETE marker with final catch-up watermark K after all events through K and before live events greater than K. Events remain ordered on the same logical stream.
-5. The client validates snapshot identity and digest, applies only WorldState and relevant area-clock fields, and preserves local PlayerState/U/T. It discards buffered events at or below W, then applies events above W strictly in contiguous sequence order. It enters ACTIVE only after it has applied every event through K and validated the completion marker.
-6. The client then publishes fresh presence/player-position state for the current connection generation. Old transient position packets are discarded; they are not replayed.
+1. The client enters RESYNC_REQUIRED, stops applying shared-state packets, and gates shared-state-changing gameplay until synchronization completes. Keep the platform lifecycle/event pump running. A surviving TCP socket is not proof that the client is current.
+2. The client sends RESYNC_REQUEST with campaign/session identity, expected sessionEpoch, connectionGeneration, resyncId, last applied sessionSequence, local compatibility identity, current scene/room/logical area, and IDs of critical events whose outcomes were not acknowledged.
+3. **Before forwarding that request to the coordinator**, the relay marks that recipient RESYNCING and begins buffering accepted shared-state events for it under the team's serialization lock. This prevents the snapshot-request race where an event could be published after a snapshot cut but before the recipient is subscribed.
+4. The coordinator processes the request on its game-thread sequencer, after all earlier accepted mutations and pending publications have been resolved. It copies an immutable snapshot of canonical WorldState, occupied area clocks, D-059 provenance, compatibility identity, pending-event outcomes, and semantic digest at watermark W. The snapshot is built from the canonical WorldState object, never from the coordinator's whole SaveContext. The relay verifies current sessionEpoch/coordinatorTerm and that the snapshot watermark/digest matches its accepted stream high-water mark.
+5. Under the same team lock used to accept new shared events, the relay queues the snapshot, drains buffered contiguous events W+1 through catch-up watermark K, queues RESYNC_COMPLETE(K), and switches that recipient to LIVE. Events with sequence greater than K are queued after the completion marker. This is one atomic queue-order transition: no event can fall between the catch-up batch and live stream.
+6. The client validates and applies only WorldState and relevant active-area clock fields, preserving local PlayerState/U/T. It applies events strictly contiguously through K and enters ACTIVE only after validating the completion marker. It then publishes fresh presence/player-position state for the current connection generation; old transient packets are discarded.
 
-If a sequence gap is detected, request the missing range if the coordinator still has it; otherwise restart from a new full snapshot. If the receive buffer overflows, digest fails, snapshot is truncated, or connection changes mid-transfer, discard that attempt and restart with a new resyncId/connectionGeneration. Never silently skip a missing shared-state event.
+The snapshot cut itself is serialized with canonical mutations by the coordinator's single game-thread writer. The relay fence is serialized with publication/fan-out by its per-team control lock. Both boundaries are required; neither replaces the other. If there is a gap, stale epoch/term, digest mismatch, truncated snapshot, changed connection generation, or buffer overflow, abort the attempt and request a new full snapshot or enter coordinator recovery. Never silently skip shared state.
 
+### Canonical snapshot publisher and role separation
+
+The **session coordinator** is the existing D-034 current event coordinator / current authoritative participant for runtime commit coordination. It also acts as the canonical snapshot publisher and single-writer event sequencer for the live session. This is a runtime coordination role only:
+
+- It publishes the canonical WorldState that resulted from D-039's accepted all-participant merge and subsequent accepted session events. It must use the live session's dedicated canonical WorldState representation, never serialize its own whole SaveContext and call that the campaign state.
+- It does not get to choose the initial winning save, discard another participant's valid contribution, bypass field-specific merge policy, or resolve a mutable conflict outside D-060.
+- It is not automatically the Anchor room admin. The Anchor admin's D-060 authority remains limited to tie-breaking a specific unresolved mutable field during reconciliation. Store `sessionCoordinatorId` separately from `room.ownerClientId` / admin identity.
+- Session creation must explicitly record which participant has the D-034 coordinator role. Recommended default if the existing startup flow does not already designate one: the participant who initiates and completes the accepted D-039 session-start merge. This is a technical proposal, not a new owner decision.
+- Other participants submit shared-state event proposals to the coordinator. The coordinator validates and serializes accepted changes under the approved field/event rules; clients do not independently allocate competing canonical sequence numbers.
+
+The canonical event sequencer must be a **single game-thread writer**. Incoming network callbacks only validate framing/connection tags and enqueue immutable packet values. The game thread processes event proposals, accepted state mutations, sequence assignment, snapshot requests, and handoff barriers in one order. Do not build snapshots or read live PlayState/SaveContext from the network worker. This also addresses the current OnConnected/PrepClientState path, which can read live game state from the receive thread; new handshake/session snapshots must be captured on the game thread and then handed to transport as immutable data.
+
+For a critical shared event, preserve D-034: validate and durably commit the required state before publishing it. Only after the commit succeeds does the sequencer assign the next sessionSequence and publish the event. If the write fails, do not consume a sequence or broadcast success; resolve the stable event ID as failed/retryable. Noncritical shared-state changes may be sequenced in memory and persisted within D-034's existing maximum 30-second window. Snapshot requests are serialized in the same writer order, so a snapshot cannot observe half of an event.
+
+The coordinator keeps an outbound pending-publication record for each event ID/sequence until the relay acknowledges acceptance. Retries reuse the same event ID, sequence, and digest; they never allocate a replacement sequence. The relay acknowledges only after it has validated and recorded the event under the per-team lock. A transport send return is not proof of acceptance—the current client ignores SDLNet_TCP_Send's return value—so the protocol must use an application-level relay acknowledgement. The coordinator must resolve pending publications before responding to a snapshot request, and a snapshot may not claim a watermark that includes an event the relay has not accepted.
+
+**Source basis:** [Anchor client event dispatch and queueing](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Anchor.cpp), [Anchor TCP worker](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Network.cpp), and [legacy whole-SaveContext team snapshot](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Packets/UpdateTeamState.cpp). These are the HarkinianPad-pinned Shipwright source files; the active iOS branch and owner-tested desktop source pins were rechecked at their current heads on 2026-12-14.
+
+### Coordinator handoff and fencing
+
+Keep these identities separate:
+
+- `sessionEpoch`: one live incarnation of the campaign session; changes only when a genuinely new/recovered session is formed through D-039.
+- `sessionSequence`: D-069's single monotonic order of accepted canonical shared-state changes inside that epoch.
+- `coordinatorTerm`: a relay-issued fencing generation incremented on each successful coordinator handoff. It prevents a disconnected former coordinator from publishing into the successor's stream.
+- `connectionGeneration`: one client's TCP connection generation; a transport reconnect changes this without automatically changing the session epoch or coordinator term.
+
+**Graceful handoff proposal**
+
+1. The current coordinator stops accepting new shared mutations at sequence H and completes all accepted critical commits through H.
+2. A nominated connected participant must have applied every shared event through H and match the canonical semantic digest at H. It flushes the resulting WorldState mirror to its own save and confirms durable readiness for H.
+3. The relay performs one atomic compare-and-swap under the team's control lock: verify the old coordinator/term and candidate readiness, increment coordinatorTerm, and install the new coordinator ID. Only then may the new coordinator publish H+1. The old coordinator is fenced and rejoins as an ordinary client.
+4. The promoted client's snapshot is still a mirrored canonical WorldState, not its personal SaveContext. D-039's merge authority rules do not change.
+
+**Unexpected coordinator loss proposal**
+
+1. When the relay detects coordinator transport loss, it immediately stops accepting new sequenced publications from that coordinator term. It records the last accepted sequence H and digest and marks the session COORDINATOR_UNAVAILABLE. It does not appoint an arbitrary client or accept competing sequences.
+2. Prefer a connected participant whose applied sequence and semantic digest match H. If a candidate is behind but the relay still has a complete contiguous event tail from that candidate's last applied sequence through H, it may catch up first. A candidate with a gap, stale digest, or no complete tail is ineligible.
+3. Before promotion, the candidate durably flushes its canonical WorldState mirror through H. The relay then increments coordinatorTerm and grants the role with H as the base; the next accepted event is H+1. Use a stable participant roster order to make candidate preference deterministic when multiple clients are equally eligible.
+4. If the former coordinator reconnects before any handoff succeeds, it must first resynchronize to the relay's accepted H and digest. If another coordinatorTerm has already been granted, the former coordinator cannot reclaim the old term; it rejoins as a follower and obtains a fresh snapshot.
+5. If no connected participant can prove contiguous state through H, do not perform a same-epoch handoff. Wait for the former coordinator to return within the D-068 reconnect window. If the coordinator cannot return and no valid replica exists, close the live epoch for shared mutations and require a fresh D-039 reconciliation from eligible saved WorldStates. Do not promote the relay's legacy Team.state or another participant's arbitrary older save as canonical.
+
+This design makes coordinator failover an availability operation over an already-identical canonical replica. It does not choose which participant's progress wins. A promoted replica must prove the same accepted sequence/digest and persist its mirror before promotion; possession of the highest revision or being Anchor admin is insufficient.
+
+### Relay findings and why a small control-plane change is required
+
+The current pinned relay is not yet capable of this contract:
+
+- [client.go](https://github.com/garrettjoecox/anchor/blob/55971905898c5716d9e14896034b02d676eeda36/client.go) forwards REQUEST_TEAM_STATE to an online teammate or returns the in-memory team snapshot plus queued packets; UPDATE_TEAM_STATE replaces Team.state and clears the queue. The generic targeted-team packet path does not verify that the sender is the current canonical coordinator.
+- [team.go](https://github.com/garrettjoecox/anchor/blob/55971905898c5716d9e14896034b02d676eeda36/team.go) holds Team.state and a bounded 512-event queue; when it overflows, it drops oldest events. That is not an acceptable silent recovery policy for a sequenced shared-state stream.
+- [room.go](https://github.com/garrettjoecox/anchor/blob/55971905898c5716d9e14896034b02d676eeda36/room.go) records an ownerClientId in room state, but that identity is not the session coordinator and must not be reused as one without an explicit role mapping.
+- [server.go](https://github.com/garrettjoecox/anchor/blob/55971905898c5716d9e14896034b02d676eeda36/server.go) keeps rooms and clients in memory and removes inactive rooms after five minutes. This remains transport/session infrastructure, not a durable campaign database.
+
+The minimal relay extension is therefore a per-team control plane for epoch/term/sequence validation, resync subscriptions and bounded ordered buffers. It must not deserialize/merge WorldState or make gameplay ownership decisions. Relay restart destroys that ephemeral control plane; clients must then use D-039 with participant saves to create a fresh sessionEpoch.
 ### Pending outgoing work and stale queues
 
 A client must not blindly replay an old outgoing queue after reconnect:
@@ -369,7 +423,7 @@ This requires changes beyond the current Anchor queues, which lack connection-ge
 
 ### Open implementation/design details
 
-This proposal does not decide the reconnect grace-period duration (D-068), host/coordinator handoff, durable representation of event idempotency outcomes, exact snapshot chunking/size limits, or cadence/encoding of area-clock updates. The current event coordinator and canonical event-serialization point must be specified without making its personal save authoritative. The single-sequence direction is accepted by D-069. The canonical snapshot publisher/serialization fence, coordinator handoff, durable event-ID outcomes, snapshot chunking/size limits, and area-clock update cadence remain to be technically specified and reviewed.
+This proposal does not decide the reconnect grace-period duration (D-068), host/coordinator handoff, durable representation of event idempotency outcomes, exact snapshot chunking/size limits, or cadence/encoding of area-clock updates. The current event coordinator and canonical event-serialization point must be specified without making its personal save authoritative. The single-sequence direction is accepted by D-069. The snapshot publisher and two-layer serialization fence are now specified as a draft. Remaining owner/design issues are initial coordinator assignment if the D-034 runtime role is not already designated, player-facing behavior when no safe coordinator replica exists, durable event-ID outcome retention, snapshot chunking/size limits, area-clock update cadence, and D-068 grace-period/race handling.
 
 No Shipwright source, Anchor protocol, HarkinianPad integration, build, or runtime behavior is changed or authorized by this design draft.
 

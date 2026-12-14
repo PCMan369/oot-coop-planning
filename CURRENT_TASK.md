@@ -57,14 +57,23 @@ This is the live task and handoff source. Follow it instead of relying on chat h
 
 ## RFC-002 Step 3 — foreground resynchronization barrier draft — 2026-12-14
 
-- Prepared a source-informed protocol proposal in RFC-002_SCENE_AREA_CATALOG.md; it is for owner review and does not authorize implementation.
+- Refined the source-informed protocol proposal in RFC-002_SCENE_AREA_CATALOG.md; it remains for owner review and does not authorize implementation. Rechecked source heads: Shipwright iOS anchor branch ad4168a4e46be9419e51965c6b9ad7ad891310030, owner-tested desktop branch 477696e33992be6fd1ae50c1c72e47cd55c8d488, Anchor relay main 55971905898c5716d9e14896034b02d676eeda36.
 - If the same live session remains, a returning client receives the canonical live WorldState already formed from all eligible D-039 inputs, plus current occupied-area clocks. It must not copy the coordinator's local SaveContext or re-merge stale participant mirrors.
 - If live session state no longer exists, session creation/recovery must use D-039 again: merge every eligible participant's compatible saved WorldState, run field-specific conflict and consent handling, and preserve all PlayerState/U/T.
 - Proposed a unique session epoch, per-connection generation, local resync ID, and one monotonic session sequence for accepted shared-state updates. The coordinator captures snapshot + watermark W and subscribes to later events under one serialized fence; the client applies contiguous events through a completion watermark before re-entering ACTIVE.
 - Snapshot scope is canonical WorldState plus active D-063 area clocks and D-059 provenance/digests. PlayerState and local U/T are explicitly excluded. Stale transient packets are discarded; uncertain critical submissions are resolved by stable event IDs rather than blindly replayed.
 - Failure is closed: no relay cache or arbitrary participant save fallback; missing canonical live state invokes coordinator/handoff or fresh D-039 recovery. Anchor's current queue/snapshot implementation does not satisfy the proposal.
-- Accepted direction: one session-wide monotonically increasing sequence for accepted canonical shared-state changes (D-069). Remaining open: canonical snapshot publisher/serialization fence; coordinator handoff; event-ID outcome persistence; clock update cadence; snapshot limits; D-068 grace-period length/race handling.
+- D-069's single session sequence is accepted. The refined draft defines: D-034 event coordinator as canonical publisher (separate from Anchor admin); game-thread single-writer mutation/snapshot capture; relay-side per-team epoch/term/sequence enforcement and resync buffering; and fenced coordinator handoff to a replica that matches the last accepted sequence/digest and durably flushes before promotion. Owner review remains needed for initial coordinator designation if not already defined, and what gameplay should do if no safe replica exists. Other open work: durable event-ID outcomes, snapshot size/chunking, area-clock update cadence, and D-068 grace-period length/race handling.
 - No Shipwright source, Anchor protocol, HarkinianPad integration, build, or runtime behavior was changed. No implementation authorized.
+
+## RFC-002 Step 3 refinement — publisher, fence, and handoff — 2026-12-14
+
+- Current Anchor source does not enforce a canonical coordinator role or session sequence; the relay can return a legacy team SaveContext/queue, update Team.state from any team-targeted sender, and drop the oldest entries when its 512-event queue overflows. Anchor's current team snapshot serializes whole gSaveContext. None of these paths can be reused as the D-039 canonical snapshot source.
+- Refined the proposal: the D-034 current event coordinator is the canonical snapshot publisher/sequencer, distinct from the Anchor admin; canonical WorldState mutations and snapshots are serialized by one game-thread writer. The relay gains only ephemeral per-team epoch/term/sequence control, sender fencing, and atomic resync recipient buffering.
+- Snapshot protocol: arm relay buffer before forwarding RESYNC_REQUEST; coordinator captures immutable canonical state at W on its writer; relay sends snapshot, contiguous events through K, completion marker K, then live events >K under one per-team lock.
+- Handoff protocol: coordinatorTerm fences old publishers; successor must match the accepted sequence and digest, catch up without gaps, and durably flush the canonical WorldState mirror before promotion. No safe successor means no blind election or stale-save fallback; wait coordinator's D-068 grace period or require fresh D-039 reconciliation.
+- Remaining owner question: what shared gameplay should do if no safe coordinator/replica is available. The fail-closed technical default pauses shared-state commits rather than allow split-brain; exact player-facing behavior is not decided. Initial coordinator assignment also needs confirmation only if D-034's current event coordinator is not already explicit in startup.
+- No code, protocol, build, or runtime behavior changed. This remains design-only.
 
 ## Checkpoint 4 Step 1 acceptance record — 2026-12-04
 
