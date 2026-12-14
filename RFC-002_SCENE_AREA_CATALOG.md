@@ -256,8 +256,8 @@ Relevant source:
 ### Recommended clock/session behavior after suspension
 
 - Do not run a background or wall-clock-driven OoT clock on iOS. The normal game simulation is paused while the app is backgrounded; no elapsed real time is added on resume.
-- On foreground, first restore normal SoH frame execution. Then establish that the client is still in the same compatible Anchor session and obtain a fresh authoritative state for every currently occupied area relevant to that participant.
-- The foreground resync must run even when the TCP connection survived; relying only on OnConnected() is insufficient.
+- On foreground, first restore normal SoH frame execution. Then establish that the client is still in the same compatible Anchor session and obtain a fresh coherent session-state result for every currently occupied area relevant to that participant. This must use D-039's all-participant reconciliation rules; do not treat the current legacy UPDATE_TEAM_STATE snapshot or one participant's SaveContext as globally authoritative.
+- The foreground resync must run even when the TCP connection survived; relying only on OnConnected() is insufficient. A foreground snapshot must establish a clear ordering boundary so events older than the snapshot are discarded and events newer than its watermark are applied.
 - Clock/world updates need a session/connection generation plus per-stream sequence or equivalent revision watermark. Process a fresh snapshot first, then only newer events; discard stale queued messages and detect gaps rather than silently applying a partial history.
 - If a connection is lost, reconnect using the current handshake, then reconcile from the current session state rather than replaying arbitrary old local outgoing events as if they were still current.
 - Keep this recovery logic in shared Shipwright/Anchor game code. The iOS lifecycle events only signal pause/resume; they must not calculate clock rates or simulate time.
