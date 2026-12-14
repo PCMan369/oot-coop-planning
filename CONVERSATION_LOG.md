@@ -297,3 +297,11 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - Rechecked source identities: Shipwright anchor-ios-networking at ad4168a4e46be9419e51965c6b9ad7ad891310030 and Anchor relay main at 55971905898c5716d9e14896034b02d676eeda36. Current relay state/queues are volatile and bounded; legacy Team.state is a whole-save cache. No current term/sequence/durable-replica acknowledgement protocol exists.
 - Draft mechanics cover backup selection/eligibility, critical-event durable acknowledgement and idempotency, noncritical catch-up, replacement/degraded mode, coordinator failover, common checkpoint verification, and D-039/D-060 fallback. It preserves WorldState/PlayerState separation and D-034 full-snapshot plus .prev storage.
 - Updated the RFC index, README task index, session model, open questions, current task checkpoint, and project context. Design/documentation only; no source, wire protocol, build, or runtime behavior changed and no implementation was authorized.
+
+
+## 2026-12-14 — RFC-004 mixed WorldState/PlayerState transaction solved
+
+- Resolved the open case where a critical event changes an initiating participant's PlayerState while another participant is primary coordinator. The technical design uses a durable, private local PREPARED transaction on the PlayerState owner, followed by a primary/backup shared-state commit certificate and idempotent local finalization.
+- The origin never sends PlayerState data to the primary or backup. The origin's prepare receipt is required only for its own mixed transaction, not as a general mirror quorum; the origin's finalization acknowledgement is for retention/compaction only.
+- Defined behavior for origin=primary, origin=backup, or a third participant; offline origins; crash before/after prepare; backup commit with lost acknowledgement; startup recovery; and unproven pending transactions. Pending PlayerState data is never merged as committed progress.
+- This preserves D-034/D-070 without changing either decision. Updated RFC-004, SESSION_STATE_MODEL, OPEN_QUESTIONS and CURRENT_TASK. Design/documentation only; no source, Anchor protocol, build, or runtime behavior changed.

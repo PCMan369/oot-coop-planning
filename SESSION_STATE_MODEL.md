@@ -126,6 +126,8 @@ If no safe replica can be promoted, use the fallback: restore the best verifiabl
 
 The technical proposal for role selection/eligibility, replica acknowledgement and retry, replacement backup, coordinatorTerm failover, event-outcome retention, and common-checkpoint verification is in [RFC-004_SHARED_EVENTS_CHECKPOINTS.md](RFC-004_SHARED_EVENTS_CHECKPOINTS.md). RFC-004 is a Draft; it does not add requirements beyond D-070 or authorize implementation.
 
+For a critical event that also changes the origin's PlayerState, RFC-004 §5.1.1–§5.1.2 uses a durable private PREPARED transaction on the origin's device, followed by the primary/backup shared commit certificate. The origin's PlayerState is never sent to another participant; it is finalized atomically with its local canonical WorldState mirror after a commit certificate is available. This is an event-specific transaction prerequisite, not an all-participant mirror quorum, and it does not change D-034 or D-070.
+
 ## Specific campaign rules
 
 ### Shared area clocks and campaign age
