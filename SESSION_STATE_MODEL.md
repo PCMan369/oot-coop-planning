@@ -128,6 +128,8 @@ If no safe replica can be promoted, use the fallback: restore the best verifiabl
 
 The technical proposal for role selection/eligibility, replica acknowledgement and retry, replacement backup, coordinatorTerm failover, event-outcome retention, and common-checkpoint verification is in [RFC-004_SHARED_EVENTS_CHECKPOINTS.md](RFC-004_SHARED_EVENTS_CHECKPOINTS.md). RFC-004 is a Draft; it does not add requirements beyond D-070 or authorize implementation.
 
+RFC-004 §4.2–§4.3 proposes using the existing per-save player.playerId (A4, D-036) as the opaque stable participantId, with eligible backup candidates sorted by its 128-bit value. Anchor's clientId remains transport-only. A healthy backup is not preempted on reconnect; replacement revokes the prior backupAssignmentGeneration and installs a new backup only after exact-watermark catch-up and durable verification. This is a technical proposal, not a new owner decision.
+
 For a critical event that also changes the origin's PlayerState, RFC-004 §5.1.1–§5.1.2 uses a durable private PREPARED transaction on the origin's device, followed by the primary/backup shared commit certificate. The origin's PlayerState is never sent to another participant; it is finalized atomically with its local canonical WorldState mirror after a commit certificate is available. This is an event-specific transaction prerequisite, not an all-participant mirror quorum, and it does not change D-034 or D-070.
 
 ## Specific campaign rules
