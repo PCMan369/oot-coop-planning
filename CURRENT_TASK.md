@@ -454,3 +454,5 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - D-020 boss health/phase updates remain a review boundary for RFC-006; proposed default is sequenced runtime/noncritical updates, with boss defeat milestone W-critical. U/T and raw unverified flags cannot be synced.
 - Added required failure tests for local-only claims, mixed actions, batch flushes, critical barriers, and U/T isolation. No owner decisions or source files changed.
 - **Next action:** source-check the remaining event-to-field mappings and then define acknowledgement/retry and coordinator/backup failure-detection timeouts. Claude feasibility review remains mandatory before any implementation.
+
+- Clarified RFC-004 §5.1: a P-only critical reward is durably committed locally and does not require the shared coordinator/backup path; §5.1 primary/backup flow is for critical WorldState events, with optional origin PREPARED when PlayerState also changes.

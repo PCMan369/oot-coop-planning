@@ -246,11 +246,11 @@ Selection is deterministic without relying on join timestamps, player names, Anc
 
 ## 5. Replication and acknowledgement order
 
-All canonical shared changes pass through one game-thread sequencer. A critical event cannot be overtaken by a later critical event while its durable outcome is unresolved.
+All canonical shared changes pass through one game-thread sequencer. A critical shared event cannot be overtaken by a later critical shared event while its durable outcome is unresolved. A PlayerState-only critical claim is committed locally under §5.4; it does not enter the shared sequencer or require coordinator/backup availability.
 
 ### 5.1 Critical shared event
 
-A critical event may change only WorldState, only one participant's PlayerState, or both. If it changes both, the player whose personal data changes is the **event origin**. The origin is a transaction participant because their own save must durably preserve the personal side; this does not make them the canonical WorldState coordinator.
+A critical shared event changes canonical WorldState and may also change one participant's PlayerState. If it changes both, the player whose personal data changes is the **event origin**. The origin is a transaction participant because their own save must durably preserve the personal side; this does not make them the canonical WorldState coordinator. A WorldState-only critical event has no personal PlayerState prepare step.
 
 Recommended flow:
 
