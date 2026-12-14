@@ -25,6 +25,14 @@ A multiplayer release should have one canonical source tag/commit and an embedde
 
 All clients in a session must match the required compatibility set. Platform-specific builds are not expected to be byte-identical, but they must be produced from the same compatible multiplayer release. Do not rely solely on a friendly app version string.
 
+## Shared clock detector portability gate
+
+The proposed room-clock observer is common Shipwright gameplay code, not a per-platform service. It must use the live SoH scene/room command path and ordinary game state; it must not depend on OS timers, wall-clock time, UIKit/AppKit/Win32/POSIX APIs, SDL timing, or a background worker. The same event interpretation must be compiled from the same compatible Shipwright revision on desktop and HarkinianPad.
+
+Compile/validation targets are the confirmed matrix above: Windows x86_64, Linux x86_64 (CachyOS first), macOS x86_64 and arm64, and iOS/iPadOS arm64. The owner-tested CachyOS and Intel macOS results are useful prior evidence, but they do not qualify the other targets or prove the new co-op feature works on them. The current project matrix does not establish Linux ARM as a required target.
+
+Anchor transport and iOS app suspension/foreground/reconnect are a separate validation gate; a platform-neutral local detector alone does not establish reliable iOS multiplayer synchronization.
+
 ## Free-only CI approach
 
 - Do not use the GitHub ARM64 Linux runner as a required job; the owner previously could not get ARM64 runners to start.
