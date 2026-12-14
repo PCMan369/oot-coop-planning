@@ -56,3 +56,12 @@ Do not make a prebuilt desktop executable the required family install method. Bu
 - The `codemagic/anchor-ios-symbol-check` workflow compiles the unsigned app and verifies Anchor/SDL2_net symbols; it explicitly does not package or upload an IPA. Do not confuse it with the active IPA workflow.
 - GitHub Actions workflow `.github/workflows/ios-build.yml` exists in HarkinianPad and uses a standard `macos-15` runner.
 - The owner is not paying for Codemagic or any other build provider; future plans must have a free local/public-repo path.
+
+## Owner-verified local platform baseline — 2026-12-13
+
+- Shipwright `task-004-split-save` at `477696e33992be6fd1ae50c1c72e47cd55c8d488` was built, linked and launched by the owner on CachyOS x86_64 and Intel macOS x86_64.
+- A basic existing-Anchor synchronization smoke test between those two builds was reported successful. This is not exhaustive platform certification and does not verify D-039's shared-world merge.
+- On Intel macOS, AppleClang 21.0.0.21000101, CMake 4.4.5 and Ninja 1.13.2 were used. Link warnings showed Homebrew dylibs built for macOS 14.0/26.0 while the executable targeted 10.15; local launch succeeded, but older-OS compatibility remains unverified.
+- Windows, Apple Silicon macOS, iOS and iPadOS are still not verified by this test record. The release matrix above remains unchanged because no tagged co-op release / protocol / save-schema compatibility identity has been validated.
+
+See [TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md](TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md) for the evidence and limits.
