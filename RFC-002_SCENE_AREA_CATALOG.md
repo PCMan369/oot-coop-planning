@@ -288,7 +288,7 @@ The grace-period duration and the race-safe ordering of a reconnect arriving at 
 
 ## RFC-002 Step 3 — foreground resynchronization barrier proposal
 
-**Status:** Refined technical proposal for owner review; D-069's session-wide sequence is accepted. Snapshot publisher, relay fence, and coordinator handoff are specified below, but the protocol is not approved for implementation.  
+**Status:** D-069 and D-070 owner-approved the session-wide sequence and primary/backup recovery policy. The snapshot/relay fence and handoff mechanics below remain technical proposals; the full wire protocol and implementation are not approved.  
 **Date:** 2026-12-14  
 **Inputs:** D-034, D-039, D-059, D-060, D-063, D-068, D-069; Step 2 Anchor/iOS lifecycle source audit above. Rechecked source heads on 2026-12-14: Shipwright anchor-ios-networking ad4168a4e46be9419e51965c6b9ad7ad891310030; owner-tested task-004-split-save 477696e33992be6fd1ae50c1c72e47cd55c8d488; Anchor relay main 55971905898c5716d9e14896034b02d676eeda36.
 
@@ -385,6 +385,20 @@ Keep these identities separate:
 
 This design makes coordinator failover an availability operation over an already-identical canonical replica. It does not choose which participant's progress wins. A promoted replica must prove the same accepted sequence/digest and persist its mirror before promotion; possession of the highest revision or being Anchor admin is insufficient.
 
+### Owner-approved replica durability and fallback policy (D-070)
+
+The owner selected a **primary coordinator + designated durable backup** as the normal live-session arrangement, with **verified-checkpoint recovery plus D-039 reconciliation** as the fallback. This replaces the earlier proposal to leave shared progression paused indefinitely while waiting for the original coordinator.
+
+- The backup continuously receives accepted canonical changes in D-069 `sessionSequence` order and maintains its own canonical WorldState replica, active occupied-area clocks, and verification metadata. It never mirrors another participant's PlayerState or local U/T as shared authority.
+- A critical shared event is not officially committed/broadcast until both the primary and the designated backup have durably saved the matching event/state identity. The backup's durable acknowledgement is an additional D-034 requirement; ordinary participant mirrors remain asynchronous and do not form an all-player quorum.
+- Noncritical WorldState changes retain D-034's batching and flush rules. Before promotion, a candidate must catch up to the relay's last accepted sequence/digest using a complete contiguous event tail if necessary, then durably flush through that watermark.
+- On primary loss, the relay fences the former coordinator term. It promotes only a candidate that proves the accepted sequence/digest, has no gap, and confirms durable readiness. The relay must not promote an arbitrary participant, the room admin merely because they are admin, or the legacy Team.state cache.
+- If the designated backup is lost while the primary remains active, the primary attempts to appoint another fully caught-up participant. If no eligible backup exists, the session may continue in clearly indicated **degraded-durability mode** under D-034's original primary-only durable-write-before-broadcast rule. The absence of a backup alone does not freeze gameplay.
+- If the primary then fails and no safe replica can be promoted, recover from the best verifiable durable checkpoint. Roll mutable shared state back to the last checkpoint whose identity/content is verifiable; do not accept uncertain later mutable changes based on a newer timestamp/revision. Salvage additional valid monotonic progress through D-039's all-participant, field-specific merge. If no common checkpoint can be established, use D-039 across all eligible compatible WorldStates rather than choosing one entire save. Apply D-060 to any remaining mutable conflicts, preserve all PlayerState and local U/T, and start a new sessionEpoch.
+- No separate whole-save selection popup is being added. The existing D-039 reconciliation and D-060 field-specific conflict handling are reused.
+
+This policy is owner-approved; the exact replica/checkpoint representation, backup candidate selection, acknowledgement ordering, event-outcome retention, degraded-mode signalling, and relay fencing implementation remain technical work. No Shipwright or Anchor source/protocol change is authorized by this approval.
+
 ### Relay findings and why a small control-plane change is required
 
 The current pinned relay is not yet capable of this contract:
@@ -417,13 +431,13 @@ This requires changes beyond the current Anchor queues, which lack connection-ge
 ### Failure and recovery behavior
 
 - Incompatible campaign/session/schema/protocol identity: refuse to apply the snapshot and require the appropriate compatibility or new-session flow.
-- Missing live session state, changed session epoch, or unavailable canonical state coordinator: do not fall back to Anchor's relay cache or one participant's saved snapshot. Do not let the client rejoin against stale state. Resolve the existing coordinator/handoff problem or invoke a fresh D-039 all-participant reconciliation.
+- Missing live session state or unavailable coordinator: first attempt D-070's fenced promotion of a fully verified durable backup. If none is safe, invoke D-070's verified-checkpoint fallback and D-039 all-participant reconciliation; never fall back to Anchor's relay cache or one participant's whole saved snapshot.
 - Snapshot digest failure, truncation, sequence gap that cannot be replayed, or unresolved critical event: remain gated; retry a full snapshot or enter explicit session recovery. Never silently mark resync successful.
 - A relay restart/room expiry can destroy the relay's in-memory cache. The relay cannot reconstruct canonical live state after that loss. D-034's durable participant saves remain the recovery inputs; the relay is not promoted to durable authority by this proposal.
 
 ### Open implementation/design details
 
-This proposal does not decide the reconnect grace-period duration (D-068), host/coordinator handoff, durable representation of event idempotency outcomes, exact snapshot chunking/size limits, or cadence/encoding of area-clock updates. The current event coordinator and canonical event-serialization point must be specified without making its personal save authoritative. The single-sequence direction is accepted by D-069. The snapshot publisher and two-layer serialization fence are now specified as a draft. Remaining owner/design issues are initial coordinator assignment if the D-034 runtime role is not already designated, player-facing behavior when no safe coordinator replica exists, durable event-ID outcome retention, snapshot chunking/size limits, area-clock update cadence, and D-068 grace-period/race handling.
+This proposal does not decide the reconnect grace-period duration (D-068), durable representation of event idempotency outcomes, exact snapshot chunking/size limits, or cadence/encoding of area-clock updates. D-069's single sequence and D-070's primary/backup plus verified-checkpoint fallback policy are owner-approved. The snapshot publisher and two-layer serialization fence remain technical proposals. Remaining engineering work includes initial coordinator assignment if the D-034 startup flow does not already define it, backup selection/replacement and eligibility, backup lag/catch-up and durable acknowledgement ordering, checkpoint identity/verification and retention, degraded-mode signalling, durable event-ID outcome retention, snapshot chunking/size limits, area-clock update cadence, and D-068 grace-period/race handling. The player-facing choice between indefinite pause and a recovery path is resolved by D-070.
 
 No Shipwright source, Anchor protocol, HarkinianPad integration, build, or runtime behavior is changed or authorized by this design draft.
 
