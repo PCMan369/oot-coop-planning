@@ -498,3 +498,12 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Recovery uses a common verified checkpoint where available, D-039 all-eligible-participant field-specific reconciliation, D-060 only for unresolved mutable W ties, and the existing D-023 per-participant review. No whole-save winner/picker is introduced; P/U/T remain local.
 - Added failure tests 45–53 for visibility, transitions, degraded gameplay, coordinator promotion, recovery, per-action ambiguity, and reconnect separation. Updated OPEN_QUESTIONS, SESSION_STATE_MODEL, FEATURE_RFCS, and CONVERSATION_LOG. No owner decisions or source/protocol/build/runtime code changed.
 - **Next action:** assemble the D-071 Claude independent feasibility/realism review packet from the current RFCs, source pins, build matrix, and owner test evidence; stop for Claude's report and owner review before any implementation or further protocol/build work.
+
+
+## D-071 independent feasibility-review checkpoint — 2026-12-14
+
+- **Review packet prepared:** [CLAUDE_FEASIBILITY_REVIEW_PACKET.md](CLAUDE_FEASIBILITY_REVIEW_PACKET.md). It consolidates D-001/D-034/D-039/D-059–D-071 constraints, RFC-001/RFC-002/RFC-004 architecture, source paths and recorded pins, build matrix, actual owner test evidence, known source constraints, suspected pin-integrity issue, major crash-consistency questions, and a required categorized Claude report.
+- **Review not yet performed:** this assistant cannot claim to have run Claude. The packet is ready for the owner to provide to Claude with the planning/source repositories available.
+- **Important audit item surfaced while preparing:** the Shipwright iOS source pin recorded in HarkinianPad sources.lock.json and planning docs is 41 hex characters and did not resolve as a Git commit in lookup; Torch is recorded as a 38-character abbreviated ID. The packet explicitly asks Claude to verify both rather than guessing/correcting either.
+- **Boundary:** this is a read-only independent review gate under D-071. No source/protocol/build/implementation work is authorized. Existing TASK-004 Checkpoint 5 and D-039 merge remain unauthorized.
+- **Exact next action:** run the read-only Claude review using [CLAUDE_FEASIBILITY_REVIEW_PACKET.md](CLAUDE_FEASIBILITY_REVIEW_PACKET.md), then bring its complete findings back for owner consideration. Do not start implementation before explicit owner authorization after review.
