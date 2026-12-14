@@ -328,3 +328,12 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - Full WorldState projection vectors remain open pending finalized RFC-001/RFC-002 area-clock and milestone schemas; SHA-256 provider selection awaits a shared-dependency audit. No implementation or crypto dependency selected.
 - Added confirmed owner requirement D-071: run an independent Claude feasibility/realism assessment at a sensible design stopping point and present findings before any co-op implementation/protocol/build work. Claude cannot override owner decisions; owner explicitly authorizes any implementation after considering the review.
 - Updated RFC-004, OPEN_QUESTIONS, SESSION_STATE_MODEL, CURRENT_TASK, CONVERSATION_LOG, FEATURE_RFCS, DECISIONS, and AI_HANDOFF.
+
+
+## 2026-12-14 — RFC-004 event criticality classification
+
+- Added proposed §5.4 transaction classes: P-critical local claims; W-critical shared claims/milestones; mixed-critical W+P events; W-batchable shared state; local/transient/unsynchronized events.
+- Mapped D-031 A/B/C categories and D-018/D-028 Skulltula mode behavior; distinguished D-019/D-064 shared completion milestones from personal reward claims; retained D-034's key-spend/shared-door atomicity; proposed D-061 campaign age change as W-critical.
+- Area-clock updates remain D-069 sequenced but are proposed W-batchable with the D-034 30-second/earlier-trigger durability bound. Pending batch state must be included through the prior sequence when a later critical event is committed.
+- D-020 boss health/phase versus defeat durability remains an RFC-006 review boundary; raw U/T flags are never synchronized.
+- Added corresponding failure tests and marked the high-level classification as a proposal; no owner decisions, schema, source code, protocol, build, or runtime behavior changed.

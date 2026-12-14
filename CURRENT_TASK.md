@@ -443,3 +443,14 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - The semantic projection's final full field list and full WorldState golden vectors remain open until RFC-001/RFC-002 settle active area-clock and milestone schemas. Primitive JCS/SHA vectors are documented in RFC-004 §3.1. Cross-platform SHA provider choice needs a dependency audit; no provider/dependency was selected.
 - Added D-071: once design reaches a sensible stopping point, Claude must independently assess feasibility and realistic implementation complexity before any co-op implementation/protocol/build task begins. Claude's review is advisory; owner approval remains required.
 - **Next action:** continue RFC-004's event criticality classification (especially area-clock and mixed PlayerState/WorldState behavior) while tracking RFC-002 schema dependencies. Do not start implementation. At a review-ready design checkpoint, prepare the Claude feasibility review packet and stop for its findings before any implementation authorization.
+
+
+## RFC-004 event criticality matrix — 2026-12-14
+
+- Added proposed §5.4 classification based on actual state effects: P-critical local claim; W-critical shared claim/milestone; mixed-critical W+P transaction; W-batchable state; and local/transient/unsynchronized state.
+- D-031 category-A rewards are local P-critical unless a separate shared effect is part of the same logical action. Category-B globally consumed pickups are normally mixed because the location is W while the award belongs to the collector. Key spend/shared door is explicitly mixed per D-034. D-019/D-064 shared completion milestone is separate from each personal reward claim.
+- First Skulltula claim is mixed due to D-028 mode lock; shared mode claims are mixed (global consumed location + personal token); subsequent individual-mode claims are local P-critical. D-061 campaign age transition is proposed W-critical; optional teleport remains separate participant-local behavior.
+- Active area clocks and verified mutable door/switch/map state are proposed W-batchable. Clock updates remain in D-069 order but coalesce for durable writes within 30 seconds; last-occupant clock removal flushes on scene exit, and pending batch state must be included through the prior sequence in the next critical snapshot.
+- D-020 boss health/phase updates remain a review boundary for RFC-006; proposed default is sequenced runtime/noncritical updates, with boss defeat milestone W-critical. U/T and raw unverified flags cannot be synced.
+- Added required failure tests for local-only claims, mixed actions, batch flushes, critical barriers, and U/T isolation. No owner decisions or source files changed.
+- **Next action:** source-check the remaining event-to-field mappings and then define acknowledgement/retry and coordinator/backup failure-detection timeouts. Claude feasibility review remains mandatory before any implementation.
