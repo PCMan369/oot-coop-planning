@@ -552,7 +552,7 @@ No compression is proposed for v1. It complicates content hashing and cross-plat
 #### Transfer envelope and chunk validation
 
 1. The primary captures one immutable canonical snapshot at sequence W on the game-thread sequencer. Its transfer envelope includes transferId, campaignId, sessionEpoch, compatibilityFingerprint, W, semanticDigest, exact total uncompressed byte length, chunk size/count, and a versioned snapshot-payload digest. The transferId is unique and bound to the recipient participantId and current connectionGeneration.
-2. The exact canonical uncompressed snapshot byte stream is hashed separately from semanticDigest. **snapshotPayloadDigest** covers the entire transmitted envelope body, while semanticDigest is recomputed from the parsed WorldState projection as specified in §3.1. Both must validate; one does not substitute for the other.
+2. The canonical uncompressed snapshotPayload is a versioned JCS byte stream containing the complete WorldState snapshot and required session/checkpoint metadata, but excluding transport-only transferId/chunk fields. **snapshotPayloadDigest** is SHA-256 over those exact payload bytes with a snapshot-transfer domain prefix. The separately recomputed semanticDigest covers only the semantic WorldState projection as specified in §3.1. Both must validate; one does not substitute for the other.
 3. Each chunk identifies transferId, zero-based chunk index, byte offset, exact raw length, and a digest of the raw chunk bytes. Payload encoding is base64 in the JSON packet. The receiver rejects a wrong offset, unexpected length, out-of-range index, over-limit total size, invalid base64, or a chunk digest mismatch.
 4. The receiver acknowledges a chunk only after its exact bytes have been accepted into the bounded temporary staging area. A duplicate with the same transferId/index/digest is idempotently acknowledged; the same index with different bytes aborts the transfer and fails closed.
 5. Keep at most four unacknowledged chunks per transfer. Acknowledgement reports the highest contiguous received index and a selective bitmap for the rest of the four-chunk window. The sender transmits further chunks only as the window opens; it must not enqueue all 64 chunks into the existing Anchor outgoing queue or relay client send queue.
@@ -563,7 +563,7 @@ No compression is proposed for v1. It complicates content hashing and cross-plat
 
 - The relay arms recipient-specific tail capture before the primary captures the immutable snapshot at W. Events after W continue to be retained and streamed in strict sequence/digest order.
 - The receiver stages the snapshot and the W+1..K event tail without exposing intermediate state to gameplay. It validates the complete contiguous chain and explicit completion marker K, constructs the resulting WorldState through K, and only then performs one game-thread state swap/local atomic mirror update that preserves the recipient's PlayerState and U/T.
-- A **SNAPSHOT_RECEIVED** acknowledgement means bytes are staged and transferDigest is valid. It does **not** mean resync is complete.
+- A **SNAPSHOT_RECEIVED** acknowledgement means bytes are staged and snapshotPayloadDigest is valid. It does **not** mean resync is complete.
 - A **RESYNC_APPLIED(K,digest)** acknowledgement means the full snapshot plus every contiguous event through K was validated and atomically applied in memory. This does not make the recipient a backup.
 - A **BACKUP_READY(K,digest,backupAssignmentGeneration)** acknowledgement is sent only after the candidate additionally durably writes/flushes the local WorldState replica, reads it back, and verifies the exact checkpoint identity/digest. Only this stronger acknowledgement permits backup installation.
 - If the tail needed to reach K exceeds the bounded retained tail, the recipient buffer cap, or the 120-second transfer window, abort the whole staged operation, discard the temporary snapshot, and restart with a new snapshot at a newer watermark W. Never apply snapshot W and then continue with a partial tail while presenting the client as synchronized.
@@ -585,7 +585,7 @@ At the audited Shipwright source pin, Network::SendDataToRemote() calls SDLNet_T
 
 ## 9. Minimal relay control plane
 
-The relay should store only volatile per-team control metadata and bounded live catch-up data described in §3.2–§3.3:
+The relay should store only volatile per-team control metadata and bounded live catch-up/transfer data described in §3.2–§3.3 and §8.5:
 
 - campaign/session compatibility identity and sessionEpoch;
 - sessionCoordinatorId, backupParticipantId, coordinatorTerm, backup assignment generation;
