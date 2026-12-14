@@ -46,3 +46,10 @@
 - Before stopping mid-task, set status to `PAUSED — HANDOFF READY`; record source commit, work completed, unresolved points, and the next exact action.
 - At task completion, mark it `COMPLETE`, link the finished report, list follow-up tasks, and do not start them automatically.
 - A new account reads the latest checkpoint, states what is complete and what remains, then continues without repeating completed work.
+
+## Mandatory independent review before co-op implementation
+
+- D-071 requires an independent Claude feasibility/realism review after the current co-op design reaches a sensible review-ready stopping point and before any co-op source, protocol, build, or implementation task begins.
+- Prepare a coherent review packet: current task/handoff, owner decisions, session model, all relevant draft RFCs (especially RFC-002 and RFC-004), pinned Shipwright/Anchor/HarkinianPad source identities, platform/build matrix, and actual owner test evidence.
+- Ask Claude to independently challenge feasibility, complexity, cross-platform assumptions, relay/storage requirements, event and recovery state machines, concurrency/failure handling, and hidden requirements. Require concrete source-path/commit references and a categorized findings report (blocker, high risk, improvement, unresolved).
+- Claude's review is advisory and cannot override owner decisions. Present the findings to the owner; no implementation proceeds until the owner has considered the report and explicitly authorizes the next step.

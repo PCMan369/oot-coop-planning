@@ -87,11 +87,88 @@ Proposed checkpoint identity:
 
 **checkpointId = (campaignId, sessionEpoch, compatibilityFingerprint, sessionSequence, semanticDigest)**
 
-The semantic digest should be computed over a deterministic canonical encoding of WorldState plus active occupied-area clock values and semantic provenance that affects the campaign result. It must exclude coordinator ID, coordinatorTerm, backup ID, TCP connection data, wall-clock timestamps, packet ordering metadata, and other publication-only fields. It must not include PlayerState or local U/T.
+#### Digest algorithm
 
-Proposed digest algorithm: SHA-256 over a versioned canonical byte encoding. The exact byte encoding and cross-platform test vectors remain to be specified. Digest equality detects content mismatch/corruption; it is not a substitute for relay sender authorization or cryptographic identity.
+**Proposed default:** SHA-256 over a versioned JSON Canonicalization Scheme (JCS) representation, following [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785.html). SHA-256 is specified by [RFC 6234](https://www.rfc-editor.org/rfc/rfc6234.html). This uses established formats rather than inventing a custom binary serializer.
+
+The digest input is exactly:
+
+    ASCII("OOTCOOP-WORLDSTATE-DIGEST") || 0x00 || ASCII("v1") || 0x00 || JCS(semanticProjectionV1)
+
+There is no byte-order mark, length prefix, whitespace, or trailing newline between the fixed domain/version prefix and the canonical JSON bytes. The resulting SHA-256 digest is represented as 64 lowercase hexadecimal characters. The prefix separates this digest's purpose from any other SHA-256 use; "v1" versions the projection and encoding contract.
+
+JCS requirements for this projection:
+
+1. Validate the typed WorldState and construct an explicit semantic projection. Do not hash the full save file, raw JSON text, or an object whose field inclusion depends on incidental serialization.
+2. Recursively sort object property names exactly as RFC 8785 specifies, serialize JSON primitives as JCS requires, preserve array order, and encode the final canonical JSON as UTF-8. Do not assume that an ordinary nlohmann::json::dump() or Python json.dumps() call is automatically JCS-compliant.
+3. Require all numeric values in the projection to be exact integers within the conservative safe range −(2^53−1) through +(2^53−1). No floating-point values, NaN, or Infinity are permitted. If a future semantic field needs a wider integer or a non-integer numeric representation, its encoding must be explicitly specified and the digest format version reviewed; do not allow platform-dependent numeric formatting.
+4. Reject duplicate object property names and invalid Unicode input before creating the projection. Preserve valid string code points exactly; do not apply locale-sensitive transformations or Unicode normalization. JCS property ordering is by UTF-16 code units, not locale or platform-native string collation.
+5. Arrays whose order is semantic retain their fixed/index order. The milestone collection is a mathematical set: validate unique stable IDs, then sort them by their canonical UTF-8 byte representation before placing them in the projection. Duplicate milestone IDs are invalid input, not entries to silently deduplicate.
+6. Missing required fields, unsupported semantic fields, or a schema whose digest projection is unknown must fail closed. Never silently omit a newly added semantic field. Adding/removing/changing semantic projection fields requires a reviewed digest-format version change and new golden vectors.
+
+#### Semantic projection v1
+
+The projection is an explicit object built from the canonical shared WorldState, never from a participant's whole save. Its intended field set is:
+
+- Campaign semantics: campaign ID, quest, Skulltula mode, and whether that mode is locked. Represent the lock as a boolean derived from whether skulltulaModeLockedAtRevision is null; do not hash the numeric revision at which it was locked, because revision metadata is not a different lock state.
+- Shared age.
+- WorldState's already-classified W-only flags and scene masks, preserving their fixed indices and words.
+- worldMapAreaData.
+- gsConsumed, preserving its fixed location indices.
+- The unique stable semantic completion milestone IDs, sorted as described above.
+- The active occupied-area clock map and its semantic clock values, keyed by stable logical areaId.
+
+The exact required shape of areaClocks, the final stable milestone catalogue, and complete validation shape for every projected field remain linked to RFC-002/RFC-001 schema review. This list defines the intended semantic coverage, but does not pretend those still-open schemas are final. Full WorldState golden fixtures must be produced only after those schemas and the projection field list are locked.
+
+Exclude publication, save-container, or participant-private metadata:
+
+- world.revision, world.sourcePlayerId, and world.updatedAt.
+- campaign.createdAt (campaign identity is carried by campaign ID).
+- The stored numeric skulltulaModeLockedAtRevision value (only its locked/unlocked meaning is semantic).
+- world.schemaVersion and world.maskVersion, because compatibility is checked separately in compatibilityFingerprint.
+- Coordinator ID/term, backup ID/assignment generation, relay client/connection IDs and generations, packet order, sessionSequence, eventId, wall-clock times, checkpoint-write metadata, and other publication/transport bookkeeping.
+- Every participant's PlayerState, inventory, personal reward claims, and local U/T data.
+
+The compatibility fingerprint must separately include the WorldState schema/mask identity, relevant quest/rule and merge-policy versions, and digestFormatVersion. A schema or policy mismatch is not made compatible merely because two projections happen to hash equally. Provenance remains separately recorded per D-059; the semantic digest does not claim that the same participants contributed to two equal campaign states.
+
+totalDays remains outside this projection for now: D-067 says it is not a clock input, and RFC-001 has not finalized its long-term schema/mask placement. Its treatment must be explicitly reviewed if that schema changes.
+
+#### Conformance vectors and tests
+
+The following small vector checks the canonicalization and digest primitive. It is **not** a substitute for the full WorldState fixture set, which remains gated on the RFC-001/RFC-002 field schema.
+
+Input JSON (property order intentionally noncanonical):
+
+    {"text":"Zelda \u2713 \n","items":[3,1,2],"nested":{"y":null,"x":true},"b":2,"a":1}
+
+Expected JCS UTF-8 bytes, shown as one line (the final \n is the two-byte JSON escape, not a literal line break):
+
+    {"a":1,"b":2,"items":[3,1,2],"nested":{"x":true,"y":null},"text":"Zelda ✓ \n"}
+
+Expected SHA-256 of those canonical JSON bytes alone:
+
+    0d35b547365506519c44b762c419e8fca9aa84fe3ea1c3addf3330e4ab294734
+
+Expected semanticDigest after prepending the exact domain/version prefix above:
+
+    eee81451279cc1aed07462a0a3f35ebf032c09b5b0e655b4657ea1ba86f654c0
+
+Also require the standard SHA-256 primitive vectors: empty input → e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855; ASCII abc → ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad.
+
+The complete cross-platform golden suite must additionally prove:
+
+- Reordered source object properties yield identical JCS bytes and digest.
+- Changing only revision, sourcePlayerId, updatedAt, campaign.createdAt, coordinator/backup IDs, connection metadata, or other excluded metadata leaves the semantic digest unchanged.
+- Changing one included W bit, shared age, campaign rule, consumed-location bit, milestone, map field, or active area-clock value changes the digest.
+- Reordering an unordered milestone set does not change the digest; duplicate IDs are rejected. Reordering a semantically ordered fixed array does change it.
+- All supported desktop and iOS targets produce byte-identical canonical UTF-8 and the same digest for each golden fixture.
+
+At implementation time, select a SHA-256 provider only after auditing the common cross-platform dependencies. The provider must pass the same published primitive vectors on every target; do not substitute std::hash, platform-native ad hoc hashes, or a new dependency without review.
+
+The digest is an equality/integrity fingerprint, not sender authentication, a signature, or protection against a malicious participant. Relay authorization and term/connection fencing remain separate requirements.
 
 Every event carries the previous accepted sequence/digest and resulting sequence/digest. The coordinator, backup, and relay reject a wrong epoch, wrong base sequence, non-contiguous sequence, or digest mismatch rather than applying around a gap.
+
 
 ### 3.2 Event identity and outcomes
 
@@ -375,7 +452,7 @@ This draft resolves the main shape but intentionally leaves these details open f
 
 1. **Proposed resolution in §4.1:** the participant that initiates and successfully completes the final D-039 merge becomes initial primary, with epoch baseline sequence 0 and coordinator term 1. This is a technical default for owner review, not a change to D-039/D-060 authority.
 2. **Resolved in §4.2–§4.3:** use A4's existing per-save player.playerId as participantId; sort eligible candidates by ascending 128-bit ID. No join-order field or new persistent ID is needed. Preserve a healthy active backup; use backupAssignmentGeneration to fence replacements.
-3. Specify the canonical byte encoding and exact digest implementation, including cross-platform golden vectors. SHA-256 is a proposal, not an accepted requirement.
+3. **Proposed in §3.1:** use RFC 8785 JCS over an explicit WorldState semantic projection, then SHA-256 with domain/version separation. The semantic field set and full WorldState golden vectors remain open until RFC-001/RFC-002 finish the area-clock/milestone/schema definitions; SHA-256 provider selection also awaits a common-dependency audit.
 4. Define the exact event classification table: which shared mutations are critical versus noncritical, including area-clock updates and mixed WorldState/PlayerState events.
 5. Define acknowledgement/retry timeouts, relay coordinator-loss detection, and the point at which an unresponsive backup is declared unavailable. These are separate from D-068 area-occupancy grace time.
 6. Set relay catch-up-tail capacity/retention and explicit overflow rules based on realistic traffic and maximum participant count.

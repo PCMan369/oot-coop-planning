@@ -435,3 +435,11 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - A healthy backup is retained without preemption. On loss/ineligibility, the relay revokes its assignment and advances backupAssignmentGeneration; the session runs visibly degraded while a replacement catches up and durably verifies the exact current watermark/digest. A returning former backup cannot reclaim/preempt and must complete fresh synchronization/readiness.
 - **Status:** source-informed technical proposal; no owner decision or schema change needed. D-036/A4, D-039, D-060 and D-070 remain unchanged. No source, Anchor protocol, build, or runtime changes.
 - **Next action:** owner review of identity/selection/replacement details in RFC-004 §4.2–§4.3; then proceed to the exact canonical digest encoding and cross-platform test-vector proposal.
+
+
+## RFC-004 digest proposal and pre-implementation review gate — 2026-12-14
+
+- Proposed deterministic digest: RFC 8785 JCS over an explicit semantic WorldState projection, then SHA-256 with a versioned domain prefix. Projection excludes revision/sourcePlayerId/updatedAt, campaign creation timestamp, coordinator/backup/transport metadata, and all PlayerState/U/T. Skulltula lock is represented by locked/unlocked semantics, not the revision number.
+- The semantic projection's final full field list and full WorldState golden vectors remain open until RFC-001/RFC-002 settle active area-clock and milestone schemas. Primitive JCS/SHA vectors are documented in RFC-004 §3.1. Cross-platform SHA provider choice needs a dependency audit; no provider/dependency was selected.
+- Added D-071: once design reaches a sensible stopping point, Claude must independently assess feasibility and realistic implementation complexity before any co-op implementation/protocol/build task begins. Claude's review is advisory; owner approval remains required.
+- **Next action:** continue RFC-004's event criticality classification (especially area-clock and mixed PlayerState/WorldState behavior) while tracking RFC-002 schema dependencies. Do not start implementation. At a review-ready design checkpoint, prepare the Claude feasibility review packet and stop for its findings before any implementation authorization.

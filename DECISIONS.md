@@ -814,3 +814,17 @@ If the designated backup disconnects or becomes ineligible, the primary should t
 Do not build a separate whole-save selection/recovery popup for this policy. The existing D-039 reconciliation and D-060 field-specific conflict handling are reused; the admin never chooses whose entire save wins.
 
 This decision chooses replicated backup as the primary protection and verified-checkpoint/D-039 recovery as the fallback. It does not approve the full Anchor wire protocol, exact checkpoint/replica format, or implementation, and it does not authorize source changes.
+
+
+## D-071 — Independent Claude feasibility review before co-op implementation
+
+**Status: Confirmed owner requirement**  
+**Date: 2026-12-14**
+
+Once the co-op technical design reaches a sensible stopping point, prepare and run an independent Claude review of the plan's possibility and practical realism **before any co-op implementation or protocol construction begins**.
+
+The review should assess the whole proposed design against the actual Shipwright, Anchor, and HarkinianPad source/build constraints and the owner's recorded test evidence. It should challenge architectural feasibility, implementation scope/complexity, cross-platform behavior, storage durability, networking/relay requirements, concurrency, failure/recovery cases, and any unsupported assumptions. It should distinguish blockers from risks, improvements, and unanswered questions, and cite concrete repository paths, source revisions, and evidence rather than offering generic approval.
+
+The review is advisory. It does not supersede or silently revise confirmed owner decisions. Any recommendation that changes an approved requirement must be returned to the owner with the evidence, player-visible effects, and trade-offs; the change-control rules remain in force.
+
+No co-op source changes, protocol implementation, builds, or implementation task may begin until the review has been presented to the owner, the owner has considered it, and the owner explicitly authorizes the next implementation step. This review requirement does not itself authorize implementation.

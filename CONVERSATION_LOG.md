@@ -320,3 +320,11 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - Reused A4's existing playerId as the opaque network participantId; no new persistent identity or roster join-order field is required. Scoped roster identity to campaignId + participantId + sessionEpoch. Duplicate simultaneous identity bindings are rejected; reconnect fences the old connection and advances connectionGeneration.
 - Deterministic backup choice: sort eligible non-primary accepted roster participants by ascending raw 128-bit participantId. Retain a healthy active backup without preemption. On loss, revoke and advance backupAssignmentGeneration, continue degraded mode while the next candidate catches up, and install only after an exact watermark/digest match and durable readiness acknowledgement. Returning former backups resynchronize and cannot preempt.
 - Updated RFC-004 §2/§4.2/§4.3, OPEN_QUESTIONS, SESSION_STATE_MODEL, CURRENT_TASK, and CONVERSATION_LOG. No owner decisions, save schema, source code, Anchor protocol, builds, or runtime behavior changed.
+
+
+## 2026-12-14 — RFC-004 digest proposal and mandatory Claude review gate
+
+- Proposed RFC 8785 JCS canonicalization of an explicit semantic WorldState projection followed by SHA-256 with a domain/version prefix. Documented exclusions for publication/transport metadata and all PlayerState/U/T, normalization of Skulltula lock status, integer/Unicode/duplicate-key constraints, and primitive conformance vectors.
+- Full WorldState projection vectors remain open pending finalized RFC-001/RFC-002 area-clock and milestone schemas; SHA-256 provider selection awaits a shared-dependency audit. No implementation or crypto dependency selected.
+- Added confirmed owner requirement D-071: run an independent Claude feasibility/realism assessment at a sensible design stopping point and present findings before any co-op implementation/protocol/build work. Claude cannot override owner decisions; owner explicitly authorizes any implementation after considering the review.
+- Updated RFC-004, OPEN_QUESTIONS, SESSION_STATE_MODEL, CURRENT_TASK, CONVERSATION_LOG, FEATURE_RFCS, DECISIONS, and AI_HANDOFF.
