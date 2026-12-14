@@ -138,6 +138,8 @@ In both modes, token counts are personal. The mode is a group/campaign choice, n
 ### Partial dungeon progression, story rewards, and bosses
 
 - Merge shared dungeon progression at the smallest meaningful, source-verified milestone granularity. Do not treat every dungeon as one completed/not-completed boolean where separately shareable progress exists (D-057).
+- Record newly verified shared completion/puzzle events as stable semantic IDs in `world.completion`, separate from each player's personal reward claims (D-064).
+- Ambiguous legacy completion/reward flags remain local; the first safe version need not infer or recover every historical partial dungeon mechanism. Any later recovery requires a reviewed, versioned per-dungeon converter that separates shared completion from personal claims (D-066).
 - Shared dungeon/story completion is recorded once in WorldState.
 - Rewards intended for each player are represented by individual claim records and stored in that player's PlayerState.
 - Example: player A completes a dungeon and defeats its boss. The dungeon completion and boss defeat become shared. Players B/C/D can later visit the completed dungeon and each claim their own Spiritual Stone copy without repeating the boss fight. Each player can claim their own copy once.
