@@ -51,7 +51,19 @@ The pinned SoH loader executes scene commands when a room finishes loading: [`z_
 
 That last point follows the pinned SoH source and is more precise than shorthand descriptions that label `0xFF` as “keep.” Scene and room alternate headers are also selected by `sceneLayer`; the pinned source handler is [`Scene_CommandAlternateHeaderList`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_scene.c#L421-L465). Independent ROM-format research identifies command `0x10` as a room-header time command in the 101-scene / 388-room OoT US 1.0 census: [DSLL32/nviewer Ocarina of Time format notes](https://github.com/DSLL32/nviewer/blob/700432e9bf368caebbe3150e86e987e246c851a8/docs/OCARINA_OF_TIME.md#scene-and-room-headers).
 
-**Unfinished data extraction:** this inventory does not contain each room's `TIME_SETTINGS` payload or all room alternate-header payloads. The SoH YAML scene assets identify binary resources/offsets but do not decode those command bytes. Therefore no numeric `timeIncrement` values or per-room frozen/advancing classifications are claimed here beyond the two owner-identified examples below.
+**Unfinished data extraction:** this inventory does not contain each room's `TIME_SETTINGS` payload or all reachable room alternate-header payloads. The SoH YAML scene assets identify binary resources/offsets but do not decode those command bytes. Therefore no numeric `timeIncrement` values or per-room frozen/advancing classifications are claimed here beyond the two owner-identified examples below.
+
+The extraction must meet all three requirements:
+
+1. **Inspect every room header.** A scene-level time setting is insufficient because a room header can run its own `TIME_SETTINGS` command when that room loads and can therefore override the scene's current time and/or rate.
+2. **Inspect every reachable alternate header.** Resolve the actual child-day, child-night, adult-day, adult-night, and reachable cutscene-layer selections for scene headers and room headers. The default child-day header is not a substitute for other reachable configurations. “Reachable” must be established from the scene's alternate-header pointers and the supported entrance/scene-layer paths, not by assuming every numerically possible layer exists.
+3. **Record the effective result, not only the raw command.** For each reachable scene-layer/room-layer/room configuration, resolve the selected headers and apply their time commands in the exact order the pinned SoH loader executes them. Record both the raw command bytes and the resulting behavior:
+   - whether `dayTime` is explicitly set to a fixed hour/minute or left at the previously established value;
+   - the resulting `timeIncrement` after handler semantics, including the `0xFF` speed case that sets it to zero in this SoH revision;
+   - the effective clock classification (frozen or advancing), actual configured increment, and normal SoH night-time rate behavior;
+   - whether a later room load changes the time-of-day, changes only the rate, or leaves both unchanged.
+
+The effective result must be derived by simulating the relevant command sequence through the pinned handler semantics, including scene/room alternate-header selection and room-load execution. Do not label a room “frozen” or “advancing” from a raw byte alone, and do not treat a missing command as a universal default without tracing the state it inherits.
 
 ## Full retail scene inventory
 
@@ -165,9 +177,11 @@ That last point follows the pinned SoH source and is more precise than shorthand
 
 ## Required completion checks before implementation
 
-1. Extract every retail scene's `ROOM_LIST`, `SPAWN_LIST`, room headers, and alternate-header lists from the supported OoT ROM version(s).
+1. Extract every retail scene's `ROOM_LIST`, `SPAWN_LIST`, room headers, and scene/room alternate-header lists from the supported OoT ROM version(s).
 2. Resolve each gameplay entrance/spawn slot to its player entry and start room; construct room connectivity/instance groups rather than using scene IDs or room numbers blindly.
-3. Record the effective `TIME_SETTINGS` values for each room and each reachable scene/room layer. Distinguish fixed hour/minute from `timeIncrement`; apply the pinned SoH handler semantics.
-4. Verify that every participant who can occupy the same logical area observes compatible time settings/rates. Where room settings differ, decide whether the grouping is wrong or a deterministic shared-rate rule is required.
-5. Verify room transitions and later entrants cannot reset an already occupied area's shared `dayTime` through a local room-load command; the accepted D-063 behavior requires adoption of the occupied area's active clock after setup.
-6. Keep every scene/layer/room grouping change versioned in the area catalogue. Do not start implementation from the provisional rows above.
+3. Inspect **all room headers**, not just scene headers, for `TIME_SETTINGS` commands.
+4. Enumerate **all reachable alternate headers** for each relevant scene and room: child day/night, adult day/night, and each reachable cutscene layer. Do not use the default child-day header as a proxy for other configurations.
+5. For every reachable configuration, record raw time-command bytes and calculate the **effective result** by applying the actual pinned SoH header-selection, scene-command, room-load, and time-setting handler semantics in execution order. Record fixed-versus-inherited `dayTime`, resulting `timeIncrement`, and whether the effective clock is frozen or advancing with its normal SoH rate behavior.
+6. Verify that every participant who can occupy the same logical area observes compatible effective time settings/rates. Where room settings differ, decide whether the grouping is wrong or a deterministic shared-rate rule is required.
+7. Verify room transitions and later entrants cannot reset an already occupied area's shared `dayTime` through a local room-load command; the accepted D-063 behavior requires adoption of the occupied area's active clock after setup.
+8. Keep every scene/layer/room grouping change versioned in the area catalogue. Do not start implementation from the provisional rows above.
