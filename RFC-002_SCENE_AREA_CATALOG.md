@@ -18,7 +18,18 @@ Five scene-ID families are clear day/night/era alternatives for the same named s
 | `temple_of_time_exterior` | `0x23`, `0x24`, `0x25` |
 | `castle_courtyard_guards` | `0x45`, `0x46` |
 
-For a conservative first pass, other ordinary scene IDs get their own provisional `scene:<SCENE_ENUM>` identity unless another mapping is proven. Counting only scene-ID alternatives, this produces **93 provisional scene buckets** (101 scene IDs minus the 13 IDs combined into five families). This is **not** a final count of gameplay areas: a scene can be reused for multiple physically separate instances, and auxiliary/cutscene scenes do not necessarily need a persistent clock.
+For a conservative first pass, other ordinary scene IDs get their own provisional `scene:<SCENE_ENUM>` identity unless another mapping is proven. The five variant families contain **13 original scene IDs** total and become **5 logical-area buckets**:
+
+| Variant family | Original scene IDs | Resulting area buckets |
+|---|---:|---:|
+| Market Entrance | 3 | 1 |
+| Market Back Alley | 2 | 1 |
+| Market Square | 3 | 1 |
+| Temple of Time Exterior | 3 | 1 |
+| Castle Courtyard Guards | 2 | 1 |
+| **Total** | **13** | **5** |
+
+Therefore, the provisional scene-level bucket count is **101 − 13 + 5 = 93**. This is **not** a final count of gameplay areas: a scene can be reused for multiple physically separate instances, and auxiliary/cutscene scenes do not necessarily need a persistent clock.
 
 ## Important identity caveat: scene IDs are not always areas
 
