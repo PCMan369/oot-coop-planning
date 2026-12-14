@@ -448,7 +448,7 @@ The 5/10/15-second per-stage deadlines and 10/30-second liveness settings are pr
 4. The candidate applies the snapshot/tail, atomically writes and verifies its own complete WorldState replica through K, and returns BACKUP_READY(K, digest).
 5. The relay atomically installs the new backup participant only if the coordinator term and current relay watermark still match K/digest. Only then does the client display protected/normal durability mode and require its acknowledgement for subsequent critical shared events.
 
-If no candidate qualifies, show all participants a clear degraded-durability status. The exact wording/icon remains UI work; the message must communicate that critical shared progress is currently protected only by the primary device. Do not freeze ordinary gameplay solely because a backup is unavailable.
+If no candidate qualifies, show all participants the **Reduced protection** state defined in §7.4. The primary continues to durably save critical shared progress before broadcast under D-034. Do not freeze ordinary gameplay solely because a backup is unavailable.
 
 ### 6.2 Returning previous backup
 
@@ -486,6 +486,62 @@ Do not appoint the room admin, the participant with the newest timestamp/highest
 ### 7.3 No eligible replica
 
 If no candidate can prove the last accepted watermark or contiguous recovery path, do not perform same-epoch promotion. Start D-070's fallback: select the best common verified checkpoint if one exists; otherwise perform the full D-039 all-participant field-specific reconciliation. Resolve remaining mutable conflicts under D-060, preserve each participant's PlayerState/U/T, and start a new sessionEpoch.
+
+### 7.4 Player-visible durability and recovery UX (proposal)
+
+This section defines the player-facing behavior for the D-070 mechanics above. It is a Draft UX proposal, not a new owner decision or implementation authorization.
+
+#### Presentation rules
+
+- Every participant sees the same campaign durability/recovery condition. The status belongs in a small, persistent session indicator with a short text label; selecting it opens a details panel with the reason and current next step.
+- Use a brief notification only when protection is lost, a coordinator changes, recovery begins, or protection is restored. Do not show a blocking popup merely because the backup disconnected, a replacement is being seeded, or protection returned.
+- Do not expose technical IDs or another participant's private save data in ordinary UI. Detailed diagnostics may expose role, epoch, sequence, digest, and transfer failure information to a troubleshooting view.
+- Keep transport connectivity, area occupancy, durability, session recovery, and an individual event's save outcome as distinct states. A disconnected player is not automatically proof that the campaign is degraded; D-068 occupancy grace remains separate.
+- Never label the session **Protected** merely because a backup is connected, has applied a snapshot in memory, or has returned a PONG. Only the current-generation durable `BACKUP_READY` proof at the current epoch/sequence/digest qualifies.
+
+#### Campaign durability status
+
+| Internal condition | Player-facing label | Suggested player-facing explanation |
+|---|---|---|
+| Current primary and designated backup both satisfy the current protected-role requirements | **Protected** | “Critical shared progress is saved on the primary and verified backup before it is shared.” |
+| No eligible, verified backup is active | **Reduced protection** | “The primary still saves critical shared progress before sharing it, but there is no verified backup right now.” |
+| A replacement backup is catching up or being verified | **Restoring protection** | “Protection is still reduced while a replacement backup catches up. Gameplay can continue.” |
+
+**Restoring protection** is a substate of reduced protection, not a protected state. It may be shown as “Reduced protection · rebuilding backup” in a compact layout. It becomes **Protected** only after the new candidate sends `BACKUP_READY` for the exact current backup assignment generation, epoch, sequence, and digest after durable write, read-back, and verification.
+
+#### Session availability and recovery status
+
+These statuses are separate from the durability label, so they can be combined without ambiguity:
+
+| Situation | Player-facing label | Behavior |
+|---|---|---|
+| Primary loss has been fenced and the designated backup is proving the relay's accepted watermark | **Switching coordinator** | Briefly gate new shared-world mutations while the candidate proves exact sequence/digest continuity and completes durable flush. Do not accept competing writers. |
+| A safe replica is promoted | **Coordinator changed** | Resume shared gameplay once the promoted primary is active. Unless another participant is already installed as a durable backup, show **Reduced protection** while a replacement backup is seeded. Promotion alone does not restore protected two-device redundancy. |
+| No replica can prove the accepted watermark and D-070 checkpoint/D-039 recovery is required | **Recovering shared world** | Pause shared gameplay/progression and reject new canonical WorldState events until recovery produces and validates a new session epoch. Keep local settings/menus available; do not expose a partially restored world. |
+| A recovered merge is ready for each participant to review | **Review recovered progress** | Use the existing D-023 per-participant change summary and confirmation. This is not a whole-save selection screen. |
+
+#### Required transition behavior
+
+1. **Backup disappears or becomes ineligible.** Immediately stop counting it as the current backup after the relevant transport failure, liveness failure, stale identity, or durable-write failure is fenced. Show **Reduced protection** to all participants. If a replacement candidate is selected and transfer begins, show **Restoring protection** as a substate. Do not freeze ordinary gameplay solely because redundancy is unavailable. Critical shared events still require the primary's successful durable write before broadcast; mixed events still require the origin's private `PREPARED` record.
+2. **No replacement qualifies.** Stay in **Reduced protection** and continue under D-034 primary-only durability. Do not loop indefinitely in a blocking “waiting for backup” screen. Report that other participant mirrors are asynchronous and do not count as a verified replacement.
+3. **Replacement becomes ready.** Change to **Protected** only after `BACKUP_READY` is validated against the current assignment generation and exact canonical watermark/digest. Show one brief “Backup protection restored” notification. No confirmation or admin action is required.
+4. **Primary disappears.** Fence the old coordinator term first. Show **Switching coordinator** and gate new canonical shared-world events during the promotion decision. If a candidate proves the relay's exact accepted watermark and durably flushes, promote it under a new term. Resume with **Reduced protection** unless a second durable backup is already established. If no candidate proves the watermark, move to **Recovering shared world**; never continue with an unverified same-epoch writer.
+5. **Recovery begins.** Keep shared gameplay/progression paused. Validate participant saves and their current/.prev chains; select a common two-device checkpoint when one exists; apply only verified mutable state through that checkpoint; and reconcile additional valid monotonic progress using D-039. If no common checkpoint exists, run the full D-039 field-specific merge over all eligible compatible participant WorldStates. Use D-060 only for remaining unresolved mutable WorldState field ties. Do not ask the room admin or any player to choose whose save wins.
+6. **Recovery review and resume.** Present the existing D-023 meaningful-change summary, including any rollback of unverified mutable changes and any safe monotonic progress retained. Each participant independently accepts or declines. Acceptance updates only that participant's WorldState after preserving a recoverable previous WorldState; PlayerState and local U/T stay untouched. Declining leaves that participant's local save unchanged and they do not join the recovered session. Start a new sessionEpoch only after the recovery result and required participant confirmations are established. The new session is **Protected** only after a new durable backup is ready; otherwise it starts in **Reduced protection**.
+7. **Returning old primary or backup.** Show the ordinary reconnect/resynchronization state. The former primary does not reclaim authority; a former backup does not regain its role. Apply a fresh canonical WorldState snapshot/tail before gameplay resumes, preserving that returning participant's PlayerState and U/T.
+
+#### Per-action save feedback
+
+- While a critical event's outcome is unresolved, show **Saving shared progress…** or **Checking save status…** to the participant who initiated it. Disable the same action's repeat trigger and retry/query the exact same event identity. Never tell the player it succeeded or failed merely because an acknowledgement timed out.
+- When primary and backup commit successfully, report the action normally. When the backup is revoked but the primary's durable write succeeds under D-034, the action may complete and the campaign remains **Reduced protection**; do not imply that the action itself failed.
+- If the primary's required serialization, validation, atomic write, flush, read-back, or digest check fails, the critical action is **not committed** and must not be broadcast or presented as successful. Show “Couldn't save this progress. It wasn't completed; retry after the save problem is resolved.” The session must not silently bypass the failed primary write.
+- If an origin's mixed-event outcome is still unknown, keep its private `PREPARED` record, block duplicate application of that action, and resolve by eventId. A lost receipt is not an abort and is not a success notification.
+
+#### Copy and interaction constraints
+
+- Backup loss/restoration and safe coordinator promotion are informational status changes, not modal decisions. Do not ask the admin to pick a new backup manually or select a participant's entire save.
+- The only player decision in the no-safe-replica path is the already-approved D-023 review/accept-or-decline of that participant's merged WorldState. D-060 remains limited to unresolved mutable-field tie-breaking; it never becomes whole-save authority.
+- A local network reconnect indicator must remain distinct from campaign **Reduced protection**. Under D-068, temporary transport loss retains area occupancy only during the configured reconnect grace period; a reconnect must reconcile to current session state before the player resumes, with no wall-clock catch-up.
 
 ## 8. Verified checkpoint format, selection, and retention
 
@@ -659,6 +715,16 @@ Before implementation can be considered safe, the test plan must cover at least:
 43. Backup candidate sends BACKUP_READY only after local durable write, read-back, and exact watermark/digest verification; SNAPSHOT_RECEIVED or RESYNC_APPLIED alone cannot install it.
 44. Partial SDLNet_TCP_Send writes are detected and completed or treated as send failure; a chunk is never assumed delivered from one send call.
 
+45. Backup loss is visibly reported to all participants as **Reduced protection**; ordinary gameplay continues, the old backup generation is fenced, and critical WorldState events still require the primary's durable write before broadcast.
+46. When no replacement qualifies, the session remains in **Reduced protection** rather than freezing or waiting indefinitely; asynchronous participant mirrors are not misrepresented as a verified backup.
+47. Replacement catch-up displays **Restoring protection** while protection is reduced; the UI returns to **Protected** and shows one restoration notice only after exact-current `BACKUP_READY` durable write/read-back verification.
+48. On primary loss, shared-world event admission is gated during term fencing and promotion. A safely promoted former backup resumes as primary but the UI remains **Reduced protection** until a new designated backup is durably ready.
+49. If no replica proves the relay watermark, all participants see **Recovering shared world**; gameplay remains gated, no stale same-epoch writer is accepted, and no whole-save/source-selection popup is offered.
+50. Recovery selects a valid common checkpoint when available, salvages only valid monotonic progress through D-039, or uses full field-specific D-039 merge when no common checkpoint exists; D-060 handles only unresolved mutable W ties.
+51. Recovery's D-023 review shows meaningful recovered/rolled-back WorldState changes; acceptance preserves each participant's PlayerState/U/T and previous WorldState backup, while declining leaves that participant's local save untouched and outside the session.
+52. A critical action with an unknown acknowledgement shows **Checking save status…**, blocks duplicate triggering, and is resolved by the same eventId; it is never falsely reported as committed or aborted. A failed primary durable write means the action is not committed or broadcast.
+53. A returning primary/backup or disconnected participant does not reclaim its former role automatically; it receives fresh canonical resynchronization before shared gameplay, and network status remains distinct from durability status and D-068 occupancy.
+ 
 ## 11. Remaining design questions
 
 This draft resolves the main shape but intentionally leaves these details open for focused review:
@@ -671,7 +737,7 @@ This draft resolves the main shape but intentionally leaves these details open f
 6. **Proposed in §3.3:** start with 512 events / 4 MiB encoded bytes / 120 seconds per team, contiguous-prefix eviction, and explicit resync restart / promotion refusal on gaps. Measure real event traffic, relay memory, concurrent resync behavior, and the maximum roster before freezing limits.
 7. **Proposed in §8.5:** 4 MiB maximum canonical snapshot, 64 KiB raw chunks, 4-chunk window, 2 active transfers/team, 30-second no-progress and 120-second absolute deadline. Measure worst-case WorldState snapshots and tune the cap/window; fix/verify SDLNet partial-write handling before relying on transfer.
 8. **Proposed in §3.2:** pin exact outcomes only while in-flight or until the origin acknowledges receipt/finalization (one unresolved critical shared outcome per participant); keep a recent 256-outcome / 120-second cache. The maximum roster size and total hard memory cap must be reconciled before implementation.
-9. Define degraded-mode UI wording and status recovery.
+9. **Proposed resolution in §7.4:** player-facing Protected / Reduced protection / Restoring protection states, coordinator-switch and no-safe-replica recovery status, per-action unknown-save feedback, and the D-023 review flow. Owner review remains open; no new decision is implied.
 10. Complete D-068 grace-period duration and race-safe reconnect/expiry handling in RFC-002.
 11. Complete RFC-002 area-clock update cadence/coalescing and the full scene/room/alternate-header catalogue.
 12. **Resolved in §5.1.1–§5.1.2:** cross-device mixed events use an event-origin local PREPARED record plus the primary/backup shared commit certificate. The origin's personal data remains local; its prepare receipt is event-specific, not a general mirror quorum. D-034/D-070 are unchanged.
