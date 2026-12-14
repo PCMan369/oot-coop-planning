@@ -20,7 +20,8 @@ This is the live task and handoff source. Follow it instead of relying on chat h
 - **Accepted:** the occupied-area clock lifecycle (D-063): first entrant uses normal SoH setup, later entrants adopt the occupied area's clock, and the clock is removed when the last participant leaves. No empty-area background or retained clock.
 - **Accepted:** semantic shared dungeon milestones in `world.completion`, with personal reward claims separate and no raw blue-warp/switch/clear flag unions (D-064). The exact per-dungeon milestone list remains open.
 - **Revised, not yet approved:** the five listed scene-variant groups are only known cross-scene aliases, not the complete area catalogue. Map every scene and preserve its own frozen/advancing SoH time behavior. Kokiri Forest and Hyrule Field are distinct-area examples with different time behavior (D-065).
-- **Not reviewed yet:** RFC-002 §11.1 items 4–5 (ambiguous legacy migration and day-counter treatment).
+- **Accepted:** conservative legacy handling (D-066): ambiguous legacy completion/reward flags stay local; the first safe version need not reconstruct every historical partial dungeon mechanism. Any later recovery needs a reviewed, versioned per-dungeon converter.
+- **Not reviewed yet:** RFC-002 §11.1 item 5 (day-counter treatment).
 - **Boundary:** design/documentation only. No D-039 implementation, merge engine, Anchor protocol changes, SaveManager writes, Checkpoint 5, full-game builds, merge, or PR are authorized.
 
 ## Checkpoint 4 Step 1 acceptance record — 2026-12-04
