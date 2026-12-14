@@ -124,6 +124,8 @@ If the backup becomes unavailable, the primary attempts to appoint another fully
 
 If no safe replica can be promoted, use the fallback: restore the best verifiable durable checkpoint, roll mutable shared state back to that checkpoint where later changes cannot be verified, and merge additional valid monotonic progress from every eligible compatible participant save using D-039. If no common checkpoint can be established, perform D-039's full field-specific all-participant reconciliation rather than choosing the newest or highest-revision whole save. Apply D-060 to remaining mutable conflicts, preserve every PlayerState and local U/T component, and create a new sessionEpoch. This reuses existing reconciliation/conflict handling; it does not add a separate whole-save recovery popup.
 
+The technical proposal for role selection/eligibility, replica acknowledgement and retry, replacement backup, coordinatorTerm failover, event-outcome retention, and common-checkpoint verification is in [RFC-004_SHARED_EVENTS_CHECKPOINTS.md](RFC-004_SHARED_EVENTS_CHECKPOINTS.md). RFC-004 is a Draft; it does not add requirements beyond D-070 or authorize implementation.
+
 ## Specific campaign rules
 
 ### Shared area clocks and campaign age
