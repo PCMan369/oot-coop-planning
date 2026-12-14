@@ -310,5 +310,6 @@ This draft resolves the main shape but intentionally leaves these details open f
 9. Define degraded-mode UI wording and status recovery.
 10. Complete D-068 grace-period duration and race-safe reconnect/expiry handling in RFC-002.
 11. Complete RFC-002 area-clock update cadence/coalescing and the full scene/room/alternate-header catalogue.
+12. Clarify the D-034 atomic transaction boundary when a critical shared event also changes the initiating participant's PlayerState but that participant is not the primary coordinator. The initiating participant's PlayerState must remain local and must be committed atomically with its corresponding local transaction; it must never be sent to the primary or backup. Define the required coordination/confirmation ordering without silently adding an all-participant commit quorum.
 
 This draft is not a wire-protocol specification and does not authorize source changes, Anchor protocol changes, builds, merges, or PRs. The next review should challenge the ordering/failure cases and settle the remaining identity, timeout, and storage details before any implementation task is defined.
