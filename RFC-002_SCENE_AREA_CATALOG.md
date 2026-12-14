@@ -168,6 +168,111 @@ The observer reports what SoH actually did; it does not itself decide which part
 
 **Step 1 result:** this contract is drafted from source review at the owner-tested desktop revision and HarkinianPad's active iOS source pin. It is ready for owner review; it is not yet a final approved implementation specification. No Shipwright or HarkinianPad source files were modified, and no builds or runtime tests were run for this design checkpoint.
 
+## Step 2 — Anchor transport and iOS suspension/resume audit
+
+**Status:** Source audit complete; owner policy and protocol design remain open. This is a design/research checkpoint only. No Shipwright, libultraship, HarkinianPad, Anchor-server source, or protocol was changed.
+
+### Exact source identities reviewed
+
+- HarkinianPad active build branch: codemagic/anchor-ios-unsigned-ipa at e0d0b63e59340627034c7ae11ae8e840a30bed34.
+- Its sources.lock.json pins PCMan369/Shipwright@ad4168a4e46be9419e51965c6b9ad7ad891310030 and chrissotraidis/libultraship@3aef4880ed40ad6f5a080c78b41da2c957cd3cfd.
+- Owner-tested desktop source revision: PCMan369/Shipwright@477696e33992be6fd1ae50c1c72e47cd55c8d488.
+- Compared six relevant networking files between the iOS-pinned branch and the owner-tested desktop revision: Network.cpp, Network.h, Anchor.cpp, HookHandlers.cpp, Packets/RequestTeamState.cpp, and Packets/UpdateClientState.cpp. All six file contents are byte-identical at those two revisions. This supports one shared Anchor implementation; it does not constitute an iOS build or runtime test.
+
+### Existing HarkinianPad background/foreground behavior
+
+The maintained libultraship pin already contains an iOS lifecycle path:
+
+- SDL_APP_WILLENTERBACKGROUND sets the SDL window backend's mIsBackgrounded flag, synchronously saves window/configuration settings, and pauses the SDL audio device.
+- SDL_APP_DIDENTERFOREGROUND refreshes connected SDL gamepads, refreshes ImGui gamepad state, resumes audio, and clears mIsBackgrounded.
+- GfxWindowBackendSDL2::IsFrameReady() returns false while backgrounded.
+- The exported WindowIsFrameReady() bridge first calls window->HandleEvents(), checks both running/frame-ready state, and sleeps for 16 ms when a frame is not ready. The SoH iOS graph loop calls this bridge before RunFrame(). Thus it keeps pumping lifecycle events and yielding while suppressing ordinary game-frame simulation/rendering; it does not simply spin on a false readiness flag.
+- This is a platform lifecycle gate, not a clock source. It must not be used to advance or estimate game time.
+
+Relevant source:
+- SDL lifecycle and frame-readiness handling: https://github.com/chrissotraidis/libultraship/blob/3aef4880ed40ad6f5a080c78b41da2c957cd3cfd/src/fast/backends/gfx_sdl2.cpp#L711-L775
+- WindowIsFrameReady event-pump bridge: https://github.com/chrissotraidis/libultraship/blob/3aef4880ed40ad6f5a080c78b41da2c957cd3cfd/src/libultraship/bridge/windowbridge.cpp#L22-L35
+- SoH graph-loop gate: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/src/code/graph.c#L509-L517
+- HarkinianPad physical lifecycle acceptance gate: https://github.com/PCMan369/harkinianpad/blob/e0d0b63e59340627034c7ae11ae8e840a30bed34/docs/remaining-work.md#L129-L153
+
+The HarkinianPad evidence ledger records a Simulator lifecycle slice: three consecutive 20-second background/foreground cycles returned to the live title sequence on the same process, with simulation/rendering paused and persistent files verified. The current M6b gate still requires repeated active-gameplay lifecycle tests on a physical iPhone/iPad, including background termination/cold relaunch and save/settings integrity. This Simulator evidence does not prove Anchor networking or clock resynchronization on a physical iOS device.
+- Simulator lifecycle evidence and physical-device gate: https://github.com/PCMan369/harkinianpad/blob/e0d0b63e59340627034c7ae11ae8e840a30bed34/docs/remaining-work.md#L659-L695
+
+Apple's documented lifecycle model treats ordinary background apps as suspended; continued arbitrary game/network-thread execution must not be assumed. The background transition is the opportunity to finish critical work, not a basis for running an independent clock:
+- Apple background execution sequence: https://developer.apple.com/documentation/uikit/about-the-background-execution-sequence
+- Apple preparing an app to be suspended: https://developer.apple.com/documentation/uikit/preparing-your-ui-to-run-in-the-background
+
+### Existing Anchor client behavior
+
+The current client has three distinct stages:
+
+1. Network::ReceiveFromServer() runs on a std::thread, maintains the SDL_net TCP connection, parses null-terminated JSON, and calls Anchor::OnIncomingJson().
+2. Anchor::OnIncomingJson() validates/filters the packet and places it in a mutex-protected incoming JSON queue.
+3. ProcessIncomingPacketQueue() runs from the OnGameFrameUpdate hook, so packet effects are applied on the game thread, not the network worker.
+
+Outgoing gameplay hooks queue JSON for the network worker. Handshake packets are sent directly by the network thread. This separation is useful, but it creates a frame-boundary dependency: queued incoming events are not applied while the iOS game loop is suspended.
+
+Reconnect behavior currently works as follows:
+
+- Anchor::OnConnected() sends a new HANDSHAKE, registers hooks, and calls SendPacket_RequestTeamState() if a save is loaded.
+- Loading a save after an existing connection also requests team state through justLoadedSave.
+- There is no corresponding Anchor hook in the current iOS foreground event path. If the TCP connection survives suspension, OnConnected() does not run again and no explicit team/clock snapshot request is made solely because the app returned to the foreground.
+- If the TCP connection is lost and re-established, the handshake/request path runs. If the connection remains open, packets received while the game loop is paused can accumulate in the incoming queue and are processed when frames resume.
+
+Relevant source:
+- Network receive thread and TCP send path: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Network.cpp#L6-L159
+- Anchor connect, queues, and incoming packet handling: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Anchor.cpp#L30-L170
+- Anchor per-frame incoming queue processing: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/HookHandlers.cpp#L87-L112
+- Team-state request and response handling: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Packets/RequestTeamState.cpp#L17-L35
+
+### Existing relay behavior
+
+The public Anchor server is a live in-memory relay/cache, not durable campaign storage:
+
+- It sends a server HEARTBEAT to an online client after 30 seconds without activity. Successful writes update the server-side client's lastActivity.
+- A room with no activity for five minutes is deleted.
+- When a client disconnects, the server marks its cached state online=false and isSaveLoaded=false, but retains its client record in the room while the room remains.
+- A reconnect using the same client ID and room can reattach to the existing room client record. The server retains the current in-memory team state and queued team events during that period.
+- Team event queues are bounded at 512; when they overflow, the oldest entries are dropped. The current queue record increments an internal dropped count, but the reviewed client/server response path does not expose a reliable per-client sequence/acknowledgement barrier for those dropped events.
+- A server process restart loses room/team state because it is held in process memory.
+
+Relevant source:
+- Relay heartbeat and room inactivity policy: https://github.com/garrettjoecox/anchor/blob/main/server.go#L19-L25
+- Heartbeat and inactive-room cleanup loops: https://github.com/garrettjoecox/anchor/blob/main/server.go#L83-L127
+- Client reconnect and same-ID room reattachment: https://github.com/garrettjoecox/anchor/blob/main/server.go#L194-L251
+- Server client send queue and disconnect behavior: https://github.com/garrettjoecox/anchor/blob/main/client.go#L13-L55
+- Disconnect state and retained client record: https://github.com/garrettjoecox/anchor/blob/main/client.go#L203-L231
+- Cached team state and bounded event queue: https://github.com/garrettjoecox/anchor/blob/main/client.go#L92-L155 and https://github.com/garrettjoecox/anchor/blob/main/team.go#L13-L43
+
+### Recovery gaps and concurrency risks
+
+1. Foreground without TCP reconnect: there is no explicit foreground-triggered Anchor resynchronization. Existing state recovery is triggered by OnConnected() or save load, not merely by returning from suspension.
+2. No connection generation or event sequence: packets do not carry a session/connection incarnation or monotonic event sequence that lets a client reject stale pre-suspension data, identify a gap, deduplicate replay, or establish a snapshot watermark.
+3. Queues survive reconnect: the client incoming/outgoing JSON queues are not cleared or tagged with connection generation in OnDisconnected()/OnConnected(). Incoming messages may be applied after resume; outgoing packets remaining queued across a connection break may be sent after a later connection. Queue limits and stale-message policy are not defined in the current client.
+4. Send failure is not surfaced: the client calls SDLNet_TCP_Send() without checking its return value. New sends are dropped when isConnected is false, but the current path does not provide reliable per-message acknowledgement/retry.
+5. Network thread touches live game state: OnConnected() runs from the receive thread and builds a handshake through PrepClientState(), which reads gPlayState/gSaveContext. That is a potential game-thread race during connect/foreground resume. Connection lifecycle callbacks should not build a live game-state snapshot on the network worker.
+6. Polling/retry behavior needs hardening: the receive thread uses SDLNet_CheckSockets(..., 0) in a tight polling loop and retries SDLNet_TCP_Open() without explicit backoff. This is a separate cross-platform network robustness issue, not a clock detector requirement.
+
+### Recommended clock/session behavior after suspension
+
+- Do not run a background or wall-clock-driven OoT clock on iOS. The normal game simulation is paused while the app is backgrounded; no elapsed real time is added on resume.
+- On foreground, first restore normal SoH frame execution. Then establish that the client is still in the same compatible Anchor session and obtain a fresh authoritative state for every currently occupied area relevant to that participant.
+- The foreground resync must run even when the TCP connection survived; relying only on OnConnected() is insufficient.
+- Clock/world updates need a session/connection generation plus per-stream sequence or equivalent revision watermark. Process a fresh snapshot first, then only newer events; discard stale queued messages and detect gaps rather than silently applying a partial history.
+- If a connection is lost, reconnect using the current handshake, then reconcile from the current session state rather than replaying arbitrary old local outgoing events as if they were still current.
+- Keep this recovery logic in shared Shipwright/Anchor game code. The iOS lifecycle events only signal pause/resume; they must not calculate clock rates or simulate time.
+
+### Open owner policy
+
+D-063 defines an active area clock by participant occupancy, but it does not yet say whether an iOS app that is merely backgrounded—or temporarily disconnected while the process remains suspended—continues to count as occupying its last known area. This must be decided separately from the transport's online flag. The first implementation must not use wall-clock catch-up in either case.
+
+### Step 2 result and limits
+
+The iOS lifecycle layer already has a source-backed pause/event-pump/resume path, and the SoH Anchor transport code is identical in the iOS-pinned and owner-tested desktop source revisions for the inspected core files. The current client also has a reconnect handshake and team-state request. However, the existing Anchor protocol is not yet sufficient to guarantee clean foreground resynchronization for shared area clocks: it lacks an explicit foreground snapshot barrier, generation/sequence tracking, and stale-queue handling.
+
+The HarkinianPad Simulator lifecycle checks are useful evidence for the local pause/resume path. No Anchor multiplayer session on a physical iPhone/iPad, no network-loss/reconnect scenario on iOS, and no shared-clock resume behavior have been recorded as passed. The physical HarkinianPad lifecycle matrix remains open.
+
+No source code, protocol, builds, or runtime behavior were changed in this audit.
 ## Full retail scene inventory
 
 - `SCENE_HYRULE_FIELD` (`0x51`): advancing-time example confirmed by the owner.
