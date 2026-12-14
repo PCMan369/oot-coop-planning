@@ -130,6 +130,8 @@ If no safe replica can be promoted, use the fallback: restore the best verifiabl
 
 RFC-004 §3.1 proposes RFC 8785 JCS over an explicit semantic WorldState projection followed by SHA-256 with a versioned domain prefix. It excludes publication metadata and all PlayerState/U/T. The final field list and full cross-platform vectors remain open until the area-clock/milestone schema is finalized.
 
+RFC-004 §3.2–§3.3 also proposes retaining at most one unresolved critical shared outcome per origin until explicit receipt/finalization, plus a 256-outcome/120-second recent cache; and a volatile relay tail of 512 events/4 MiB/120 seconds per team. Eviction advances an explicit sequence/digest floor; overflow aborts resync and requires a fresh snapshot, while a primary-loss candidate with a gap is not promoted. These caps are provisional, and total memory depends on the undecided maximum roster.
+
 The technical proposal for role selection/eligibility, replica acknowledgement and retry, replacement backup, coordinatorTerm failover, event-outcome retention, and common-checkpoint verification is in [RFC-004_SHARED_EVENTS_CHECKPOINTS.md](RFC-004_SHARED_EVENTS_CHECKPOINTS.md). RFC-004 is a Draft; it does not add requirements beyond D-070 or authorize implementation.
 
 RFC-004 §4.2–§4.3 proposes using the existing per-save player.playerId (A4, D-036) as the opaque stable participantId, with eligible backup candidates sorted by its 128-bit value. Anchor's clientId remains transport-only. A healthy backup is not preempted on reconnect; replacement revokes the prior backupAssignmentGeneration and installs a new backup only after exact-watermark catch-up and durable verification. This is a technical proposal, not a new owner decision.

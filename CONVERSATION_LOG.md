@@ -356,3 +356,5 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - Proposed exact outcome retention while in-flight and until origin receipt/finalization, max one unresolved critical shared outcome per participant, W-only EVENT_OUTCOME_RECEIVED, mixed finalization ACK, and a recent 256 outcome/120-second cache. Stale accepted sequences cannot reapply after compaction.
 - Added failure tests for count/byte/age limits, oversized events, resync overflow, tail floor/promotion gaps, relay restart, per-origin outcome pinning, and stale replay.
 - Max session roster and hard global memory cap remain linked; four-player test requirement is not assumed to be the maximum. No owner decisions, source code, protocol, builds, or runtime behavior changed.
+
+- Updated OPEN_QUESTIONS/SESSION_STATE_MODEL to reflect that tail and outcome retention now have provisional caps; remaining open work is empirical tuning, snapshot transfer bounds, and a roster-aware aggregate memory budget.

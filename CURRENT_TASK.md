@@ -476,3 +476,5 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Added §3.2 bounded event outcomes: exact in-flight/unresolved terminal result pinned until origin receipt/finalization; max one unresolved critical shared outcome per origin; W-only origin ACK uses EVENT_OUTCOME_RECEIVED; mixed event uses local finalization ACK. Recent cache: 256 outcomes or 120 seconds, whichever first. Sequence watermark prevents an old assigned sequence replay after compaction.
 - Added 10 tail/outcome failure tests. Hard aggregate memory cap still depends on final max session roster; the four-player test requirement is not interpreted as a four-player limit.
 - **Next action:** examine snapshot chunking/size and concurrent resync limits, then degraded-mode status/UX. Claude's D-071 feasibility review remains required before implementation.
+
+- The hard per-team/global memory budget still depends on the undecided maximum participant count; the four-player test is not assumed to be the limit. The outstanding OPEN_QUESTIONS items now focus on measurement/tuning and the separate snapshot transfer sizing task.
