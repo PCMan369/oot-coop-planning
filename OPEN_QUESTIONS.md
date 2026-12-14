@@ -51,6 +51,8 @@ Owner-approved behavior is recorded in D-012–D-013 and D-053–D-065:
 
 Remaining technical details: resolve scene/room-instance area identity; audit room and alternate-header TIME_SETTINGS and grouped-area rate compatibility; finalize area-clock schema/session-resume semantics; settle totalDays schema/mask placement; implement per-area Sun's Song event coalescing; preserve Epona's shared unlock and personal riding instances under D-015.
 
+8. **Cross-platform runtime observation and iOS lifecycle:** Step 1's draft contract in [RFC-002_SCENE_AREA_CATALOG.md](RFC-002_SCENE_AREA_CATALOG.md) identifies the common OTR scene/room command interpreter as the candidate observation point. Still review the contract, then audit Anchor's iOS/iPadOS suspension, resume, and reconnect behavior before implementation. A shared clock must not depend on the suspended app continuing to run or on wall-clock catch-up. Verify behavior across the supported target matrix in [BUILD_MATRIX.md](BUILD_MATRIX.md); the current matrix does not establish Linux ARM.
+
 ## Collectibles and reward claims
 
 1. Which other collectible locations are globally unique versus independently claimable by each player? *(The owner-approved A/B/C/U categories are in D-031 and RFC-001 §1.4. Remaining U entries and chest/world-mechanism coupling still require technical classification; they must not be synchronized by default.)*
