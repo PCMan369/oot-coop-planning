@@ -14,10 +14,10 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 
 D-039 and D-053–D-062 establish the owner-approved session merge policies. RFC-002 records the current design. Remaining work is technical/source verification, not additional player-facing policy decisions:
 
-1. **Gameplay-area identity:** determine which rooms/scenes belong to one shared-time area and how area membership changes at scene transitions.
-2. **Area clock representation:** represent each occupied area's shared time/day state without a custom empty-area background clock or special off-session persistence.
-3. **Sun's Song arbitration:** coalesce near-simultaneous activations in one area into one group transition.
-4. **Partial dungeon milestone map:** identify each independently meaningful shared dungeon/story milestone from source behavior. Keep personal rewards/claims and U-class data separate.
+1. **Logical scene-to-area mapping:** source indicates the loaded scene, not individual room, owns the time settings. Build a stable sceneNum-to-areaId map and group scene variants representing the same gameplay area where appropriate.
+2. **Area clock representation:** define active occupied-area clocks and what happens when the last participant leaves. nightFlag is derived from dayTime; the semantics of totalDays and day-transition counters need further source review.
+3. **Sun's Song arbitration:** represent one idempotent transition per area and coalesce later activations while that transition is active.
+4. **Partial dungeon milestone map:** create named shared milestones, using world.completion as a candidate ledger. Existing switch/clear flags cannot be unioned indiscriminately; the blue-warp completion/reward paths and all-U randomizerInf need explicit separation before any legacy derivation.
 5. **Other mutable WorldState:** establish safe rules for other switches/mechanisms and defer active boss-state conflict handling to the boss feature design.
 6. **Provenance and digest:** specify persisted contributor records, semantic comparison, and deterministic digest canonicalization.
 7. **Campaign names and backup implementation:** choose the exact metadata/storage representation for human-readable campaign names and the retained original-campaign backup, including backup naming/collision and restore behavior.
@@ -27,6 +27,8 @@ Player-facing policies now settled:
 - Same-campaign auto-reconciliation never silently combines different campaign IDs. A deliberate cross-campaign merge/import is a separate, clearly warned, explicitly confirmed operation that names both campaigns and retains an untouched separate backup of the source campaign (D-062).
 - When participants cannot agree on a mutable-field conflict, the current Anchor session admin makes the final field-specific choice (D-060). The conflict blocks startup until decided; participants may still decline and trigger recalculation.
 - For a campaign age change, connected participants are offered a magical teleport to the Temple of Time. Accepting teleports them without normal requirements; declining or not responding leaves them in place and does not block the shared age transition (D-061).
+- Same-scene rooms share the SoH scene time context; a room-by-room clock key is not supported by the current source model. A logical scene grouping is the starting point for area mapping, not yet a completed grouping decision.
+- The v1 ownership mask remains immutable. Current source evidence supports shared room/floor exploration, but does not support broad sharing of switch or clear flags.
 
 No participant's PlayerState or local U/T data may be changed by reconciliation. Never reintroduce a whole-snapshot source selector as a fallback for conflicts or older saves.
 ## Small-key availability and disconnect soft-locks

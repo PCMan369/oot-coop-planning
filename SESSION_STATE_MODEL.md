@@ -109,12 +109,14 @@ The system must ensure that a WorldState update cannot accidentally copy a teamm
 - Participants in the same gameplay area share that area's time and day/night state. Different areas may have different local time states and retain their normal SoH time behavior, including frozen-time areas and different time rates (D-012, D-053).
 - The Sun's Song changes day/night for everyone in the current area; participants elsewhere are unaffected (D-054).
 - Do not add a custom background clock or special clock pausing/ticking for empty areas, nor special per-area persistence solely for empty areas or session boundaries. Use normal SoH behavior in those cases.
-- The exact mapping of rooms into gameplay areas and the saved representation of area time remain technical design questions.
+- Source review at pinned Shipwright revision 477696e33992be6fd1ae50c1c72e47cd55c8d488 shows one active SaveContext.dayTime per game instance, scene-level time settings/rates, and shared time context across rooms in the loaded scene. A stable logical area map should therefore be derived from scene identities, with explicit grouping for scene variants where required; a room number must not be used as the clock key.
+- Proposed runtime behavior is one shared clock for each occupied area. Joining an occupied area adopts its clock; entering an unoccupied area uses normal SoH scene-entry time behavior. When the last participant leaves, no background clock continues. nightFlag is derived; totalDays and related day counters still need separate source verification before merge semantics are assigned.
+- The exact scene-to-area grouping and persisted active-area clock representation remain technical design questions.
 - Child/adult age is campaign-wide. When a participant initiates the age-change flow at the Temple of Time, currently connected participants elsewhere are prompted to magically teleport there. Accepting bypasses normal travel/entrance requirements; declining or not responding leaves the participant where they are and does not block the shared age transition (D-061).
 
 ### Exploration, dungeon items, and keys
 
-- Dungeon room/floor exploration discoveries are shared.
+- Dungeon room/floor exploration discoveries are shared. Current source review supports these as the safe existing discovery fields. Most scene switch flags, all room-clear flags, and unclassified chest/collect flags remain local until individually proven safe; partial progression beyond room/floor discovery should use explicit source-verified shared milestone records rather than broad bit unions (D-030, D-057).
 - Map and compass item ownership is personal, and each participant may claim the same map/compass reward location once for their own copy (D-026).
 - Dungeon maps, compasses, and boss keys are personal PlayerState data.
 - Small keys follow D-004: the first claimant receives the key personally, the pickup location becomes globally consumed, and the unlocked door is shared.
