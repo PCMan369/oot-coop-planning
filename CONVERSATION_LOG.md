@@ -180,3 +180,9 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - The owner accepted §11.1 item 3: represent verified shared dungeon/story progress as stable semantic milestone IDs in `world.completion`, while keeping personal reward claims separate and avoiding raw blue-warp/switch/clear flag unions (D-064). The exact per-dungeon milestone inventory remains open.
 - The owner corrected §11.1 item 1: the five listed day/night/era groups are only known multi-scene aliases, not a full gameplay-area list. Every scene needs an area assignment and its own normal frozen/advancing time behavior. Kokiri Forest (time does not pass) and Hyrule Field (time advances) are distinct-area examples (D-065).
 - RFC-002 §4.2, §11.1, SESSION_STATE_MODEL, OPEN_QUESTIONS, CURRENT_TASK and DECISIONS were updated. §11.1 items 4–5 remain unreviewed. This remains design-only; no Shipwright source, merge engine, Anchor protocol, SaveManager writes, Checkpoint 5, builds, merge or PR were authorized.
+
+## 2026-12-13 — RFC-002 owner review: conservative legacy dungeon treatment
+
+- The owner accepted RFC-002 §11.1 item 4 (D-066): ambiguous legacy completion/reward flags remain local and are not inferred into shared semantic milestones.
+- The first safe version is not required to recover every historical partial dungeon mechanism from old saves. Any later recovery requires a reviewed, versioned, per-dungeon converter that distinguishes shared completion from personal reward claims.
+- Updated RFC-002, DECISIONS, CURRENT_TASK, OPEN_QUESTIONS, SESSION_STATE_MODEL, and this log. RFC-002 remains Needs review; item 5 (day-counter treatment) remains unreviewed. This is design/documentation only and does not authorize Shipwright changes, D-039 implementation, Anchor protocol changes, SaveManager writes, Checkpoint 5, builds, merge, or PR.
