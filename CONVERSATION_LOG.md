@@ -213,3 +213,9 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - Updated RFC-002_SCENE_AREA_CATALOG, RFC-002, OPEN_QUESTIONS, CURRENT_TASK, SESSION_STATE_MODEL, and this log with the explicit requirements.
 - The required output for each reachable configuration includes raw time-command bytes, fixed-versus-inherited `dayTime`, effective `timeIncrement`, and effective frozen/advancing behavior after applying actual SoH header selection and command execution order, including normal night-rate behavior.
 - This clarifies the research acceptance criteria; it does not claim the ROM data has been extracted or authorize implementation. RFC-002 remains Needs review and project work remains design-only.
+
+## 2026-12-14 — Refine effective clock calculation from pinned runtime
+
+- Further source inspection found that `envCtx.timeIncrement` is not sufficient to describe the active clock rate. In the pinned `Scene_CommandTimeSettings` handler (`z_scene.c:354–377`), `gTimeSpeed` is copied from `envCtx.timeIncrement` only when `sunsSongState == SUNSSONG_INACTIVE`.
+- The pinned time-update path in `z_kankyo.c:915–955` advances `dayTime` using `gTimeSpeed`; it normally doubles advancement at night unless `gTimeSpeed >= 0x190`. Pause/message/transition conditions can suppress an update tick, which must be kept distinct from an area's configured frozen/advancing behavior.
+- Updated the clock audit requirements to record `envCtx.timeIncrement` and active `gTimeSpeed` separately, account for the Sun's Song condition, and distinguish configured rate from per-frame tick suppression. This is pinned-source evidence; ROM command payload extraction is still outstanding. No implementation authorization changed.
