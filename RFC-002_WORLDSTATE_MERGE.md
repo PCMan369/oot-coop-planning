@@ -1,9 +1,9 @@
 # RFC-002 — Session-Start WorldState Merge and Joining Confirmation
 
-**Status:** Draft — owner-approved policy decisions recorded in D-039 and D-053–D-059; technical design remains open  
+**Status:** Draft — owner-approved policy decisions recorded in D-039 and D-053–D-062; technical design remains open  
 **Date:** 2026-12-13  
 **Scope:** Session start/resume reconciliation for vanilla co-op campaigns  
-**Related:** D-001, D-010–D-013, D-016–D-023, D-030, D-034, D-039, D-053–D-059; RFC-001; SESSION_STATE_MODEL.md
+**Related:** D-001, D-010–D-013, D-016–D-023, D-030, D-034, D-039, D-053–D-062; RFC-001; SESSION_STATE_MODEL.md
 
 ## 1. Goal
 
@@ -37,7 +37,7 @@ Before ordinary same-campaign reconciliation, validate at minimum:
 - Campaign-rule compatibility, including locked campaign settings such as Gold Skulltula mode.
 - Multiplayer/game protocol compatibility.
 
-A different campaign identity is not an ordinary compatibility match. It may be included only when a player deliberately starts the cross-campaign merge/import flow, selects the named source and destination campaigns, reads a clear warning that shared progress in the other campaign may change, and explicitly confirms. The destination campaign keeps its identity. Preserve an untouched, separately selectable backup of the pre-merge source campaign/save before applying changes. Do not silently combine unrelated campaign identities.
+A different campaign identity is not an ordinary compatibility match. It may be included only when a player deliberately starts the cross-campaign merge/import flow, selects the named source and destination campaigns, reads a clear warning that shared progress in the other campaign may change, and explicitly confirms. The destination campaign keeps its identity. Preserve an untouched, separately selectable backup of the pre-merge source campaign/save before applying changes. Do not silently combine unrelated campaign identities (D-062).
 
 Quest, schema, mask, campaign-rule, or protocol mismatches remain incompatible with automatic merging unless a separately reviewed compatibility path proves them safe. A lower revision or older checkpoint from the same compatible campaign is not, by itself, a reason to reject a snapshot: it may contain unique valid progress and remains a merge input when that participant is joining.
 
@@ -98,7 +98,7 @@ This means the old scalar world.clock.dayTime model must be replaced by a review
 
 **Sun's Song:** the source currently speeds up the current scene's time until the relevant day/night boundary in moving-time scenes, while frozen-time scenes use a transition to a target time. Co-op should treat one activation as one idempotent event scoped to areaId. While that area's Sun's Song transition is active, near-simultaneous additional activations should be coalesced/ignored rather than triggering a second opposite transition. Other areas are unaffected.
 
-D-013 and D-055 keep age campaign-wide. When one participant initiates the age-change flow at the Temple of Time, currently connected participants elsewhere receive a prompt offering a magical teleport to the Temple without normal travel or entrance requirements. Accepting teleports them; declining or not responding leaves them where they are and does not block the campaign-wide transition. Exact prompt presentation and transition timing are technical details.
+D-013 and D-055 keep age campaign-wide. When one participant initiates the age-change flow at the Temple of Time, currently connected participants elsewhere receive a prompt offering a magical teleport to the Temple without normal travel or entrance requirements. Accepting teleports them; declining or not responding leaves them where they are and does not block the campaign-wide transition (D-061). Exact prompt presentation and transition timing are technical details.
 
 ### 4.3 Mutable conflicts
 
