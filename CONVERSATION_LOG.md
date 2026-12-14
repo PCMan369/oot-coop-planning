@@ -337,3 +337,11 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - Area-clock updates remain D-069 sequenced but are proposed W-batchable with the D-034 30-second/earlier-trigger durability bound. Pending batch state must be included through the prior sequence when a later critical event is committed.
 - D-020 boss health/phase versus defeat durability remains an RFC-006 review boundary; raw U/T flags are never synchronized.
 - Added corresponding failure tests and marked the high-level classification as a proposal; no owner decisions, schema, source code, protocol, build, or runtime behavior changed.
+
+
+## 2026-12-14 — RFC-004 acknowledgement and role-liveness timeouts
+
+- Re-audited pinned Shipwright/Anchor source. Current 30-second HEARTBEAT is outbound-only and has no application/game-thread PONG. Shipwright's SDLNet_TCP_Send return is ignored; the relay has a 10-second write deadline, 256-entry send queue, and separate five-minute room inactivity cleanup.
+- Proposed RFC-004 §5.5 defaults: critical remote durability acknowledgement soft/retry/hard deadlines 5/10/15 seconds, replay/query same event identity; relay game-thread PING every 10 seconds and role unavailable after three missed PONGs/30 seconds; TCP failure immediate. D-034's 30-second noncritical durability bound and D-068 occupancy grace are separate.
+- Specified origin prepare timeout => shared side abort/no sequence consumption; backup ACK timeout => revoke assignment generation and use D-034 primary-only degraded mode only when origin prepare + primary durable write exist; late old-generation acknowledgements rejected. PONG proves game-thread liveness only, never durable storage.
+- Added timeout/failure tests and platform tuning caveats. No owner decisions, source code, protocol, builds, or runtime behavior changed.

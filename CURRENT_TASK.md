@@ -456,3 +456,12 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - **Next action:** source-check the remaining event-to-field mappings and then define acknowledgement/retry and coordinator/backup failure-detection timeouts. Claude feasibility review remains mandatory before any implementation.
 
 - Clarified RFC-004 §5.1: a P-only critical reward is durably committed locally and does not require the shared coordinator/backup path; §5.1 primary/backup flow is for critical WorldState events, with optional origin PREPARED when PlayerState also changes.
+
+
+## RFC-004 acknowledgement and role-liveness timeout proposal — 2026-12-14
+
+- Audited pinned Shipwright/Anchor source: current Anchor HEARTBEAT is outbound-only at 30-second intervals and does not require a game-thread response; Shipwright's base send path ignores SDLNet_TCP_Send's return; relay socket writes have a 10-second deadline/256 queue; relay room inactivity cleanup is five minutes and is not leader detection.
+- Added RFC-004 §5.5 proposed initial values: critical remote durable ACK soft/retry/hard at 5/10/15 seconds (same event identity on retry); role PING every 10 seconds, unavailable after 3 missed game-thread PONGs/30 seconds; TCP failure is immediate; D-034 noncritical writes retain 30-second maximum; D-068 occupancy grace remains separate.
+- Specified mixed-event origin PREPARED timeout abort behavior, backup timeout -> assignment revocation + degraded primary-only path where permitted, stale-generation ack rejection, and PONG's limitation (liveness only, never storage proof).
+- Snapshot catch-up has a separate progress-based deadline; final timer values await Windows/Linux/macOS/iOS/iPadOS measurements. No source, protocol, dependency, build, or runtime changes.
+- **Next action:** define bounded relay catch-up-tail retention/overflow behavior and event-outcome retention/compaction, then revisit a coherent review-ready design stopping point for the mandatory Claude review before implementation.

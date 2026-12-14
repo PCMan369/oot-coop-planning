@@ -239,3 +239,6 @@ Do not implement a generic "copy the host's whole save" or "copy the newest part
 
 The merge must use field-specific progression semantics. It must not select one input as the winner, and it must not modify any participant's PlayerState or local U/T data. This is a conceptual contract, not a final code/API name.
 
+
+
+RFC-004 §5.5 proposes separate initial timers for critical durable acknowledgements (5/10/15-second soft/retry/hard stages) and game-thread role liveness (10-second nonce PING, three missed PONGs/30 seconds). TCP errors are immediate. These role timers do not release D-068 area occupancy, and they do not replace D-034's 30-second maximum noncritical durability window. Values await platform measurements and remain draft technical details.
