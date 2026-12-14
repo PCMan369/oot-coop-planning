@@ -199,3 +199,10 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - Found that scene ID alone is not always an area identity. `SCENE_GROTTOS` has 14 room assets and entrance spawn slots 0–13; `SCENE_LON_LON_BUILDINGS` and `SCENE_WINDMILL_AND_DAMPES_GRAVE` also have multiple room assets and spawn slots. The exact spawn-to-player-entry-to-room mapping and room connectivity are not extracted, so these remain instance-mapping cases rather than approved grouping.
 - Pinned SoH source confirms room loading calls `Scene_ExecuteCommands` (`z_room.c:621`). The `Scene_CommandTimeSettings` handler (`z_scene.c:354–377`) can set `dayTime` and `timeIncrement`; a speed byte of `0xFF` sets the increment to zero in this revision. Alternate scene/room headers selected by `sceneLayer` also need coverage. No room/layer payload values or exact rates have been extracted, so no blanket frozen/advancing classification is claimed beyond owner-confirmed Kokiri Forest and Hyrule Field.
 - Updated RFC-002 §4.2, CURRENT_TASK, OPEN_QUESTIONS, SESSION_STATE_MODEL, and this log. RFC-002 remains Needs review. The accepted D-063 occupied-area lifecycle must also protect an occupied area's shared time from later room-load commands. This is design/research/documentation only; no Shipwright source or runtime behavior was changed and no implementation work was authorized.
+
+## 2026-12-14 — Correct the provisional scene-bucket arithmetic explanation
+
+- The owner spotted that the 93-bucket result was correct but the explanation omitted the five replacement logical-area buckets.
+- The five scene families contain 13 original IDs total: Market Entrance 3, Market Back Alley 2, Market Square 3, Temple of Time Exterior 3, and Castle Courtyard Guards 2. These 13 IDs become five area buckets.
+- Correct arithmetic: `101 − 13 + 5 = 93`.
+- Corrected the explanation in RFC-002, RFC-002_SCENE_AREA_CATALOG, CURRENT_TASK, and OPEN_QUESTIONS. No design policy or implementation scope changed.
