@@ -278,12 +278,12 @@ The remaining technical work before implementation is narrower and explicitly li
 
 ### 11.1 Owner review requested
 
-The policy decisions in D-039 and D-053–D-065 are recorded. The latest owner review accepted items 2 and 3 below. Item 1 is revised and remains open; items 4 and 5 have not yet been reviewed:
+The policy decisions in D-039 and D-053–D-066 are recorded. The latest owner review accepted items 2, 3, and 4 below. Item 1 is revised and remains open; item 5 has not yet been reviewed:
 
 1. **Clock grouping and behavior — revised, not yet approved:** the five explicit scene-variant groups in §4.2 are only the known multi-scene aliases, not the complete area catalogue. Complete the scene-to-area map for every scene and record each area's normal frozen/advancing time behavior. Kokiri Forest and Hyrule Field are owner-identified examples of distinct areas with different clock behavior.
 2. **Clock lifecycle — accepted (D-063):** one clock per occupied area; the first entrant follows normal SoH scene setup, later entrants adopt the active area's clock, and the clock is removed when the last participant leaves. No empty-area background clock or stored clock for an unoccupied area.
-3. **Dungeon progress — accepted (D-064):** use a semantic `world.completion` milestone set for verified shared progress, keep personal reward claims separate, and do not union raw blue-warp/switch/clear flags.
-4. **Conservative legacy treatment — not yet reviewed:** ambiguous legacy completion/reward flags remain local until a reviewed per-dungeon migration exists. This means the first safe version will not recover every historical partial dungeon mechanism from old saves automatically.
+3. **Dungeon progress — accepted (D-064):** use a semantic `world.completion` milestone set for verified shared progress, keep personal reward claims separate, and do not union raw blue-warp/switch/clear flags. The exact per-dungeon milestone inventory remains open.
+4. **Conservative legacy treatment — accepted (D-066):** ambiguous legacy completion/reward flags remain local and are not inferred into shared semantic milestones. The first safe version does not need to recover every historical partial dungeon mechanism from old saves. Any later recovery requires a reviewed, versioned, per-dungeon converter that separates shared completion from personal reward claims.
 5. **Day counters — not yet reviewed:** consider keeping `bgsDayCount` personal and excluding `totalDays` from area-clock logic pending its schema/mask treatment.
 
 A review response does not authorize the merge engine, Anchor protocol, SaveManager writes, Checkpoint 5, full-game changes, merge, or PR. Those require separate explicit task authorization.
