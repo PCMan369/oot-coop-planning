@@ -368,3 +368,12 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - Relay uses only a four-chunk in-flight window and shared tail references, 512 KiB max chunk payload in flight/team. Two slots/team; third request receives bounded RESYNC_BUSY/backoff; backup replacement prioritized.
 - Source audit found Shipwright Network::SendDataToRemote() calls SDLNet_TCP_Send once and ignores returned count. Reliable chunking requires a send-all/partial-write-safe transport prerequisite, to be implemented/tested later under explicit authorization.
 - Added 8 transfer failure/overload tests. No source changes, protocol implementation, builds, or runtime behavior changed.
+
+
+## 2026-12-14 — RFC-004 degraded-durability and recovery UX
+
+- Added RFC-004 §7.4 as a draft player-facing model with separate durability, session-recovery, and per-action save-outcome states. Defined copy for Protected, Reduced protection, Restoring protection, Switching coordinator, Recovering shared world, Review recovered progress, and unresolved/failed critical actions.
+- Clarified the key transition: backup loss alone does not pause ordinary gameplay; D-034 primary-only durable-before-broadcast operation continues visibly degraded if no replacement is ready. Replacement restores Protected only after exact-current BACKUP_READY durable write/read-back verification.
+- Primary loss fences the old term and gates shared progression during promotion. Safe promotion alone is insufficient to restore Protected without another durable backup. No-safe-replica recovery gates gameplay and follows verified checkpoint/D-039/D-060, then the existing D-023 per-participant review; no whole-save selector or admin authority is added.
+- Added required UX/failure tests 45–53 and updated OPEN_QUESTIONS, SESSION_STATE_MODEL, FEATURE_RFCS, and CURRENT_TASK. No D-decision, source, protocol, build, or runtime changes.
+- **Next checkpoint:** prepare the independent Claude feasibility/realism review packet required by D-071 and stop for that assessment before implementation.
