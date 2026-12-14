@@ -311,7 +311,7 @@ Bottle Adventure restoration must be disabled while a co-op campaign is active b
 
 ## D-034 — Owner-approved checkpoint, authority, and recovery policy
 
-**Status: Confirmed design requirements**  
+**Status: Confirmed design requirements; amended by D-070**  
 **Date: 2026-11-28**
 
 - A critical event is committed only after its required save data passes serialization/re-parse validation and a durable atomic write succeeds on the current authoritative participant's device. When an event affects both WorldState and PlayerState, both are committed together.
@@ -319,10 +319,11 @@ Bottle Adventure restoration must be disabled while a co-op campaign is active b
 - A key spend atomically decreases the owner's personal key count and updates the shared door state. A pure door/switch event with no personal-state effect may be saved as WorldState only.
 - Noncritical WorldState-only changes may be batched for at most **30 seconds**, and must also be flushed sooner on scene exit, explicit save, app backgrounding, or clean shutdown. A sudden crash may lose only uncommitted changes inside this window.
 - Version 1 uses a full atomic snapshot plus a verified `.prev` copy; no journal/event log is required.
-- The current authoritative participant writes critical progress locally before broadcasting. Other participants may persist their local WorldState mirrors and acknowledge after receipt; all participants' acknowledgements are not a prerequisite for gameplay to continue.
+- The current primary coordinator writes critical progress locally before broadcasting. Under D-070, the designated backup must also durably persist and acknowledge the same critical shared-state change and matching canonical identity before it is officially committed/broadcast. This is one required backup acknowledgement, not an all-participant write quorum; other participants remain asynchronous mirrors and their acknowledgements do not block gameplay.
+- If no eligible backup is available, first attempt to appoint another fully caught-up participant. If none qualifies, the session may continue in clearly indicated degraded-durability mode under the original primary-only D-034 durability rule rather than freezing solely because redundancy is unavailable.
 - Anchor remains a relay, not the durable authority or campaign database.
 - Implementation must verify platform-appropriate file and directory flush/sync behavior. Re-parse and rename alone must not be treated as proof of power-loss durability.
-- Host/coordinator handoff, server-side authorization, and reconciliation of stale/offline mirrors remain separate open design questions.
+- The owner-approved primary/backup coordinator and verified-checkpoint fallback policy is recorded in D-070. Exact handoff protocol, backup eligibility/replacement, persistence metadata, server-side authorization, and stale/offline mirror reconciliation remain technical work.
 
 
 ## D-035 — RFC-001 approved
@@ -793,3 +794,23 @@ Use one monotonically increasing session-wide sequence number, `sessionSequence`
 The sequence is ordering metadata only. It does not make the coordinator's personal save authoritative, replace D-039's all-participant reconciliation and field-specific merge rules, or grant new conflict-resolution authority. The session coordinator assigns sequence values to already-accepted canonical changes. Critical events remain subject to D-034's durable-write-before-broadcast requirement.
 
 This is the owner-approved v1 design direction for foreground resynchronization. Exact wire representation and implementation details remain technical work. This decision does not authorize Anchor protocol changes or implementation.
+
+
+## D-070 — Replicated backup coordinator with verified-checkpoint fallback
+
+**Status: Confirmed owner design decision; implementation not authorized**  
+**Date: 2026-12-14**
+
+Use a primary coordinator plus one designated backup participant as the normal live-session durability arrangement. If the primary coordinator fails, promote only a backup (or replacement candidate) that can prove it has the canonical shared state through the relay's last accepted sequence and semantic digest, has no event gap, and has durably flushed that state before the relay grants a new coordinator term. Fence the former coordinator so two clients cannot publish concurrently.
+
+The backup maintains a durable replica of the canonical merged WorldState, active occupied-area clock state, and the sequence/provenance/digest/event-outcome metadata needed to verify and catch up that replica. It does not become a whole-save authority and must not copy or replace another participant's PlayerState or local U/T data. Anchor remains a relay, not the durable campaign database.
+
+**Critical-event durability amendment to D-034:** before a critical shared event is officially committed and broadcast, it must be durably saved by the primary coordinator and by the designated backup, with the backup acknowledging the matching event/state identity. This adds one required replica acknowledgement; it does not require acknowledgements from every participant. Other participants remain asynchronous mirrors. D-034's other critical-write, atomic WorldState/PlayerState, and noncritical batching/flush requirements remain in force. The precise sequencing of event IDs, sequence allocation, durable writes, and acknowledgements is technical work.
+
+If the designated backup disconnects or becomes ineligible, the primary should try to appoint another fully caught-up participant. If none qualifies, the session may continue in a clearly indicated **degraded-durability mode** using the original D-034 primary-only durability rule; lack of a backup alone must not indefinitely stop gameplay. A primary failure while in degraded mode uses the fallback below.
+
+**Fallback when no safe replica can be promoted:** recover from the best verifiable durable checkpoint available. Roll mutable shared state back to the last checkpoint whose identity/content can be verified; do not accept unverified later mutable changes merely because one save has a newer timestamp or revision. Merge additional valid monotonic shared progression from every eligible compatible participant save using D-039's field-specific rules. If no common checkpoint can be established, use D-039's all-participant field-specific reconciliation rather than selecting one whole save or the highest revision. Resolve any remaining mutable conflicts under the existing D-060 authority. Start a new session epoch after recovery. Preserve every participant's PlayerState and local U/T data.
+
+Do not build a separate whole-save selection/recovery popup for this policy. The existing D-039 reconciliation and D-060 field-specific conflict handling are reused; the admin never chooses whose entire save wins.
+
+This decision chooses replicated backup as the primary protection and verified-checkpoint/D-039 recovery as the fallback. It does not approve the full Anchor wire protocol, exact checkpoint/replica format, or implementation, and it does not authorize source changes.
