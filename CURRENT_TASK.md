@@ -465,3 +465,5 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Specified mixed-event origin PREPARED timeout abort behavior, backup timeout -> assignment revocation + degraded primary-only path where permitted, stale-generation ack rejection, and PONG's limitation (liveness only, never storage proof).
 - Snapshot catch-up has a separate progress-based deadline; final timer values await Windows/Linux/macOS/iOS/iPadOS measurements. No source, protocol, dependency, build, or runtime changes.
 - **Next action:** define bounded relay catch-up-tail retention/overflow behavior and event-outcome retention/compaction, then revisit a coherent review-ready design stopping point for the mandatory Claude review before implementation.
+
+- **Timeout-flow correction:** loss of the primary's receipt for an origin PREPARED notice is an unknown delivery outcome, not an automatic abort. The origin retains its private pending record, retries/queries by eventId, and clears/applies only on an authoritative outcome. The primary can commit only if the notice was actually received and validated.

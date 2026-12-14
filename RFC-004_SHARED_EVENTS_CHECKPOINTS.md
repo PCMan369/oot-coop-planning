@@ -272,7 +272,7 @@ A critical shared event changes canonical WorldState and may also change one par
 Recommended flow:
 
 1. The origin validates the local PlayerState preconditions and creates one stable eventId. If the event has a PlayerState effect, the origin durably writes a private `PREPARED` transaction record to its own full atomic save snapshot before the primary may commit the shared effect. The active PlayerState is not changed yet. The record contains the local redo delta/candidate, base PlayerState revision or field values, eventId, sessionEpoch, and a digest binding it to the shared event descriptor. It never leaves that device.
-2. The origin sends the primary an `ORIGIN_PREPARED` acknowledgement containing only event identity, origin participant ID, and the prepared-record digest. It does not send its PlayerState, inventory, keys, or private delta. If there is no PlayerState effect, this origin-prepare step is omitted.
+2. The origin sends the primary an idempotent `ORIGIN_PREPARED` notice containing only event identity, origin participant ID, and the prepared-record digest. It does not send its PlayerState, inventory, keys, or private delta. The primary may return a receipt acknowledgement; loss of that reply does not undo or disprove the origin's durable prepare. If there is no PlayerState effect, this origin-prepare step is omitted.
 3. The primary validates the shared-world transition, reserves the next tentative D-069 sequence, and durably writes a full atomic local snapshot containing the candidate canonical WorldState and a pending event record. It does not publish or expose the candidate as committed yet.
 4. The primary sends the backup only the canonical WorldState change/snapshot, eventId, origin ID, origin-prepared digest (if any), epoch, tentative sequence, base/resulting digest, and compatibility identity. The backup verifies the contiguous base, writes the complete canonical WorldState replica and matching pending event outcome atomically, and acknowledges durable preparation. It never receives the origin's PlayerState data.
 5. The primary durably records its commit intent, then the backup durably records the matching committed state/outcome and returns an acknowledgement matching eventId, epoch, coordinatorTerm, sequence, base/resulting digest, backup assignment generation, and backup identity. The primary finalizes its own canonical WorldState snapshot and records the commit certificate. In normal mode, the event is committed only after the primary and designated backup both have durable matching records; the origin's durable PREPARED record is also required when PlayerState is affected.
@@ -318,7 +318,7 @@ A primary device that is permanently lost cannot have its PlayerState reconstruc
 - A delayed acknowledgement from a revoked backup assignment or old connection generation is stale and cannot satisfy the current event. The relay rejects it under the per-team control lock.
 - If the backup is declared unavailable, a replacement is seeded from the primary's current complete canonical snapshot and outcome records. A returning old backup is fenced from its former backup assignment and must resynchronize before it can become a backup again.
 - If replication failed before the backup stored the event, the event is not dual-durable and must not be published as a normal protected critical event. Degraded mode may use the original D-034 primary-only rule only after the relay has revoked the old backup assignment; do not silently pretend it received a backup acknowledgement.
-- If an event origin's PREPARED receipt does not arrive by its hard timeout, do not commit its shared side. The primary records an aborted/no-origin-prepare outcome without consuming a sessionSequence; the origin's local PREPARED record remains pending until it learns that definitive outcome and safely clears it.
+- If the origin does not receive a receipt for its PREPARED notice by its hard delivery timeout, its delivery outcome is unknown. It keeps the local PREPARED record and retries/queries the same eventId; it does not apply or erase the personal delta. The primary may proceed only if it actually received and validated that notice. A later reconnect resolves the exact event outcome; only a definite commit certificate or explicit abort outcome can finalize or clear the local record.
 
 ### 5.3 Noncritical WorldState changes
 
@@ -330,43 +330,6 @@ Noncritical WorldState-only changes retain D-034's batching and flush rules:
 - The relay's bounded in-memory tail may help a still-connected candidate catch up. If the required contiguous tail is unavailable/overflowed, that candidate is not eligible for promotion.
 
 High-frequency player position/presence packets remain outside sessionSequence. Area-clock updates that are canonical shared state remain inside D-069 ordering, but their publication cadence/coalescing still needs a separate RFC-002 decision.
-
-### 5.5 Proposed acknowledgement and failure-detection timeouts
-
-The timers below are **initial engineering defaults for measurement and testing**, not owner-approved product guarantees. Use monotonic elapsed time, not wall-clock timestamps. Collect real write/ack latency on Windows, CachyOS/Linux, Intel/Apple Silicon macOS, and physical iOS/iPadOS before final tuning.
-
-| Mechanism | Initial proposal | Action at expiry |
-|---|---|---|
-| Critical remote durability acknowledgement | 5-second soft deadline; exact retry at 5 seconds; exact retry/status query at 10 seconds; 15-second hard deadline for that acknowledgement stage | Resolve by idempotent query if possible. If a backup stage remains unknown at 15 seconds, revoke its assignment and enter degraded mode. If an origin PREPARED receipt remains unknown, abort the shared side before sequence reservation/commit. |
-| Coordinator/backup application liveness | Relay sends one nonce-based PING every 10 seconds; require matching PONG from the game-thread packet processor; three consecutive unanswered challenges (30 seconds) marks the role unavailable | Atomically fence the coordinator term or revoke the backup assignment. Coordinator loss invokes D-070 safe promotion/checkpoint recovery; backup loss invokes replacement/degraded mode. |
-| Broken transport | TCP EOF, read error, failed/expired write, or send-queue overflow | Treat the connection as unavailable immediately; do not wait for application PING expiry. Fence the relevant connection generation/role before accepting a replacement. |
-| Noncritical shared-state durability | D-034 maximum 30 seconds, with earlier flush triggers | Flush dirty canonical state and update durable watermark; if the backup cannot meet this bound, mark it ineligible and enter degraded mode. |
-| Area occupancy grace | No value selected here | D-068 behavior is independent. Keep the duration/race policy open in RFC-002. |
-
-#### Critical acknowledgement procedure
-
-1. The 5-second clock starts when the complete request is handed to the transport writer, not while it merely waits in an application queue. The transport implementation must expose send failure/queue-age; the current Shipwright send API ignores the SDLNet send return and cannot yet provide this evidence.
-2. At 5 seconds, resend the exact same idempotent request. At 10 seconds, resend/query the exact event identity and outcome. Do not change eventId, sessionEpoch, coordinatorTerm, tentative sequence, digest, payload, or assignment generation.
-3. At 15 seconds without a conclusive durable acknowledgement, stop treating the role as healthy for this operation:
-   - **Backup commit/prepare stage:** the relay atomically revokes that backup assignment and increments backupAssignmentGeneration. If the origin's PREPARED condition (when required) and the primary's own durable write both exist, the primary may complete the same event under D-034 primary-only degraded durability, marked degraded. A late acknowledgement from the former assignment is rejected. If the primary's durable write did not succeed, the event is not committed or broadcast.
-   - **Origin PREPARED stage:** do not reserve/consume a shared sessionSequence or apply WorldState. Record a definitive aborted/no-origin-prepare outcome so the sequence can proceed. The origin's private pending record is not applied or erased merely because the response was lost; it clears only after receiving/querying the matching abort outcome. A later stale PREPARED receipt is rejected.
-   - **Primary local durable write:** serialization, validation, atomic-write, flush, read-back, or digest failure is a direct commit failure, not a network timeout. Never bypass a failed primary write by relying on the backup alone.
-4. The origin's finalization acknowledgement is cleanup/retention information only; it does not block publication after the shared event is committed. Retry/query it on reconnect under the existing eventId until the origin resolves its own private transaction.
-5. A timeout never licenses duplicate application. The exact event outcome record and sequence/digest chain remain authoritative. Any role change is fenced before a late response can be accepted.
-
-#### Application liveness procedure
-
-- PING carries a unique nonce, campaign/session identity, sessionEpoch, role/term, connectionGeneration, and (for a backup) backupAssignmentGeneration. PONG echoes that identity and nonce; stale or duplicate responses do not reset the current timer.
-- PONG must be generated only after the game's main-thread packet processor has handled the PING. An automatic socket-thread echo proves only that TCP is writable and would miss a stalled game thread. PONG may report the client's applied and durable sequence/digest watermarks for diagnostics and eligibility checks, but it never substitutes for a per-event durable acknowledgement or verified file write.
-- A normal current-generation PONG resets the missed-challenge counter. After three consecutive missed 10-second challenges, the relay marks the role unavailable under the team control lock. For a failed primary, fence coordinatorTerm before promotion; for a failed backup, revoke backupAssignmentGeneration before replacement/degraded mode. Never infer promotion eligibility from liveness alone.
-- A TCP failure may trigger the same role transition immediately. If the app is backgrounded/suspended and cannot process the game-thread challenge, it may lose its coordinator/backup role after the liveness threshold, but its D-068 area occupancy is not released by this timer. Reconnection uses a new connectionGeneration and the existing snapshot/resync barrier; the returning participant does not reclaim its old role automatically.
-- The relay's existing 30-second outbound HEARTBEAT, 10-second socket write deadline, and five-minute room inactivity cleanup are not substitutes for this nonce/PONG protocol. The first is not an application acknowledgement, the second only bounds one relay socket write, and the third is room garbage collection.
-
-#### Tuning and unresolved limits
-
-The 5/10/15-second per-stage deadlines and 10/30-second liveness settings are proposed defaults, not proved platform limits. Snapshot catch-up/backup seeding has a separate progress-based transfer deadline; do not reuse the small critical-event acknowledgement deadline for a large snapshot. A client with a valid PONG but repeated storage failures is still an ineligible backup. Measure foreground, background, network-switch, weak-Wi-Fi, disk-pressure, and app-resume cases before freezing values. Retry intervals must never depend on client wall-clock time.
-
-
 
 ### 5.4 Proposed event criticality classification
 
@@ -393,6 +356,45 @@ Classify by the **actual state effects** of a logical action, not by its animati
 9. **Raw flags do not define criticality.** Only fields already validated as W by RFC-001 and semantic milestone IDs approved under D-064 can enter the shared stream. U flags, ambiguous chest/world-mechanism coupling, and T flags remain local even if an actor currently emits a network packet for a similar action.
 
 The classification is an RFC technical proposal applying D-034/D-070, not a new owner decision. The exact action-to-field catalogue still needs source verification. In particular, review the age-change/optional-teleport boundary, boss mid-encounter durability when RFC-006 is drafted, and pure door/switch classification against the final W mask and semantic milestone catalogue.
+
+
+
+
+### 5.5 Proposed acknowledgement and failure-detection timeouts
+
+The timers below are **initial engineering defaults for measurement and testing**, not owner-approved product guarantees. Use monotonic elapsed time, not wall-clock timestamps. Collect real write/ack latency on Windows, CachyOS/Linux, Intel/Apple Silicon macOS, and physical iOS/iPadOS before final tuning.
+
+| Mechanism | Initial proposal | Action at expiry |
+|---|---|---|
+| Critical remote durability acknowledgement | 5-second soft deadline; exact retry at 5 seconds; exact retry/status query at 10 seconds; 15-second hard deadline for that acknowledgement stage | Resolve by idempotent query if possible. If a backup stage remains unknown at 15 seconds, revoke its assignment and enter degraded mode. If the origin's PREPARED notice delivery remains unknown, retain the private pending record; the primary can proceed only if the notice was actually received and validated. |
+| Coordinator/backup application liveness | Relay sends one nonce-based PING every 10 seconds; require matching PONG from the game-thread packet processor; three consecutive unanswered challenges (30 seconds) marks the role unavailable | Atomically fence the coordinator term or revoke the backup assignment. Coordinator loss invokes D-070 safe promotion/checkpoint recovery; backup loss invokes replacement/degraded mode. |
+| Broken transport | TCP EOF, read error, failed/expired write, or send-queue overflow | Treat the connection as unavailable immediately; do not wait for application PING expiry. Fence the relevant connection generation/role before accepting a replacement. |
+| Noncritical shared-state durability | D-034 maximum 30 seconds, with earlier flush triggers | Flush dirty canonical state and update durable watermark; if the backup cannot meet this bound, mark it ineligible and enter degraded mode. |
+| Area occupancy grace | No value selected here | D-068 behavior is independent. Keep the duration/race policy open in RFC-002. |
+
+#### Critical acknowledgement procedure
+
+1. The 5-second clock starts when the complete request is handed to the transport writer, not while it merely waits in an application queue. The transport implementation must expose send failure/queue-age; the current Shipwright send API ignores the SDLNet send return and cannot yet provide this evidence.
+2. At 5 seconds, resend the exact same idempotent request. At 10 seconds, resend/query the exact event identity and outcome. Do not change eventId, sessionEpoch, coordinatorTerm, tentative sequence, digest, payload, or assignment generation.
+3. At 15 seconds without a conclusive durable acknowledgement, stop treating the role as healthy for this operation:
+   - **Backup commit/prepare stage:** the relay atomically revokes that backup assignment and increments backupAssignmentGeneration. If the origin's PREPARED condition (when required) and the primary's own durable write both exist, the primary may complete the same event under D-034 primary-only degraded durability, marked degraded. A late acknowledgement from the former assignment is rejected. If the primary's durable write did not succeed, the event is not committed or broadcast.
+   - **Origin PREPARED delivery:** the origin retries the same notice and queries by eventId. At 15 seconds, mark delivery as unknown, keep the private PREPARED record, and do not apply the personal delta or report the reward as complete. The primary cannot commit a mixed event unless it actually received and validated the notice. If the primary did receive it, it may continue the normal shared commit while the origin is temporarily unaware; the origin later resolves the certificate on reconnect. Do not infer abort or clear the record from a missing reply alone. If a notice arrives after the epoch/term/connection is stale or the event was explicitly aborted, reject it with the matching durable outcome.
+   - **Primary local durable write:** serialization, validation, atomic-write, flush, read-back, or digest failure is a direct commit failure, not a network timeout. Never bypass a failed primary write by relying on the backup alone.
+4. The origin's finalization acknowledgement is cleanup/retention information only; it does not block publication after the shared event is committed. Retry/query it on reconnect under the existing eventId until the origin resolves its own private transaction.
+5. A timeout never licenses duplicate application. The exact event outcome record and sequence/digest chain remain authoritative. Any role change is fenced before a late response can be accepted.
+
+#### Application liveness procedure
+
+- PING carries a unique nonce, campaign/session identity, sessionEpoch, role/term, connectionGeneration, and (for a backup) backupAssignmentGeneration. PONG echoes that identity and nonce; stale or duplicate responses do not reset the current timer.
+- PONG must be generated only after the game's main-thread packet processor has handled the PING. An automatic socket-thread echo proves only that TCP is writable and would miss a stalled game thread. PONG may report the client's applied and durable sequence/digest watermarks for diagnostics and eligibility checks, but it never substitutes for a per-event durable acknowledgement or verified file write.
+- A normal current-generation PONG resets the missed-challenge counter. After three consecutive missed 10-second challenges, the relay marks the role unavailable under the team control lock. For a failed primary, fence coordinatorTerm before promotion; for a failed backup, revoke backupAssignmentGeneration before replacement/degraded mode. Never infer promotion eligibility from liveness alone.
+- A TCP failure may trigger the same role transition immediately. If the app is backgrounded/suspended and cannot process the game-thread challenge, it may lose its coordinator/backup role after the liveness threshold, but its D-068 area occupancy is not released by this timer. Reconnection uses a new connectionGeneration and the existing snapshot/resync barrier; the returning participant does not reclaim its old role automatically.
+- The relay's existing 30-second outbound HEARTBEAT, 10-second socket write deadline, and five-minute room inactivity cleanup are not substitutes for this nonce/PONG protocol. The first is not an application acknowledgement, the second only bounds one relay socket write, and the third is room garbage collection.
+
+#### Tuning and unresolved limits
+
+The 5/10/15-second per-stage deadlines and 10/30-second liveness settings are proposed defaults, not proved platform limits. Snapshot catch-up/backup seeding has a separate progress-based transfer deadline; do not reuse the small critical-event acknowledgement deadline for a large snapshot. A client with a valid PONG but repeated storage failures is still an ineligible backup. Measure foreground, background, network-switch, weak-Wi-Fi, disk-pressure, and app-resume cases before freezing values. Retry intervals must never depend on client wall-clock time.
+
 
 
 
@@ -536,7 +538,7 @@ Before implementation can be considered safe, the test plan must cover at least:
 20. A verified shared milestone is dual-durable before publication; a separate participant reward claim remains local P-critical and can be claimed later.
 21. U/T fields and unverified raw flags are not synchronized or promoted by the event-classification mechanism.
 22. A lost backup acknowledgement is retried with the same eventId/sequence/digest; a delayed old-generation acknowledgement is rejected after assignment revocation.
-23. A missing origin PREPARED receipt causes a definite no-commit abort without consuming sessionSequence; its private pending record clears only after it learns the abort outcome.
+23. A lost origin PREPARED receipt leaves delivery unknown: the origin keeps its private pending record, retries/queries by eventId, and only applies/clears it after an authoritative commit/abort outcome.
 24. Three missed game-thread PONG challenges fence the coordinator/backup role; a socket write succeeding without a PONG does not count as liveness.
 25. A disconnected/backgrounded participant retains D-068 area occupancy while coordinator/backup role liveness is handled independently.
 26. A backup with healthy PONGs but failed/late durable writes becomes ineligible; liveness never substitutes for durable acknowledgement.
