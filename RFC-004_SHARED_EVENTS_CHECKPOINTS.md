@@ -238,7 +238,7 @@ A single internally valid save is a valid D-039 merge input, but is not by itsel
 2. Group valid records by exact checkpointId/digest and distinct participant identity.
 3. Select the group with the greatest sessionSequence that has at least two independent matching copies and compatible campaign/schema/quest identities.
 4. If tied at the same sequence, require the same digest; different digests are not one checkpoint and must be handled as a D-039 mutable conflict.
-5. Use that checkpoint as the verified baseline for mutable shared state. From other eligible saves, salvage additional valid monotonic progress through D-039 field-specific rules. Do not accept unverified later mutable changes as authoritative.
+5. Use that checkpoint as the verified baseline for mutable shared state. From other eligible saves, salvage additional valid monotonic progress through D-039 field-specific rules. Do not accept unverified later mutable changes as authoritative. A critical event marked pending, backup-unacknowledged, or otherwise not committed under the active protected/degraded mode must not be treated as committed merely because its tentative state was written to one device. Resolve its durable outcome record first; absent proof of commitment, roll it back to the last verified state unless D-039 independently establishes valid progress through its field-specific rules.
 6. If no two-device common checkpoint exists, do not choose a sole snapshot as canonical. Run D-039 across all eligible compatible WorldStates and use D-060 for unresolved mutable conflicts.
 
 No mtime, newest-save rule, highest participant revision, room-admin preference, or whole-save winner is involved.
@@ -294,6 +294,7 @@ Before implementation can be considered safe, the test plan must cover at least:
 13. Relay restart or room expiry: no attempt to reconstruct from relay cache; fresh D-039 epoch.
 14. Degraded mode: primary-only D-034 durability is visible; a returning backup is fully reseeded before protected mode resumes.
 15. Four-player operation: one primary, one backup, and remaining participants as asynchronous mirrors; no all-player commit quorum.
+16. Recovery with a locally persisted but unacknowledged critical event: prove the event outcome or restore the prior verified local transaction; do not infer commitment from the existence of a pending save write.
 
 ## 11. Remaining design questions
 
