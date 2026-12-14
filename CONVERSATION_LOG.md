@@ -347,3 +347,12 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - Added timeout/failure tests and platform tuning caveats. No owner decisions, source code, protocol, builds, or runtime behavior changed.
 
 - Clarified timeout semantics: a lost receipt for an origin PREPARED notice does not prove the primary failed to receive it. The origin retains its private pending record and resolves by eventId; no automatic abort/clear occurs from a lost reply. Reordered §5.4/§5.5 for correct numbering.
+
+
+## 2026-12-14 — RFC-004 bounded tail and outcome retention
+
+- Proposed per-team volatile tail bounds: 512 events, 4 MiB encoded bytes, 120 seconds; contiguous floor/last sequence+digest metadata; whole-prefix eviction only; explicit gap and fresh-snapshot restart; no same-epoch promotion if the candidate's missing range is below the tail floor.
+- Resync overflow/age/aggregate memory exhaustion aborts the affected transfer, never permits partial catch-up or silent event skipping. Relay restart clears the volatile tail and forces the existing D-039 recovery path when no safe replica can prove state.
+- Proposed exact outcome retention while in-flight and until origin receipt/finalization, max one unresolved critical shared outcome per participant, W-only EVENT_OUTCOME_RECEIVED, mixed finalization ACK, and a recent 256 outcome/120-second cache. Stale accepted sequences cannot reapply after compaction.
+- Added failure tests for count/byte/age limits, oversized events, resync overflow, tail floor/promotion gaps, relay restart, per-origin outcome pinning, and stale replay.
+- Max session roster and hard global memory cap remain linked; four-player test requirement is not assumed to be the maximum. No owner decisions, source code, protocol, builds, or runtime behavior changed.

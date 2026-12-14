@@ -467,3 +467,12 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - **Next action:** define bounded relay catch-up-tail retention/overflow behavior and event-outcome retention/compaction, then revisit a coherent review-ready design stopping point for the mandatory Claude review before implementation.
 
 - **Timeout-flow correction:** loss of the primary's receipt for an origin PREPARED notice is an unknown delivery outcome, not an automatic abort. The origin retains its private pending record, retries/queries by eventId, and clears/applies only on an authoritative outcome. The primary can commit only if the notice was actually received and validated.
+
+
+## RFC-004 bounded tail and outcome retention — 2026-12-14
+
+- Added §3.3 relay tail proposal: 512 accepted canonical events, 4 MiB encoded payload bytes, and 120 seconds per team (provisional); retain a verifiable contiguous sequence/digest range, evict only whole prefixes while atomically advancing floor metadata, and mark gaps explicitly.
+- Oversized/unretained events may be relayed under the existing packet ceiling but invalidate catch-up for candidates missing them. Resync overflow/expiry => explicit abort + fresh snapshot; primary-loss candidate with a gap/baseline below tail floor => refuse promotion and invoke D-070 checkpoint/D-039 fallback. Relay restart clears tail; it is never durable recovery.
+- Added §3.2 bounded event outcomes: exact in-flight/unresolved terminal result pinned until origin receipt/finalization; max one unresolved critical shared outcome per origin; W-only origin ACK uses EVENT_OUTCOME_RECEIVED; mixed event uses local finalization ACK. Recent cache: 256 outcomes or 120 seconds, whichever first. Sequence watermark prevents an old assigned sequence replay after compaction.
+- Added 10 tail/outcome failure tests. Hard aggregate memory cap still depends on final max session roster; the four-player test requirement is not interpreted as a four-player limit.
+- **Next action:** examine snapshot chunking/size and concurrent resync limits, then degraded-mode status/UX. Claude's D-071 feasibility review remains required before implementation.

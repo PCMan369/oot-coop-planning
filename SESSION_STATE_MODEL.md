@@ -242,3 +242,5 @@ The merge must use field-specific progression semantics. It must not select one 
 
 
 RFC-004 §5.5 proposes separate initial timers for critical durable acknowledgements (5/10/15-second soft/retry/hard stages) and game-thread role liveness (10-second nonce PING, three missed PONGs/30 seconds). TCP errors are immediate. These role timers do not release D-068 area occupancy, and they do not replace D-034's 30-second maximum noncritical durability window. Values await platform measurements and remain draft technical details.
+
+RFC-004 §3.2–§3.3 proposes bounded recovery metadata: unresolved critical outcomes are pinned until the originating participant acknowledges (at most one unresolved shared critical outcome per participant); a 256-outcome/120-second recent cache supports short retries. The relay event tail starts at 512 events/4 MiB/120 seconds per team, with explicit sequence-floor advancement and fresh-snapshot restart on overflow. These limits remain provisional pending traffic measurements and a final maximum-session-roster policy; relay state remains volatile.

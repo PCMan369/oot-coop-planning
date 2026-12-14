@@ -187,16 +187,56 @@ The digest is an equality/integrity fingerprint, not sender authentication, a si
 Every event carries the previous accepted sequence/digest and resulting sequence/digest. The coordinator, backup, and relay reject a wrong epoch, wrong base sequence, non-contiguous sequence, or digest mismatch rather than applying around a gap.
 
 
-### 3.2 Event identity and outcomes
+### 3.2 Event identity and bounded outcome retention
 
-Every critical event has a stable eventId created once by its origin and retained unchanged across retries and reconnects. A suitable representation is participant identity plus a random 128-bit nonce; do not use a TCP connection ID or timestamp as the event identity.
+Every critical shared event has a stable eventId created once by its origin and retained unchanged across retries and reconnects. The proposed representation remains participant identity plus a random 128-bit nonce; do not use a TCP connection ID or timestamp as event identity. The primary assigns the sessionSequence. The origin retries the same eventId and request descriptor; the primary/backup outcome records bind that ID to the assigned epoch, sequence, digest, and terminal result.
 
-The durable outcome record contains only eventId, origin participant ID, sessionEpoch, sessionSequence, outcome, and resulting semanticDigest. It does not contain personal inventory or PlayerState values.
+The durable outcome record contains only eventId, origin participant ID, sessionEpoch, sessionSequence (when allocated), terminal outcome, resulting semanticDigest, and the minimal descriptor digest/ack metadata needed for idempotency and recovery. It never contains personal inventory, a PlayerState delta, or local U/T data.
 
-- A duplicate eventId with the same identity and digest returns its stored outcome without applying the event twice.
-- Reuse of an eventId with different content is a protocol error and fails closed.
-- An old sessionEpoch, stale connectionGeneration, or sequence at/below the accepted watermark cannot mutate the current session.
-- Keep exact outcome records for unresolved event IDs until the origin has received/resolved the outcome through normal processing or resync. After resolution, compact old records; the epoch/sequence watermark rejects stale replays without retaining an unbounded full event history.
+#### Exact records that must remain pinned
+
+- Keep an unresolved in-flight critical event's exact outcome/ack state until its commit/abort and relay-publication status is definite.
+- Keep a terminal outcome for an origin until that origin explicitly acknowledges receipt/finalization. For a mixed event, its existing local-finalization acknowledgement serves this purpose. For a W-only critical event, introduce an `EVENT_OUTCOME_RECEIVED` acknowledgement after the origin has durably or safely recorded the result needed to stop retrying. A late or disconnected origin can query by the same eventId after reconnect.
+- A participant may have at most **one unresolved critical shared event outcome** at a time. Do not accept a second critical shared request from that same origin until its previous terminal outcome is acknowledged. Other participants are not blocked by this per-origin retention gate. This keeps old offline origins from generating an unlimited list of unresolved result records.
+- Preserve pinned outcomes across coordinator handoff and recovery. The primary and backup both keep the compact unresolved record; after a safe epoch recovery, retain any participant's still-pending local transaction resolution until that origin receives a definite outcome. If the exact outcome cannot be proved under the D-070 recovery rules, do not invent a commit; keep the local prepared transaction unresolved and use the established D-039 recovery semantics.
+
+#### Compaction after origin receipt
+
+Once the origin acknowledges a terminal outcome, the primary and backup may remove the full record from the pinned set. Keep a bounded recent-outcome cache of the **latest 256 terminal critical outcomes or the most recent 120 seconds, whichever expires first**, subject to a separate byte cap chosen during implementation measurement. This cache supports duplicate responses and diagnostics; it is not the durable campaign history.
+
+After an outcome leaves the recent cache:
+
+- The relay/primary still enforce sessionEpoch, coordinatorTerm, connectionGeneration, backupAssignmentGeneration, and the monotonic accepted sessionSequence watermark.
+- A request carrying an already-accepted old sequence is rejected as stale and can never be applied again. A caller that no longer has an exact outcome must resync/query the current canonical watermark rather than retrying an old operation as a new event.
+- The primary never trusts a client-supplied sessionSequence; only the primary allocates it. The origin's retry keeps the same eventId and immutable descriptor. A duplicate still present in the pinned/recent table returns its stored outcome; a duplicate outside that table cannot bypass sequence/watermark validation.
+- Reusing a retained eventId with different origin, epoch, or descriptor digest is a protocol error and fails closed.
+
+This policy retains potentially unresolved per-origin records, but caps them at one per accepted participant. Thus unresolved-outcome storage is O(session roster size), rather than O(all historical events). The maximum participant/roster size is not yet decided, so the implementation's hard global memory cap must be paired with an explicit session participant limit before implementation.
+
+### 3.3 Relay event-tail retention and overflow
+
+The relay's event tail is a volatile, bounded catch-up aid only. It stores accepted canonical shared-state events and the sequence/digest metadata needed to prove contiguity. It is not durable storage, a checkpoint, or a substitute for participant replicas.
+
+**Proposed initial per-team retention limits for measurement:**
+
+- At most **512 accepted canonical events**.
+- At most **4 MiB total encoded event payload bytes**.
+- At most **120 seconds of age**, measured by the relay's monotonic clock.
+- Each incoming packet remains subject to the relay's existing **8 MiB** maximum packet size. If an accepted event is larger than the tail's aggregate 4 MiB budget, it may still be relayed if it passes the normal event/packet contract, but it cannot be retained in the tail; the retained tail floor advances beyond it, so any replica that needs that event must use a fresh full snapshot while a primary is available.
+
+These are conservative starting caps, not values proven by traffic measurements. The 512 count references the existing legacy team queue's count (which currently drops oldest events and is **not safe** for this protocol); 4 MiB is below the existing 8 MiB single-packet limit; 120 seconds gives several D-034 30-second flush intervals and the proposed D-070 role-failure window. Measure real event-size/rate distributions, roster maximum, and memory on the relay before freezing them. Track both event count and encoded bytes; either bound or age can expire the oldest prefix.
+
+#### Contiguity and eviction rules
+
+1. Keep a per-team `tailFloorSequence` and `tailFloorDigest` identifying the state immediately before the first retained event, plus `tailLastSequence`/`tailLastDigest`. Every retained event must form one contiguous, verified digest chain from floor+1 through last. Do not infer continuity from array length or timestamps.
+2. When a limit is reached, evict only a complete oldest prefix and advance the floor sequence/digest atomically with that eviction. Never silently drop a middle event or retain an apparent contiguous suffix without publishing the new floor.
+3. If the oldest event is pinned by an active resync, first abort that resync explicitly with `RESYNC_GAP/RESTART_REQUIRED`, release its pin, and then evict as required. No client may apply a partial snapshot/tail and resume shared gameplay.
+4. A resync begins its recipient buffer before the primary is asked for a snapshot. Let the immutable snapshot have watermark W. Completion is valid only if every event W+1 through K is present, contiguous, digest-linked, and followed by an explicit completion marker K. If the transfer buffer overflows or ages out, discard/abort that transfer and request a **fresh snapshot at a newer watermark**; never skip missing events or claim completion.
+5. A candidate seeking same-epoch promotion after primary loss may use the tail only if its applied/durable baseline through S plus every event S+1..H is available and validates exactly against the relay's last accepted H/digest. If any required event is older than the floor, absent, oversized/not retained, or separated by a gap, refuse same-epoch promotion and follow D-070's verified-checkpoint/D-039 recovery fallback.
+6. A participant reconnecting while a primary is healthy can always request a new full snapshot; it need not fit within the historical tail. If the primary is unavailable and no replica plus complete tail proves the accepted watermark, do not attempt same-epoch recovery.
+7. Relay restart/room loss clears the in-memory tail and its watermarks; do not reconstruct them from a client-supplied value. The next session must follow D-039 recovery. A live session cannot treat tail existence as evidence that any data was durably saved.
+
+Tail limits must also be enforced across concurrent recipient resync buffers. Prefer shared references to retained event entries rather than copying each payload for each recipient. If a per-team aggregate memory budget or an active transfer limit is reached, abort/restart the affected resync with explicit gap status; do not allow memory growth to depend on the number of reconnecting clients. The hard global cap depends on the maximum session roster, which remains unresolved.
 
 ## 4. Role selection and eligibility
 
@@ -489,16 +529,18 @@ No mtime, newest-save rule, highest participant revision, room-admin preference,
 
 ## 9. Minimal relay control plane
 
-The relay should store only volatile per-team control metadata and bounded live catch-up data:
+The relay should store only volatile per-team control metadata and bounded live catch-up data described in §3.2–§3.3:
 
 - campaign/session compatibility identity and sessionEpoch;
 - sessionCoordinatorId, backupParticipantId, coordinatorTerm, backup assignment generation;
 - last accepted sessionSequence and semantic digest;
-- per-client resync state and bounded contiguous event tail;
-- in-flight critical event identity/ack state needed to finish or replay an ambiguous publication;
-- recipient-specific catch-up buffers.
+- tail floor/last sequence and digest, encoded byte count, oldest retained age, and an explicit contiguous/overflow status;
+- per-client resync state and references to the bounded contiguous event tail;
+- in-flight critical event identity/ack/publication state and per-origin pinned unresolved outcome records needed to finish or replay an ambiguous publication;
+- a bounded recent terminal-outcome cache;
+- aggregate per-team limits for active resync/catch-up buffers.
 
-It must not store canonical WorldState, PlayerState, inventory, reward claims, or permanent campaign history.
+It must not store canonical WorldState, PlayerState, inventory, reward claims, or permanent campaign history. Durable unresolved outcome records remain on the primary and backup participant devices; the relay's copies are temporary coordination aids.
 
 Required enforcement:
 
@@ -542,6 +584,16 @@ Before implementation can be considered safe, the test plan must cover at least:
 24. Three missed game-thread PONG challenges fence the coordinator/backup role; a socket write succeeding without a PONG does not count as liveness.
 25. A disconnected/backgrounded participant retains D-068 area occupancy while coordinator/backup role liveness is handled independently.
 26. A backup with healthy PONGs but failed/late durable writes becomes ineligible; liveness never substitutes for durable acknowledgement.
+27. Tail count, byte, and age limits independently evict only complete prefixes and advance tailFloorSequence/tailFloorDigest atomically.
+28. An event exceeding the aggregate tail byte budget is relayed only under the packet contract, marks the older tail range unavailable, and cannot be used to promote a replica missing that event.
+29. A resync buffer overflow/expiry aborts with explicit RESYNC_GAP, discards staged partial state, and restarts from a fresh snapshot; no client resumes on a partial tail.
+30. A primary failure with candidate baseline below tailFloorSequence refuses same-epoch promotion and enters D-070 checkpoint/D-039 fallback.
+31. Concurrent resync attempts cannot exceed the per-team aggregate memory budget; an affected transfer is explicitly aborted/restarted rather than growing memory without bound.
+32. Relay restart clears volatile tail state; no client-provided tail/watermark can reconstruct a safe promotion proof.
+33. An origin with an unacknowledged terminal outcome cannot submit a second critical shared event; other origins may continue.
+34. A W-only outcome remains pinned until EVENT_OUTCOME_RECEIVED; a mixed outcome remains pinned until local finalization is acknowledged, including across reconnect/handoff.
+35. Once the origin acknowledges an outcome, exact record compacts; a stale replay at/below accepted sessionSequence cannot apply again.
+36. Reuse of an eventId with a changed descriptor while its exact record is retained fails closed; an outcome older than the recent cache requires canonical resync and is never replayed as a new assigned sequence.
 
 ## 11. Remaining design questions
 
@@ -552,9 +604,9 @@ This draft resolves the main shape but intentionally leaves these details open f
 3. **Proposed in §3.1:** use RFC 8785 JCS over an explicit WorldState semantic projection, then SHA-256 with domain/version separation. The semantic field set and full WorldState golden vectors remain open until RFC-001/RFC-002 finish the area-clock/milestone/schema definitions; SHA-256 provider selection also awaits a common-dependency audit.
 4. **Proposed resolution in §5.4:** five paths distinguish local P-critical claims, W-critical milestones/claims, mixed-critical transactions, W-batchable shared state, and local/transient/unsynchronized state. Exact action-to-field verification remains open; see §5.4 for age/teleport, boss mid-encounter, and door/switch review boundaries.
 5. **Proposed in §5.5:** critical durable-ack soft/retry/hard deadlines of 5/10/15 seconds; application PING every 10 seconds with three missed game-thread PONGs (30 seconds) for role failure detection; TCP errors are immediate. These are initial engineering defaults requiring platform measurements, not approved guarantees. D-068 area-occupancy grace remains separate and unresolved.
-6. Set relay catch-up-tail capacity/retention and explicit overflow rules based on realistic traffic and maximum participant count.
+6. **Proposed in §3.3:** start with 512 events / 4 MiB encoded bytes / 120 seconds per team, contiguous-prefix eviction, and explicit resync restart / promotion refusal on gaps. Measure real event traffic, relay memory, concurrent resync behavior, and the maximum roster before freezing limits.
 7. Measure realistic snapshot size and choose safe chunk size, total size, retry, and memory bounds under the current 8 MiB relay packet cap and 256-entry client send queue.
-8. Define compact event-outcome retention for reconnecting origins and pending resync requests without unbounded storage.
+8. **Proposed in §3.2:** pin exact outcomes only while in-flight or until the origin acknowledges receipt/finalization (one unresolved critical shared outcome per participant); keep a recent 256-outcome / 120-second cache. The maximum roster size and total hard memory cap must be reconciled before implementation.
 9. Define degraded-mode UI wording and status recovery.
 10. Complete D-068 grace-period duration and race-safe reconnect/expiry handling in RFC-002.
 11. Complete RFC-002 area-clock update cadence/coalescing and the full scene/room/alternate-header catalogue.
