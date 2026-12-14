@@ -162,14 +162,16 @@ world {
   revision:        int    // monotonic, +1 per accepted world change
   sourcePlayerId:  string // participant who coordinated/published this revision; not an authoritative WorldState source (D-059)
   updatedAt:       int64
-  // The former single campaign-wide clock shape below is superseded by D-053. Replace it with the reviewed area-clock representation before implementation.
+  // The former scalar campaign-wide clock is superseded by D-053. RFC-002 proposes active world.areaClocks keyed by logical areaId; exact persistence/resume encoding is Needs review.
+  // nightFlag is derived from each area's dayTime, not an independent merge value.
+  // totalDays remains in the v1 compatibility representation pending a reviewed schema/mask treatment; bgsDayCount is player-local.
   // clock: { dayTime, nightFlag, totalDays } -- historical D-012 shape; not the current design.
   age: linkAge
   flags:  { eventChkInf[14], itemGetInf[4], infTable[30] }   // each mask(W), words
   scenes: [124] { chest, swch, clear, collect, rooms, floors }  // mask(W) per word
   worldMapAreaData
   gsConsumed: [6]   // shared mode only: locations taken by anyone; empty otherwise
-  completion: { <milestoneKey>: revision }   // NEW, optional; depends on R3
+  completion: { milestones: [stableMilestoneId, ...] } // proposed semantic set; only source-verified monotonic IDs; RFC-002 Needs review
 }
 ```
 

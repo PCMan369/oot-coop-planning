@@ -12,39 +12,42 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 
 ## Session WorldState merge and joining
 
-D-039 and D-053–D-062 establish the owner-approved session merge policies. RFC-002 records the current design. Remaining work is technical/source verification, not additional player-facing policy decisions:
+D-039 and D-053–D-062 establish the player-facing policies. RFC-002 is now **Needs review** with a pinned-source technical proposal. Remaining items are limited to evidence and schema details before any implementation authorization:
 
-1. **Logical scene-to-area mapping:** source indicates the loaded scene, not individual room, owns the time settings. Build a stable sceneNum-to-areaId map and group scene variants representing the same gameplay area where appropriate.
-2. **Area clock representation:** define active occupied-area clocks and what happens when the last participant leaves. nightFlag is derived from dayTime; the semantics of totalDays and day-transition counters need further source review.
-3. **Sun's Song arbitration:** represent one idempotent transition per area and coalesce later activations while that transition is active.
-4. **Partial dungeon milestone map:** create named shared milestones, using world.completion as a candidate ledger. Existing switch/clear flags cannot be unioned indiscriminately; the blue-warp completion/reward paths and all-U randomizerInf need explicit separation before any legacy derivation.
-5. **Other mutable WorldState:** establish safe rules for other switches/mechanisms and defer active boss-state conflict handling to the boss feature design.
-6. **Provenance and digest:** specify persisted contributor records, semantic comparison, and deterministic digest canonicalization.
-7. **Campaign names and backup implementation:** choose the exact metadata/storage representation for human-readable campaign names and the retained original-campaign backup, including backup naming/collision and restore behavior.
-8. **Hard compatibility boundaries:** verify the exact quest/schema/mask/rule/protocol identities that cannot be merged. A lower revision or older checkpoint from the same compatible campaign remains a valid input; a player who was offline contributes when they return and join a later reconciliation.
+1. **Scene time-rate validation:** extract and compare actual `timeIncrement` values for the five grouped day/night/era scene sets in RFC-002 §4.2. Revise a group if variants do not have compatible rates.
+2. **Area-clock schema/resume:** finalize `world.areaClocks`, active-area cleanup, scene-variant correction after join, and the schema-version bump. Keep empty areas untracked; do not add a background clock.
+3. **Day counters:** decide long-term `totalDays` treatment. `bgsDayCount` remains personal because Biggoron's forging logic uses and clears it for each save.
+4. **Semantic dungeon milestone IDs:** complete the per-dungeon/per-puzzle event map and the legacy migration proof. Existing blue-warp flags mix completion and personal reward gating; no blanket raw-flag merge is safe.
+5. **Additional mutable mechanisms:** only Water Temple's F1/F2/F3 state currently has an approved, source-traced shared-state representation. Other switch/clear states remain U/T until audited.
+6. **Provenance and compatibility details:** finalize canonical digest/provenance storage and exact quest/schema/mask/rule/protocol checks.
+7. **Campaign names and retained backup:** specify storage, collision handling, restore flow, and backup validation.
 
-Player-facing policies now settled:
-- Same-campaign auto-reconciliation never silently combines different campaign IDs. A deliberate cross-campaign merge/import is a separate, clearly warned, explicitly confirmed operation that names both campaigns and retains an untouched separate backup of the source campaign (D-062).
-- When participants cannot agree on a mutable-field conflict, the current Anchor session admin makes the final field-specific choice (D-060). The conflict blocks startup until decided; participants may still decline and trigger recalculation.
-- For a campaign age change, connected participants are offered a magical teleport to the Temple of Time. Accepting teleports them without normal requirements; declining or not responding leaves them in place and does not block the shared age transition (D-061).
-- Same-scene rooms share the SoH scene time context; a room-by-room clock key is not supported by the current source model. A logical scene grouping is the starting point for area mapping, not yet a completed grouping decision.
-- The v1 ownership mask remains immutable. Current source evidence supports shared room/floor exploration, but does not support broad sharing of switch or clear flags.
+Owner-approved design policies already recorded:
+- Five proposed logical scene-variant groups are listed in RFC-002; all other scene IDs default to separate areas until verified.
+- A clock exists only for an occupied area. Later entrants adopt its clock; when the last participant leaves, the clock is removed. No empty-area ticking or persistence.
+- Shared dungeon completion and personal reward claims must be represented separately. Ambiguous legacy flags remain local until a reviewed converter exists.
+- The current Anchor session admin breaks ties only for unresolved mutable WorldState fields; this does not make their saved snapshot authoritative (D-060).
+- The Temple of Time transition offers connected participants a magical teleport; declining or not responding does not block the campaign-wide age change (D-061).
+- Cross-campaign import is explicit, names source/destination campaigns, warns about changes, and preserves an untouched selectable backup (D-062).
 
-No participant's PlayerState or local U/T data may be changed by reconciliation. Never reintroduce a whole-snapshot source selector as a fallback for conflicts or older saves.
+No participant's PlayerState or local U/T data may be changed by reconciliation. Never reintroduce a whole-snapshot source selector.
+
+
 ## Small-key availability and disconnect soft-locks
 
 1. Under D-004, the first player to collect a small key owns it personally, while the pickup location becomes unavailable to everyone else. Could this leave the rest of the party unable to progress if that player disconnects or keeps the key? Revisit whether small-key locations should be individually claimable (as maps/compasses are under D-026) or whether another recovery rule is needed. Consider dungeon key-balance/challenge implications before changing D-004. **No decision made; current D-004 remains in force.**
 
 ## Shared clock, age, and world interactions
 
-Owner-approved behavior is recorded in D-012–D-013 and D-053–D-055:
+Owner-approved behavior is recorded in D-012–D-013 and D-053–D-061:
 
 - Participants in the same gameplay area share that area's time/day-night state; different areas may have different local times and normal SoH time rates.
 - Sun's Song affects everyone in the current area and no one in another area.
-- Empty-area and between-session behavior follows normal SoH behavior; no added background clock or special persistence system is requested.
-- Age is campaign-wide. The intended age-change experience reunites participants at the Temple of Time.
+- No empty-area background clock or special per-area persistence solely for empty areas or between sessions.
+- Age is campaign-wide. Connected participants elsewhere receive an optional magical teleport to the Temple of Time when an age change is initiated there; declining or not responding does not block the transition (D-061).
+- Proposed scene groups and active-clock lifecycle are documented in RFC-002 §4.2.
 
-Remaining technical details: gameplay-area boundaries, representation of area time in the save schema, simultaneous Sun's Song arbitration, and the exact group waiting/travel flow for Temple of Time transitions. Epona's shared unlock and personal riding instances remain under D-015.
+Remaining technical details: verify grouped-scene timeIncrement compatibility; finalize area-clock schema/session-resume semantics; settle totalDays treatment; implement per-area Sun's Song event coalescing; preserve Epona's shared unlock and personal riding instances under D-015.
 
 ## Collectibles and reward claims
 

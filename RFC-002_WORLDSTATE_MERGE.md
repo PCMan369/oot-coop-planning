@@ -75,14 +75,14 @@ A dungeon may contain several independently meaningful shared milestones. The me
 | `worldMapAreaData` | Approved W arrival/discovery state (D-024 / D-032) | Set union. |
 | `infTable[26]` dungeon-entrance discovery bits | Approved W (D-032) | Set union. Related SoH discovery statistics remain personal. |
 | `sceneFlags[].chest` / `.collect` | W or P only for explicit claim-list entries; all other entries U | Apply only the individual claim-list classification and its W/P semantics. |
-| Water Temple `sceneFlags[5].swch` bits 0x1C–0x1E | W, but one mutually exclusive level (D-030 / D-056) | Decode to one level; never bitwise-union. |
+| Water Temple `sceneFlags[5].swch` bits 0x1C–0x1E | W, but one mutually exclusive level (D-030 / D-056): F1=0x1C, F2=0x1D, F3=0x1E | Decode to one level; never bitwise-union. The actor canonicalizes these flags when initialized ([actor](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/overlays/actors/ovl_Bg_Mizu_Water/z_bg_mizu_water.c#L26-L131), [constants](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/overlays/actors/ovl_Bg_Mizu_Water/z_bg_mizu_water.h#L25-L27)). |
 | Forest Temple `swch` 0x1B | T | Never persist or merge as WorldState. |
 | All other persisted `swch` bits | U | Preserve locally; no automatic sharing. |
 | All `clear` bits | U | Preserve locally; no automatic sharing. |
 | `sceneFlags[].unk` and unclassified chest/collect data | U | Preserve locally. |
 | `randomizerInf` | U in mask v1 | Preserve locally; do not merge raw values. |
 
-The source makes the conservative boundaries necessary:
+The source makes the conservative boundaries necessary (see [`z_actor.c` clear-flag setters](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_actor.c#L760-L787), [Forest Stalfos reset](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/overlays/actors/ovl_Bg_Mori_Bigst/z_bg_mori_bigst.c#L115-L155), [room-clear chest gate](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/overlays/actors/ovl_En_Box/z_en_box.c#L145-L170), and [room/floor discovery writes](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_map_exp.c#L490-L510)).
 - `Flags_SetClear` and `Flags_UnsetClear` both exist. The Forest Temple Stalfos sequence explicitly clears and sets a room-clear flag again so an encounter can repeat; room-clear state is also used to control chest appearance. It is not a permanent completion ledger.
 - Scene switch flags drive many unrelated actor mechanisms. D-030 deliberately leaves them U except the Water Temple level and Forest Temple transient flag.
 - Chest and collectible flags can be coupled to mechanisms or rewards. D-031's explicit claim list is the only approved sharing list; no category-wide default is allowed.
@@ -127,7 +127,7 @@ D-012 is amended by D-053 and D-054: time is shared inside a gameplay area, not 
 - `Scene_CommandTimeSettings` applies a scene's time settings and its `timeIncrement`. Rooms within one loaded scene share that scene's environment/time context ([`z_scene.c`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_scene.c#L351-L377)).
 - The environment advances the active clock using that scene's configured increment and applies SoH's faster-at-night behavior ([`z_kankyo.c`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_kankyo.c#L932-L955)).
 - Sun's Song already distinguishes scenes where time advances from scenes where time is frozen and uses different transition behavior ([`z_parameter.c`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_parameter.c#L7042-L7105)).
-- The scene table and entrance table identify day/night/era variants as distinct scene IDs routed as alternatives for the same named outdoor locations ([scene table](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/scene_table.h#L39-L49), [entrance table](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/entrance_table.h#L85-L88)).
+- The scene table and entrance table identify day/night/era variants as distinct scene IDs routed as alternatives for the same named outdoor locations: [Market entrance](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/scene_table.h#L39-L49) / [entrances](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/entrance_table.h#L85-L88), [back alley and market square](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/entrance_table.h#L147-L150), [market square entrances](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/entrance_table.h#L235-L239), [Temple of Time exterior](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/entrance_table.h#L458-L461), and [Castle Courtyard Guards](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/scene_table.h#L81-L86) / [entrances](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/entrance_table.h#L170-L173)).
 
 **Proposed stable logical area map**
 
@@ -164,8 +164,6 @@ All other scenes default to their own stable `scene:<sceneId>` area until source
 Treat activation as one idempotent area event with an event identity and a target day/night transition. The first accepted activation starts the transition for that area. While it is active, later near-simultaneous activations in that same area are coalesced/ignored rather than starting a second transition. All participants in the area receive the same transition target and state. Participants in other areas receive no time change. Use the existing scene behavior—accelerated advancement in moving-time scenes, normal target-time transition in frozen-time scenes—but coordinate one shared transition rather than independently accepting each local input.
 
 D-013 and D-055 keep age campaign-wide. When one participant initiates the age-change flow at the Temple of Time, currently connected participants elsewhere receive the D-061 prompt offering a magical teleport to the Temple without normal travel or entrance requirements. Accepting teleports them; declining or not responding leaves them where they are and does not block the campaign-wide transition. The game must still apply the shared age/scene variant consistently to participants who remain elsewhere.
-
-### 4.3 Mutable conflicts
 
 ### 4.3 Mutable conflicts
 
