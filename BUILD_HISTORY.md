@@ -56,6 +56,51 @@ Add one entry per relevant build attempt. A suggested compact format:
     - Logs / artifacts:
     - Related troubleshooting:
 
+## Owner-reported verification — recorded 2026-12-13
+
+The owner supplied the following build and runtime results for Shipwright `task-004-split-save` at `477696e33992be6fd1ae50c1c72e47cd55c8d488`. Exact CachyOS execution date/toolchain versions were not captured; the Intel macOS build output was shared on 2026-12-07. These are owner-reported local results, not CI artifacts.
+
+### BH-001 — CachyOS x86_64 full-game build and save smoke tests
+
+- **Execution date:** December 2026; exact date/time not captured. Results confirmed by owner by 2026-12-13.
+- **Repository / branch / commit:** `PCMan369/Shipwright`, `task-004-split-save`, `477696e33992be6fd1ae50c1c72e47cd55c8d488`.
+- **Source pins:** exact Shipwright commit above. libultraship/Anchor submodule SHAs and full dependency/toolchain manifest were not captured in this report.
+- **Platform:** CachyOS Linux x86_64, owner's PC.
+- **Toolchain:** build directory had already been configured as `build-cmake-task004`; exact CMake/Ninja/compiler versions not recorded.
+- **Build command:** `cmake --build build-cmake-task004 -j4`.
+- **Launch command:** `./build-cmake-task004/soh/soh.elf`.
+- **Result:** PASS, owner-reported full-game build and launch.
+- **Verified:** transferred vanilla legacy save loaded; a change was saved; game closed/reopened; saved state reloaded. A new save was created in a separate empty slot and the transferred old save remained intact.
+- **Observation:** save operation subjectively seemed a little slower than normal but completed. No timings/repeated benchmark, so do not characterize as a regression.
+- **Not verified:** copy, delete, Reset / Return to Spawn, intentional corrupt-save handling, split-save writes/migration, other OS/architectures.
+- **Evidence:** owner report in conversation; see `TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md`. No build log artifact committed.
+
+### BH-002 — Intel macOS x86_64 full-game build and launch
+
+- **Execution date:** build output shared 2026-12-07; exact start/end time not captured.
+- **Repository / branch / commit:** `PCMan369/Shipwright`, `task-004-split-save`, `477696e33992be6fd1ae50c1c72e47cd55c8d488`.
+- **Platform:** 2019 16-inch Intel MacBook Pro, macOS x86_64.
+- **Toolchain:** AppleClang 21.0.0.21000101; CMake 4.4.5; Ninja 1.13.2. Homebrew dependencies included SDL2 compatibility 2.32.74, SDL2_net 2.4.0, GLEW 2.3.1, libpng 1.6.59, libvorbis 1.3.7, libzip 1.12.1, nlohmann-json 3.12.0, opusfile 0.12_3 and tinyxml2 11.0.0.
+- **Configure command:** `cmake -S . -B build-cmake-coop -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_PREFIX_PATH="$(brew --prefix)"` (entered as a multiline command).
+- **Build command:** `cmake --build build-cmake-coop -j4`.
+- **Launch command:** `./build-cmake-coop/soh/soh-macos`.
+- **Result:** PASS, owner-reported configure, full link/build and launch.
+- **Warnings:** configure emitted `fatal: no tag exactly matches` during Git tag detection but still completed. Linker warned that the project targeted macOS 10.15 while Homebrew dylibs were built for newer macOS versions (14.0 and 26.0). Warnings did not block local launch.
+- **Compatibility caveat:** local launch on this Mac passed; this does not establish that the executable or those dependencies work on macOS 10.15/older systems.
+- **Not verified:** macOS Apple Silicon, older macOS versions, Windows, iOS/iPadOS.
+- **Evidence:** owner-supplied build output and report; see `TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md`. No full build log artifact committed.
+
+### BH-003 — Existing Anchor smoke test: CachyOS ↔ Intel macOS
+
+- **Date:** owner report received by 2026-12-13; exact session date/time not captured.
+- **Source identity:** both game builds at Shipwright `477696e33992be6fd1ae50c1c72e47cd55c8d488`.
+- **Platforms:** CachyOS x86_64 and Intel macOS x86_64.
+- **Result:** PASS at smoke-test level; owner reports “synchronization and Anchor seem to work fine.”
+- **Verified:** a cross-platform Anchor connection and synchronization path was exercised according to the owner.
+- **Not captured:** precise host/client direction, player count, reconnect behavior, duration, or synchronized event list. Do not infer exhaustive cross-platform or all matrix coverage.
+- **Scope:** this is existing Anchor behavior only; it does not test D-039's multi-participant WorldState merge.
+
+Full details and limitations: [TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md](TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md).
 ## Release matrix
 
 | Multiplayer build ID | Windows x64 | Linux x64 | macOS Intel | macOS Apple Silicon | iOS | iPadOS | Cross-platform session |
