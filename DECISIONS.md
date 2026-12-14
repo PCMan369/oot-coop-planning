@@ -720,3 +720,31 @@ Campaigns should have human-readable names so players can distinguish them in se
 A WorldState from a different campaign identity must never be blended through ordinary session auto-reconciliation. Players may deliberately merge/import progress from another named campaign through a separate, explicit flow that clearly identifies the source and destination campaigns and warns that shared-world progress in the other campaign may change as a result. Require explicit confirmation before proceeding.
 
 Before applying such a cross-campaign merge, preserve an untouched, separately selectable backup of the original campaign/save. Do not rely only on a temporary rollback file that may be overwritten by later saves. The selected destination campaign remains the campaign being joined; the cross-campaign operation is an intentional import, not an automatic identity match.
+
+
+## D-063 — Active clocks exist only for occupied gameplay areas
+
+**Status: Confirmed owner decision**  
+**Date: 2026-12-13**
+
+For the shared-area clock model, maintain one active shared clock for each logical gameplay area while at least one session participant is inside that area. The first participant entering an unoccupied area follows normal SoH scene-entry time setup; later participants entering that occupied area adopt its active time after their scene loads. Remove the active area clock when the last participant leaves.
+
+Do not run a background clock for an empty area or retain an active clock for an unoccupied area. This accepts the lifecycle proposal in RFC-002 §4.2 and remains subject to completing the full scene-to-area and time-behavior map.
+
+## D-064 — Shared dungeon progress uses semantic milestones
+
+**Status: Confirmed owner decision**  
+**Date: 2026-12-13**
+
+Represent verified, independently meaningful shared dungeon/story achievements as stable semantic milestone IDs in `world.completion`, rather than treating the entire dungeon as one completion flag. Keep each participant's individually claimable rewards in their own PlayerState. Do not union raw blue-warp, switch, or room-clear flags as a substitute for source-verified milestone semantics.
+
+The complete per-dungeon/per-puzzle milestone list remains technical work. This decision accepts the semantic-ledger direction, not any specific unreviewed legacy migration or expanded flag ownership.
+
+## D-065 — The scene clock map must cover all gameplay areas
+
+**Status: Confirmed owner clarification**  
+**Date: 2026-12-13**
+
+The five day/night/era scene groups previously listed in RFC-002 are not a complete list of gameplay areas. The full map must account for every playable scene, identify any additional scene IDs that represent the same logical gameplay area, and preserve each area's own normal SoH clock behavior.
+
+Scene identity and clock behavior are separate: a scene may be its own area while its time is frozen or advancing. Kokiri Forest (where time does not pass during normal play) and Hyrule Field (where time advances) are examples of distinct areas with different behavior. Do not force all areas to share one time rate or assume every area advances. The exact scene settings and any additional aliases must be verified against the pinned source/assets before implementation.
