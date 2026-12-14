@@ -358,3 +358,13 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - Max session roster and hard global memory cap remain linked; four-player test requirement is not assumed to be the maximum. No owner decisions, source code, protocol, builds, or runtime behavior changed.
 
 - Updated OPEN_QUESTIONS/SESSION_STATE_MODEL to reflect that tail and outcome retention now have provisional caps; remaining open work is empirical tuning, snapshot transfer bounds, and a roster-aware aggregate memory budget.
+
+
+## 2026-12-14 — RFC-004 snapshot transfer and concurrent resync bounds
+
+- Added §8.5 proposal: 4 MiB canonical WorldState snapshot cap, 64 KiB raw chunks, four-chunk sliding window, two concurrent transfers/team, one inbound transfer/participant, 30-second no-progress/120-second absolute deadline, no v1 compression.
+- Added transfer envelope/transferId and exact payload digest, chunk offset/index/length/hash validation, idempotent chunk ACK/retry, and separate SNAPSHOT_RECEIVED / RESYNC_APPLIED / durable BACKUP_READY semantics.
+- Snapshot and contiguous post-W tail are staged; recipient atomically applies only after complete digest/sequence/completion verification, preserving PlayerState/U/T. Overflow or term/generation/disconnect/deadline aborts and cleans staging; retry starts a fresh transfer.
+- Relay uses only a four-chunk in-flight window and shared tail references, 512 KiB max chunk payload in flight/team. Two slots/team; third request receives bounded RESYNC_BUSY/backoff; backup replacement prioritized.
+- Source audit found Shipwright Network::SendDataToRemote() calls SDLNet_TCP_Send once and ignores returned count. Reliable chunking requires a send-all/partial-write-safe transport prerequisite, to be implemented/tested later under explicit authorization.
+- Added 8 transfer failure/overload tests. No source changes, protocol implementation, builds, or runtime behavior changed.

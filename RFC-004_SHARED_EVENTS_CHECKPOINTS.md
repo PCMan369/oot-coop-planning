@@ -522,6 +522,61 @@ No mtime, newest-save rule, highest participant revision, room-admin preference,
 
 ### 8.4 Retention and write format
 
+### 8.5 Proposed bounded snapshot transfer and chunk protocol
+
+A resync transfers only the canonical shared WorldState snapshot and the metadata needed to validate/apply it: campaign/session compatibility identity, sessionEpoch, snapshot watermark W, semanticDigest, active occupied-area clocks, and required shared provenance/event-outcome metadata. It never transfers any participant's PlayerState, inventory, personal claims, or local U/T data. The recipient must preserve its own personal/local components.
+
+#### Initial transfer limits
+
+The following are starting limits for measurement, not frozen requirements:
+
+| Limit | Proposal | Reason |
+|---|---:|---|
+| Maximum canonical uncompressed snapshot payload | **4 MiB** | Generous starting cap for WorldState plus clocks/provenance; aligned with the relay's proposed 4 MiB tail-byte budget. Actual maximum must be measured using worst-case valid campaign fixtures. |
+| Raw chunk payload | **64 KiB** | Keeps each base64 JSON chunk near 88 KiB before small metadata overhead, far below Anchor's existing 8 MiB packet limit. |
+| Maximum chunks per snapshot | **64** | Derived from 4 MiB / 64 KiB. |
+| Unacknowledged chunk window | **4 chunks per transfer** | Bounds in-flight raw data to 256 KiB per transfer and limits pressure on the relay's 256-entry send queue. |
+| Concurrent active transfers | **2 per team**, at most **1 inbound transfer per participant** | Allows a backup replacement plus one ordinary reconnect/resync without allowing simultaneous join storms to multiply memory without bound. |
+| Relay in-flight chunk payload | **512 KiB per team maximum** | 2 transfers × 4 chunks × 64 KiB; excludes small fixed metadata. The relay references shared event-tail entries rather than copying their payloads per transfer. |
+| Transfer no-progress deadline | **30 seconds** | A transfer that has not advanced after retries is explicitly aborted. |
+| Absolute transfer deadline | **120 seconds** | Prevents a client from holding a slot indefinitely by trickling data; a fresh transfer is required after expiry. |
+
+No compression is proposed for v1. It complicates content hashing and cross-platform behavior while a WorldState snapshot should be relatively small. If measurements show a valid snapshot exceeds 4 MiB, stop and review the schema/limit before raising the cap; never truncate, omit fields, or split semantic meaning to fit. A snapshot over the accepted hard cap fails with an explicit **SNAPSHOT_TOO_LARGE** result and cannot become a backup.
+
+#### Transfer envelope and chunk validation
+
+1. The primary captures one immutable canonical snapshot at sequence W on the game-thread sequencer. Its transfer envelope includes transferId, campaignId, sessionEpoch, compatibilityFingerprint, W, semanticDigest, exact total uncompressed byte length, chunk size/count, and a versioned snapshot-payload digest. The transferId is unique and bound to the recipient participantId and current connectionGeneration.
+2. The exact canonical uncompressed snapshot byte stream is hashed separately from semanticDigest. **snapshotPayloadDigest** covers the entire transmitted envelope body, while semanticDigest is recomputed from the parsed WorldState projection as specified in §3.1. Both must validate; one does not substitute for the other.
+3. Each chunk identifies transferId, zero-based chunk index, byte offset, exact raw length, and a digest of the raw chunk bytes. Payload encoding is base64 in the JSON packet. The receiver rejects a wrong offset, unexpected length, out-of-range index, over-limit total size, invalid base64, or a chunk digest mismatch.
+4. The receiver acknowledges a chunk only after its exact bytes have been accepted into the bounded temporary staging area. A duplicate with the same transferId/index/digest is idempotently acknowledged; the same index with different bytes aborts the transfer and fails closed.
+5. Keep at most four unacknowledged chunks per transfer. Acknowledgement reports the highest contiguous received index and a selective bitmap for the rest of the four-chunk window. The sender transmits further chunks only as the window opens; it must not enqueue all 64 chunks into the existing Anchor outgoing queue or relay client send queue.
+6. Retry the identical chunk (same transferId/index/offset/bytes/digest) at 5 and 10 seconds. At 15 seconds without its acknowledgement, abort that transfer. A 30-second no-progress or 120-second absolute deadline also aborts. This is a transfer failure, not proof that the player or coordinator is dead; retry with a fresh snapshot/transferId when the primary is available. It does not change the §5.5 role-failure detector.
+7. The completed staging file must match total length and snapshotPayloadDigest, parse under the exact supported schema/compatibility set, and recompute to the announced semanticDigest at W. Missing/duplicate JSON fields, invalid metadata, or unsupported schema fail closed.
+
+#### Snapshot plus live-tail atomicity
+
+- The relay arms recipient-specific tail capture before the primary captures the immutable snapshot at W. Events after W continue to be retained and streamed in strict sequence/digest order.
+- The receiver stages the snapshot and the W+1..K event tail without exposing intermediate state to gameplay. It validates the complete contiguous chain and explicit completion marker K, constructs the resulting WorldState through K, and only then performs one game-thread state swap/local atomic mirror update that preserves the recipient's PlayerState and U/T.
+- A **SNAPSHOT_RECEIVED** acknowledgement means bytes are staged and transferDigest is valid. It does **not** mean resync is complete.
+- A **RESYNC_APPLIED(K,digest)** acknowledgement means the full snapshot plus every contiguous event through K was validated and atomically applied in memory. This does not make the recipient a backup.
+- A **BACKUP_READY(K,digest,backupAssignmentGeneration)** acknowledgement is sent only after the candidate additionally durably writes/flushes the local WorldState replica, reads it back, and verifies the exact checkpoint identity/digest. Only this stronger acknowledgement permits backup installation.
+- If the tail needed to reach K exceeds the bounded retained tail, the recipient buffer cap, or the 120-second transfer window, abort the whole staged operation, discard the temporary snapshot, and restart with a new snapshot at a newer watermark W. Never apply snapshot W and then continue with a partial tail while presenting the client as synchronized.
+- If the primary fails and no complete snapshot/tail transfer can prove the relay's accepted watermark, do not promote the candidate; use D-070 checkpoint/D-039 recovery.
+
+#### Transfer scheduling and memory bounds
+
+- At most two resync/snapshot transfers run per team. Each participant can have only one active inbound transfer for the current connectionGeneration.
+- If all slots are occupied, return **RESYNC_BUSY** with a bounded retry-after hint; do not place a snapshot payload or unbounded pending request in a relay queue. Client retry uses bounded backoff (initial 2 seconds, then 4, then 8 seconds maximum) and revalidates the epoch/connection generation before retry.
+- A backup-replacement/candidate-readiness transfer has priority over an ordinary follower resync when a slot becomes available. Do not interrupt an already-valid transfer solely for priority. Ordinary resync requests are admitted fairly in arrival order after role-critical work.
+- Abort and release transfer state immediately on recipient disconnect, stale connectionGeneration, epoch/term change, recipient rejection, digest/size error, deadline, or tail-gap. A reconnect always receives a new transferId and starts a fresh fence.
+- Relay keeps only the bounded in-flight chunk window and references to the already-bounded shared tail; it does not buffer a second full snapshot copy per recipient. On recipients, stage the snapshot in a temporary file/stream with a strict 4 MiB cap plus the separately bounded event-tail staging area. Delete the temporary stage on every abort path. The current local save remains untouched until the full snapshot/tail is validated.
+- Keep control, critical-event, and liveness traffic ahead of snapshot chunks. Snapshot chunks are low priority and may be paused/aborted under send-queue pressure; they must never consume the queue needed for coordinator fencing, critical ACKs, PING/PONG, or resync abort messages.
+
+#### Existing transport prerequisite
+
+At the audited Shipwright source pin, Network::SendDataToRemote() calls SDLNet_TCP_Send() once and ignores the returned byte count. TCP may require multiple writes; packet size below the relay limit does not prove the entire JSON frame was sent. Before relying on this chunk protocol, the transport must implement and test complete-frame send semantics (loop over partial writes or an equivalent bounded send-all mechanism), surface errors/queue age, and preserve null-frame boundaries. The receive side currently reads in 512-byte pieces and assembles null-terminated JSON frames; it can accumulate a larger frame, but this does not fix partial outgoing writes. No such transport fix is made by this RFC.
+
+
 - Continue D-034's full atomic snapshot + verified .prev design; this RFC does not introduce an event journal.
 - Keep the current complete replica and one verified previous snapshot. The checkpoint identity/digest is stored in each snapshot. A new common checkpoint supersedes the previous one only after both copies pass verification.
 - Preserve unresolved event-outcome records across snapshot replacement. Once the origin has resolved an outcome and stale packets are rejected by epoch/sequence/connection generation, old event IDs can be compacted.
@@ -588,12 +643,20 @@ Before implementation can be considered safe, the test plan must cover at least:
 28. An event exceeding the aggregate tail byte budget is relayed only under the packet contract, marks the older tail range unavailable, and cannot be used to promote a replica missing that event.
 29. A resync buffer overflow/expiry aborts with explicit RESYNC_GAP, discards staged partial state, and restarts from a fresh snapshot; no client resumes on a partial tail.
 30. A primary failure with candidate baseline below tailFloorSequence refuses same-epoch promotion and enters D-070 checkpoint/D-039 fallback.
-31. Concurrent resync attempts cannot exceed the per-team aggregate memory budget; an affected transfer is explicitly aborted/restarted rather than growing memory without bound.
+31. Concurrent resync attempts cannot exceed the two-transfer per-team/one-inbound-per-recipient limits; an affected transfer is explicitly refused/aborted/restarted rather than growing memory without bound.
 32. Relay restart clears volatile tail state; no client-provided tail/watermark can reconstruct a safe promotion proof.
 33. An origin with an unacknowledged terminal outcome cannot submit a second critical shared event; other origins may continue.
 34. A W-only outcome remains pinned until EVENT_OUTCOME_RECEIVED; a mixed outcome remains pinned until local finalization is acknowledged, including across reconnect/handoff.
 35. Once the origin acknowledges an outcome, exact record compacts; a stale replay at/below accepted sessionSequence cannot apply again.
 36. Reuse of an eventId with a changed descriptor while its exact record is retained fails closed; an outcome older than the recent cache requires canonical resync and is never replayed as a new assigned sequence.
+37. Snapshot chunk count/size/offset/index/digest validation rejects malformed, oversized, reordered-conflicting, or mixed-transfer chunks.
+38. Four-chunk window retransmits identical chunks after lost ACKs without filling the relay's 256-entry send queue.
+39. Snapshot plus W+1..K tail remains staged and unapplied until full payload digest, semantic digest, contiguous tail, and completion K all validate.
+40. Primary failure or tail overflow during transfer discards the stage and refuses same-epoch promotion unless a safe replica proves the final watermark.
+41. Two concurrent transfers stay within the relay's 512 KiB in-flight chunk budget; a third receives RESYNC_BUSY and bounded retry backoff.
+42. Recipient disconnect, stale connectionGeneration, epoch/term change, and every timeout release transfer/window state and delete temporary staging; retries use a fresh transferId.
+43. Backup candidate sends BACKUP_READY only after local durable write, read-back, and exact watermark/digest verification; SNAPSHOT_RECEIVED or RESYNC_APPLIED alone cannot install it.
+44. Partial SDLNet_TCP_Send writes are detected and completed or treated as send failure; a chunk is never assumed delivered from one send call.
 
 ## 11. Remaining design questions
 
@@ -605,7 +668,7 @@ This draft resolves the main shape but intentionally leaves these details open f
 4. **Proposed resolution in §5.4:** five paths distinguish local P-critical claims, W-critical milestones/claims, mixed-critical transactions, W-batchable shared state, and local/transient/unsynchronized state. Exact action-to-field verification remains open; see §5.4 for age/teleport, boss mid-encounter, and door/switch review boundaries.
 5. **Proposed in §5.5:** critical durable-ack soft/retry/hard deadlines of 5/10/15 seconds; application PING every 10 seconds with three missed game-thread PONGs (30 seconds) for role failure detection; TCP errors are immediate. These are initial engineering defaults requiring platform measurements, not approved guarantees. D-068 area-occupancy grace remains separate and unresolved.
 6. **Proposed in §3.3:** start with 512 events / 4 MiB encoded bytes / 120 seconds per team, contiguous-prefix eviction, and explicit resync restart / promotion refusal on gaps. Measure real event traffic, relay memory, concurrent resync behavior, and the maximum roster before freezing limits.
-7. Measure realistic snapshot size and choose safe chunk size, total size, retry, and memory bounds under the current 8 MiB relay packet cap and 256-entry client send queue.
+7. **Proposed in §8.5:** 4 MiB maximum canonical snapshot, 64 KiB raw chunks, 4-chunk window, 2 active transfers/team, 30-second no-progress and 120-second absolute deadline. Measure worst-case WorldState snapshots and tune the cap/window; fix/verify SDLNet partial-write handling before relying on transfer.
 8. **Proposed in §3.2:** pin exact outcomes only while in-flight or until the origin acknowledges receipt/finalization (one unresolved critical shared outcome per participant); keep a recent 256-outcome / 120-second cache. The maximum roster size and total hard memory cap must be reconciled before implementation.
 9. Define degraded-mode UI wording and status recovery.
 10. Complete D-068 grace-period duration and race-safe reconnect/expiry handling in RFC-002.

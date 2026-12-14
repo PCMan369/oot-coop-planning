@@ -478,3 +478,13 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - **Next action:** examine snapshot chunking/size and concurrent resync limits, then degraded-mode status/UX. Claude's D-071 feasibility review remains required before implementation.
 
 - The hard per-team/global memory budget still depends on the undecided maximum participant count; the four-player test is not assumed to be the limit. The outstanding OPEN_QUESTIONS items now focus on measurement/tuning and the separate snapshot transfer sizing task.
+
+
+## RFC-004 snapshot chunking and resync concurrency — 2026-12-14
+
+- Added §8.5 proposal: 4 MiB max canonical uncompressed WorldState snapshot; 64 KiB raw JSON/base64 chunks (64 max); four-chunk sliding window; two concurrent transfers/team; one inbound transfer/participant; max 512 KiB relay in-flight chunk bytes/team; 30-second no-progress and 120-second absolute deadline. No v1 compression.
+- Snapshot envelope binds transferId, campaignId/sessionEpoch, compatibility, sequence W, semanticDigest, total length and separate full-payload digest. Per-chunk offset/index/length/hash validation and idempotent ACKs; exact chunk retry at 5/10 seconds, abort at 15 seconds.
+- Stage snapshot and W+1..K tail without exposing intermediate state; validate full transfer digest, semantic digest, contiguous sequence and completion K; apply one atomic WorldState-only swap preserving recipient PlayerState/U/T. Distinguish SNAPSHOT_RECEIVED, RESYNC_APPLIED, and durable BACKUP_READY.
+- Two transfer slots/team; RESYNC_BUSY with bounded 2/4/8-second retry; backup replacement priority; disconnect/epoch/term/generation/overflow cancels and cleans staging. Relay references the bounded tail and only buffers a 4-chunk window; recipient staging uses a capped temporary file.
+- Source-audit prerequisite: current Shipwright Network::SendDataToRemote() performs one SDLNet_TCP_Send and ignores the return count. TCP partial writes must be handled/tested before chunk framing is reliable. No source/protocol implementation made.
+- **Next action:** define degraded-durability user-visible status and recovery transitions, then decide whether the RFCs are sufficiently review-ready to prepare Claude's D-071 independent feasibility packet. Snapshot sizes, limits and timers remain provisional pending measurement.
