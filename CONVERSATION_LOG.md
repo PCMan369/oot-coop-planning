@@ -241,3 +241,13 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - Recommended direction: no background game clock or wall-clock catch-up. On foreground, resync from a fresh area/world snapshot even if the socket survived; add session/connection generation plus sequence/revision watermarks so stale events can be discarded and gaps detected. Keep clock observation/interpretation in common Shipwright gameplay code.
 - Added the complete source-backed Step 2 report to RFC-002_SCENE_AREA_CATALOG.md and updated CURRENT_TASK, OPEN_QUESTIONS, BUILD_MATRIX, and FEATURE_RFCS. No code, Anchor protocol, builds, or runtime behavior changed.
 - Owner policy still needed: whether a suspended app/temporarily disconnected client counts as occupying its last known logical area under D-063. No wall-clock catch-up is permitted.
+
+
+## 2026-12-14 — RFC-002 owner decision: suspended/disconnected area occupancy
+
+- The owner accepted D-068: backgrounding or suspending the app does not release the participant's occupancy in their last known logical area while they remain in the session.
+- Unexpected transport loss preserves the last known area occupancy during a reconnect grace period. Reconnection within the period resumes existing occupancy; expiry without reconnection releases it. If it was the last occupant, remove the active area clock under D-063.
+- Explicitly leaving the area or session releases occupancy immediately.
+- On return/reconnect, reconcile to the current shared state for the area. Do not add elapsed wall-clock time while suspended or disconnected; other active participants advance the area's clock through ordinary gameplay updates.
+- The grace-period duration and exact expiry/reconnect race handling remain technical details. This resolves the owner policy, not the foreground snapshot/sequence barrier, which remains to be designed using D-039's all-participant reconciliation model.
+- Updated DECISIONS, CURRENT_TASK, OPEN_QUESTIONS, RFC-002_SCENE_AREA_CATALOG, SESSION_STATE_MODEL, BUILD_MATRIX, and FEATURE_RFCS. Documentation only: no Shipwright source, Anchor protocol, HarkinianPad integration, builds, or runtime behavior changed; no implementation authorized.

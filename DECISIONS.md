@@ -766,3 +766,18 @@ D-067 — Day counters are distinct from shared area clocks
 - `bgsDayCount` is personal PlayerState data. Biggoron's Sword-forging logic increments and clears it for the individual save, and it must not be merged or copied between participants.
 - `totalDays` is not an input to the shared area-clock model. It must not advance, reconcile, or synchronize separate area clocks.
 - This decision does not finalize the long-term schema/mask placement of `totalDays`. Preserve the existing v1 representation until a separately reviewed schema/mask migration resolves whether it remains campaign metadata or is moved out of WorldState.
+
+
+## D-068 — Area occupancy persists through suspension and temporary disconnects
+
+**Status: Confirmed owner decision**  
+**Date: 2026-12-14**
+
+Area occupancy is separate from transport connectivity and app foreground/background state:
+
+- Backgrounding or suspending the app does not by itself make the participant leave their current logical area. They continue to count as an occupant while remaining in the session and area.
+- An unexpected temporary transport disconnect preserves the participant's last known area occupancy during a reconnect grace period. Reconnecting within that period resumes the existing occupancy. When the grace period expires without reconnection, release that occupancy; if it was the last occupant, remove the active area clock under D-063.
+- An explicit area exit or session leave releases occupancy immediately and does not wait for the reconnect grace period.
+- On return/reconnect, the participant must reconcile to the current shared state for the area. Do not advance time for elapsed wall-clock time while the app is suspended or the participant is disconnected. If another participant remains active in the area, its clock continues through that participant's normal gameplay updates.
+
+The duration of the reconnect grace period and exact expiry/reconnect race handling remain technical design details. This decision does not authorize implementation.

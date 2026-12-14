@@ -273,6 +273,18 @@ The iOS lifecycle layer already has a source-backed pause/event-pump/resume path
 The HarkinianPad Simulator lifecycle checks are useful evidence for the local pause/resume path. No Anchor multiplayer session on a physical iPhone/iPad, no network-loss/reconnect scenario on iOS, and no shared-clock resume behavior have been recorded as passed. The physical HarkinianPad lifecycle matrix remains open.
 
 No source code, protocol, builds, or runtime behavior were changed in this audit.
+## Owner decision D-068 — suspended/disconnected area occupancy
+
+**Status:** Accepted owner policy, 2026-12-14. This defines occupancy semantics; it does not define the wire protocol or authorize implementation.
+
+- **App background/suspension:** A participant who backgrounds or suspends the app remains an occupant of their last known logical area while they remain in the session. App lifecycle state is not an area-exit event.
+- **Unexpected transport loss:** Preserve the participant's last known area occupancy during a reconnect grace period. A reconnect within that period resumes the existing occupancy. If the grace period expires without reconnection, release the occupancy; if it was the last occupant, remove the active area clock under D-063.
+- **Intentional departure:** An explicit area exit or session leave releases occupancy immediately, without waiting for the reconnect grace period.
+- **Return/resume:** Reconcile the returning participant to the current shared state for the area. Never add elapsed wall-clock time to the OoT clock for a suspended/disconnected interval. If another participant remains active in the area, the shared clock continues through that participant's ordinary gameplay updates.
+- **Separate concepts:** Anchor transport online/offline status and app foreground/background status must not be treated as synonyms for logical-area occupancy.
+
+The grace-period duration and the race-safe ordering of a reconnect arriving at expiry remain open technical details. This policy is independent of the foreground snapshot barrier, which still needs to be specified using D-039's all-participant reconciliation model. No source, protocol, build, or runtime behavior was changed.
+
 ## Full retail scene inventory
 
 - `SCENE_HYRULE_FIELD` (`0x51`): advancing-time example confirmed by the owner.
