@@ -33,6 +33,10 @@ Compile/validation targets are the confirmed matrix above: Windows x86_64, Linux
 
 Anchor transport and iOS app suspension/foreground/reconnect are a separate validation gate; a platform-neutral local detector alone does not establish reliable iOS multiplayer synchronization.
 
+Step 2 source review confirms the maintained HarkinianPad SDL path pauses audio/configures frame readiness during backgrounding, keeps pumping lifecycle events through WindowIsFrameReady(), and resumes controller/audio handling on foreground. HarkinianPad's Simulator lifecycle cycles are recorded, but its physical-device M6b lifecycle/persistence gate remains open. No Anchor multiplayer/reconnect test on a physical iPhone or iPad is recorded. The common Anchor networking files were byte-identical between the HarkinianPad-pinned Shipwright source and the owner-tested desktop revision; that is source parity, not platform runtime certification.
+
+The current Anchor client only requests team state on a fresh connection or save load. A foreground return with a surviving TCP socket does not explicitly resync. Before shared clocks are implemented, add a design requirement for foreground snapshot resynchronization, session/event generation and sequence watermarks, and stale-queue rejection. Do not assume a suspended iOS process continues to run its network thread.
+
 ## Free-only CI approach
 
 - Do not use the GitHub ARM64 Linux runner as a required job; the owner previously could not get ARM64 runners to start.
