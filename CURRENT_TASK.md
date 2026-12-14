@@ -462,7 +462,7 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 
 - Audited pinned Shipwright/Anchor source: current Anchor HEARTBEAT is outbound-only at 30-second intervals and does not require a game-thread response; Shipwright's base send path ignores SDLNet_TCP_Send's return; relay socket writes have a 10-second deadline/256 queue; relay room inactivity cleanup is five minutes and is not leader detection.
 - Added RFC-004 §5.5 proposed initial values: critical remote durable ACK soft/retry/hard at 5/10/15 seconds (same event identity on retry); role PING every 10 seconds, unavailable after 3 missed game-thread PONGs/30 seconds; TCP failure is immediate; D-034 noncritical writes retain 30-second maximum; D-068 occupancy grace remains separate.
-- Specified mixed-event origin PREPARED timeout abort behavior, backup timeout -> assignment revocation + degraded primary-only path where permitted, stale-generation ack rejection, and PONG's limitation (liveness only, never storage proof).
+- Specified mixed-event origin PREPARED delivery timeout as unknown (retain local pending record; resolve by eventId, never auto-abort on a lost reply), backup timeout -> assignment revocation + degraded primary-only path where permitted, stale-generation ack rejection, and PONG's limitation (liveness only, never storage proof).
 - Snapshot catch-up has a separate progress-based deadline; final timer values await Windows/Linux/macOS/iOS/iPadOS measurements. No source, protocol, dependency, build, or runtime changes.
 - **Next action:** define bounded relay catch-up-tail retention/overflow behavior and event-outcome retention/compaction, then revisit a coherent review-ready design stopping point for the mandatory Claude review before implementation.
 
