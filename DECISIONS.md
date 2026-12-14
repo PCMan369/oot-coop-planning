@@ -757,3 +757,12 @@ D-066 — Conservative handling of ambiguous legacy dungeon progress
 Ambiguous legacy completion/reward flags remain local under the current ownership model. Do not infer shared semantic milestones from combined or unclear historical flags, and do not merge them through raw flag unions. The first safe co-op version is not required to recover every historical partial dungeon mechanism from older saves.
 
 A future legacy migration may recover a specific milestone only through a reviewed, versioned, per-dungeon converter that proves the source event is shared completion and separates it from each player's personal reward claim. Until then, preserve the old data with its owner and leave it out of shared reconciliation. This conservative legacy limit does not prevent future, newly observed and verified shared events from being recorded through the semantic `world.completion` ledger once their milestone definitions are approved.
+
+D-067 — Day counters are distinct from shared area clocks
+
+**Status: Confirmed owner decision**  
+**Date: 2026-12-14**
+
+- `bgsDayCount` is personal PlayerState data. Biggoron's Sword-forging logic increments and clears it for the individual save, and it must not be merged or copied between participants.
+- `totalDays` is not an input to the shared area-clock model. It must not advance, reconcile, or synchronize separate area clocks.
+- This decision does not finalize the long-term schema/mask placement of `totalDays`. Preserve the existing v1 representation until a separately reviewed schema/mask migration resolves whether it remains campaign metadata or is moved out of WorldState.
