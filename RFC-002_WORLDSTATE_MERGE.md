@@ -1,7 +1,7 @@
 # RFC-002 — Session-Start WorldState Merge and Joining Confirmation
 
-**Status:** Draft — owner-approved policy decisions recorded in D-039 and D-053–D-062; technical design remains open  
-**Date:** 2026-12-13  
+**Status:** Needs review — owner-approved policies are recorded in D-039 and D-053–D-062; the source-backed technical proposal is ready for owner review. This is not implementation approval.  
+**Date:** 2026-12-13 · **Source pin:** PCMan369/Shipwright@477696e33992be6fd1ae50c1c72e47cd55c8d488  
 **Scope:** Session start/resume reconciliation for vanilla co-op campaigns  
 **Related:** D-001, D-010–D-013, D-016–D-023, D-030, D-034, D-039, D-053–D-062; RFC-001; SESSION_STATE_MODEL.md
 
@@ -51,54 +51,121 @@ The merge engine must operate on the meaning of each field or related field grou
 
 | State category | Required behavior |
 |---|---|
-| Verified monotonic story/unlock milestones | Combine only individually approved monotonic bits/fields. A set/union operation is suitable only where each member independently means that progress has been achieved. |
-| Dungeon and story progress | Merge at the smallest independently meaningful, source-verified shared milestone. Do not reduce a partially completed dungeon to one completion boolean. Derive an overall completion summary only where its prerequisites are established. |
-| Room/floor exploration | Combine verified discoveries while keeping map/compass ownership personal. |
-| Water Temple water level | Shared by the campaign. Treat the known three flags as one mutually exclusive level. Identical levels agree automatically; differing levels require group resolution. Never bitwise-union different levels. |
-| Area-specific time/day-night | Players in the same gameplay area share its local time. Different areas may have different local times and retain normal SoH time behavior. If included snapshots disagree about the same area's mutable time state, require group resolution rather than selecting the newest save. |
-| Sun's Song | Changes day/night for everyone in the current area; participants in other areas are unaffected. Near-simultaneous activations in one area must become one intended group transition, not cancel or duplicate each other. |
-| Campaign age/time travel | One current age for the entire campaign. An age change is a group transition; the intended player-facing flow brings participants together at the Temple of Time. |
+| Verified monotonic story/unlock milestones | Combine only individually approved milestones whose meaning is permanently achieved. Use set union only for those named entries. |
+| Dungeon and story progress | Preserve independently meaningful progress. Use named semantic milestones, not a whole-dungeon completion boolean. The currently safe legacy baseline is narrower than the intended final feature; see §4.1. |
+| Room/floor exploration | Union approved room/floor discoveries. This does not grant personal maps or compasses. |
+| Approved world discoveries | Union only the approved world-map arrival bits and other specifically approved monotonic W bits in the v1 mask. |
+| Approved unique pickup locations | Apply only the explicit D-031 claim-list entries. All other chest/collect flags remain U. |
+| Water Temple water level | One shared, mutually exclusive state represented by the F1/F2/F3 level. Same level agrees; differing levels require conflict resolution. Never OR the three bits. |
+| Area-specific time/day-night | One active clock per occupied logical area. Same-area disagreement is a mutable conflict; different-area clocks coexist. Do not compare time values from different areas. |
+| Sun's Song | One idempotent day/night transition scoped to the current area. Other areas are unaffected. |
+| Campaign age/time travel | One campaign-wide age. The Temple of Time transition uses the optional magical-teleport prompt in D-061. |
 | Personal progression and claims | Never merge into WorldState: inventory, currency, health, equipment, keys, personal maps/compasses/boss keys, songs, personal Skulltula claims/tokens, and individually claimable rewards remain with their owner. |
-| U/unclassified or unsupported data | Preserve locally; do not infer that it is shared. Unknown fields with no approved merge behavior must not be silently merged. |
+| U/unclassified or unsupported data | Preserve locally. Unknown fields and unclassified flags are never inferred to be shared. |
 
-### 4.1 Partial dungeon progress
+### 4.1 Partial dungeon progress and source-backed milestone boundary
 
 A dungeon may contain several independently meaningful shared milestones. The merge must retain distinct verified milestones even when no participant has completed the entire dungeon. A participant opening one route or finishing one stable mechanism must not erase another participant's different valid contribution.
 
-**Source audit at Shipwright revision 477696e33992be6fd1ae50c1c72e47cd55c8d488:**
-- sceneFlags.rooms and sceneFlags.floors are already approved shared exploration discoveries. These can be combined as discovery state without granting personal maps or compasses.
-- Most persisted swch bits remain U under D-030. The Water Temple's three flags are the specific exception and represent one mutually exclusive water level.
-- All clear bits remain U: the Forest Temple Stalfos encounter explicitly clears and sets a room-clear flag again to allow a repeat fight. Room-clear flags can also control chest appearance.
-- chest and collect flags are shareable only for individually classified pickup locations in the claim list. Mechanism-coupled and unclassified locations remain U.
-- The blue-warp path in z_door_warp1.c mixes progression and personal reward gating for several dungeons. Spirit/Shadow completion flags are in randomizerInf, which remains U as a whole in mask v1. These are not safe blanket merge inputs.
+**What is safely shareable in the current v1 ownership model**
 
-**Recommended schema direction (proposal, not an owner-approved implementation detail):** use the optional world.completion map from RFC-001 as a semantic milestone ledger with stable named milestone IDs, separate from the raw legacy flag masks. Each entry should mean one verified shared achievement and be independently mergeable only where that achievement is monotonic. Personal reward claims remain in player.claims. Legacy derivation should add a milestone only when the source mapping proves it; ambiguous combined completion/reward flags must not be guessed. The exact per-dungeon milestone list and legacy mappings remain unfinished.
+| Existing source data | Current treatment | Merge rule |
+|---|---|---|
+| `sceneFlags[].rooms` and `.floors` | Approved W discovery state (D-016 / RFC-001) | Set union. These are discoveries, not personal map/compass ownership. |
+| `worldMapAreaData` | Approved W arrival/discovery state (D-024 / D-032) | Set union. |
+| `infTable[26]` dungeon-entrance discovery bits | Approved W (D-032) | Set union. Related SoH discovery statistics remain personal. |
+| `sceneFlags[].chest` / `.collect` | W or P only for explicit claim-list entries; all other entries U | Apply only the individual claim-list classification and its W/P semantics. |
+| Water Temple `sceneFlags[5].swch` bits 0x1C–0x1E | W, but one mutually exclusive level (D-030 / D-056) | Decode to one level; never bitwise-union. |
+| Forest Temple `swch` 0x1B | T | Never persist or merge as WorldState. |
+| All other persisted `swch` bits | U | Preserve locally; no automatic sharing. |
+| All `clear` bits | U | Preserve locally; no automatic sharing. |
+| `sceneFlags[].unk` and unclassified chest/collect data | U | Preserve locally. |
+| `randomizerInf` | U in mask v1 | Preserve locally; do not merge raw values. |
 
-D-030 and RFC-001's U/T classifications remain in force. Do not sync every switch, chest, clear flag, room flag, or actor state. The existing v1 mask table is immutable; any new ownership classification requires a new maskVersion, not a silent edit to v1.
+The source makes the conservative boundaries necessary:
+- `Flags_SetClear` and `Flags_UnsetClear` both exist. The Forest Temple Stalfos sequence explicitly clears and sets a room-clear flag again so an encounter can repeat; room-clear state is also used to control chest appearance. It is not a permanent completion ledger.
+- Scene switch flags drive many unrelated actor mechanisms. D-030 deliberately leaves them U except the Water Temple level and Forest Temple transient flag.
+- Chest and collectible flags can be coupled to mechanisms or rewards. D-031's explicit claim list is the only approved sharing list; no category-wide default is allowed.
 
-### 4.2 Clock and age behavior
+**Blue-warp / boss-reward audit**
 
-D-012 is amended by D-053 and D-054.
+The existing legacy flags do not provide a clean, uniform split between shared boss completion and a personal reward claim:
 
-**Source audit at Shipwright revision 477696e33992be6fd1ae50c1c72e47cd55c8d488 confirms:**
-- SaveContext currently has one active dayTime value and derived nightFlag (soh/include/z64save.h:286–290). It does not have an existing per-area clock table.
-- Scene_CommandTimeSettings applies scene-level time settings and sets the scene's time increment (soh/src/code/z_scene.c:351–365). Rooms within one loaded scene share that scene's environment/time context; the scene is a better basis than a room for mapping time behavior.
-- The active time update uses the scene's configured rate, including faster progression at night (soh/src/code/z_kankyo.c:932–955). Scene setup can also set a fixed time or freeze time.
-- Sun's Song already has separate normal behaviors for scenes where time advances versus scenes where it does not (soh/src/code/z_parameter.c:7042–7105).
+| Dungeon | Existing legacy marker/path | Why it is not a raw merge input |
+|---|---|---|
+| Deku Tree | `eventChkInf` 0x07 is the obtained/reward gate; 0x09 is also set on the blue-warp path | 0x07 is read as both a reward gate and world progress; the completion/reward relationship is mixed. |
+| Dodongo's Cavern | `eventChkInf` 0x25 | The same flag gates the blue-warp sequence, is set by it, and gates the Goron Ruby reward path. |
+| Jabu-Jabu | `eventChkInf` 0x37 | Set during a path whose blue-warp condition is unconditional; it is coupled to the Zora Sapphire reward sequence. |
+| Forest Temple | `eventChkInf` 0x48 | Same used flag is the blue-warp gate/set and the medallion reward path. |
+| Fire Temple | `eventChkInf` 0x49 | Same used flag is the blue-warp gate/set and the medallion reward path. |
+| Water Temple | `eventChkInf` 0x4A | Same used flag is the blue-warp gate/set and the medallion reward path. |
+| Spirit Temple | `RAND_INF_DUNGEONS_DONE_SPIRIT_TEMPLE` | The reward trigger checks the participant's personal Spirit Medallion; the done bit is in `randomizerInf`, which is U in mask v1. |
+| Shadow Temple | `RAND_INF_DUNGEONS_DONE_SHADOW_TEMPLE` | Same issue as Spirit Temple; the done bit is in `randomizerInf`, which is U in mask v1. |
+| Ganon's Tower | `RAND_INF_DUNGEONS_DONE_GANONS_TOWER` | The audited setter is a Randomizer hook, not a vanilla completion marker. Randomizer is out of scope. |
 
-**Recommended area-clock model (technical proposal):**
-- Define a stable areaId from the scene/entrance mapping. Use sceneNum as the initial source key, then explicitly group scene variants that represent the same gameplay area. Do not use room number as the clock key. The full grouping table still needs source review.
-- Keep one shared dayTime for each area that currently has at least one participant. All participants in that area use that value; participants in other areas use their own area's value.
-- On entering an area already occupied by teammates, adopt that area's active clock instead of independently applying a different local time. On entering an unoccupied area, initialize it using normal SoH scene-entry time settings and then share it among participants who join that area.
-- When the last participant leaves an area, stop tracking its active clock. Do not continue a background clock for an empty area. The next entry uses normal SoH scene-entry behavior. This preserves the owner's instruction not to add empty-area or between-session simulation.
-- Keep the scene's timeIncrement as SoH scene behavior, not a value selected by merge. Treat nightFlag as derived from dayTime, not as an independent conflict field. Do not merge two different areas' time values against each other.
-- For the still-unreviewed totalDays and day-transition counters, do not use max/OR or assume they belong to each area's clock. Trace their consumers and define separate semantics before including them in WorldState.
+Source: pinned `z_door_warp1.c` blue-warp branches and `z64save.h` event-flag definitions. The per-dungeon reward-gate table is also recorded in RFC-001 §1.5 R3. See [Deku/Dodongo/Jabu](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/overlays/actors/ovl_Door_Warp1/z_door_warp1.c#L523-L645), [Forest/Fire/Water/Spirit/Shadow](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/overlays/actors/ovl_Door_Warp1/z_door_warp1.c#L747-L826), [flag definitions](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/z64save.h#L510-L565), and [RandomizerInf entries](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/soh/Enhancements/randomizer/randomizerEnums/RandomizerInf.h#L14-L18).
 
-This means the old scalar world.clock.dayTime model must be replaced by a reviewed per-area representation before implementation. If two compatible snapshots disagree about the same occupied area's mutable time, use D-060's group-first/Anchor-admin tie-break policy. Different areas' times coexist; they are not conflicts.
+**Recommended schema direction (technical proposal): semantic milestone ledger**
 
-**Sun's Song:** the source currently speeds up the current scene's time until the relevant day/night boundary in moving-time scenes, while frozen-time scenes use a transition to a target time. Co-op should treat one activation as one idempotent event scoped to areaId. While that area's Sun's Song transition is active, near-simultaneous additional activations should be coalesced/ignored rather than triggering a second opposite transition. Other areas are unaffected.
+Use the optional RFC-001 `world.completion` field as a set of stable, named shared milestone IDs, separate from raw legacy flags and from each player's personal reward claims. Candidate IDs include `dungeon.<id>.boss_defeated` and individually audited puzzle/mechanism milestones. A milestone is union-mergeable only after its source event is proven monotonic and shared. Store provenance separately from milestone membership; the revision number is not a progress score.
 
-D-013 and D-055 keep age campaign-wide. When one participant initiates the age-change flow at the Temple of Time, currently connected participants elsewhere receive a prompt offering a magical teleport to the Temple without normal travel or entrance requirements. Accepting teleports them; declining or not responding leaves them where they are and does not block the campaign-wide transition (D-061). Exact prompt presentation and transition timing are technical details.
+- The shared boss-defeated event is recorded once in WorldState.
+- Each participant's stone/medallion or other personal reward claim remains in PlayerState.
+- A late participant can receive their personal reward from the already-defeated shared boss without replaying the boss encounter.
+- Partial puzzle progress requires its own named milestone only after the exact actor, flag, reset behavior, and reward/mechanism coupling have been traced.
+
+**Legacy migration rule:** do not derive a shared milestone by OR-ing the existing blue-warp flags or all `randomizerInf` bits. Existing combined/ambiguous flags stay local under mask v1. A future migration may derive a specific milestone only through a reviewed, versioned, per-dungeon converter that separates the completion event from the personal reward. Any ownership reclassification requires a new immutable `maskVersion`; do not edit v1 in place.
+
+**Current coverage limit:** v1 safely merges exploration discoveries, approved claim-list locations, world-map arrivals, and the Water Temple's explicit state. It does not yet safely merge arbitrary partially solved dungeon mechanisms. The semantic ledger is the path to that feature; its full per-dungeon and per-puzzle ID list is still required before runtime implementation.
+
+### 4.2 Clock, logical area mapping, and age behavior
+
+D-012 is amended by D-053 and D-054: time is shared inside a gameplay area, not globally across the whole campaign.
+
+**Source model at the pinned revision**
+- `SaveContext` contains one active `dayTime` and a derived `nightFlag`; there is no built-in per-area clock array ([`z64save.h`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/z64save.h#L286-L290)).
+- `Scene_CommandTimeSettings` applies a scene's time settings and its `timeIncrement`. Rooms within one loaded scene share that scene's environment/time context ([`z_scene.c`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_scene.c#L351-L377)).
+- The environment advances the active clock using that scene's configured increment and applies SoH's faster-at-night behavior ([`z_kankyo.c`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_kankyo.c#L932-L955)).
+- Sun's Song already distinguishes scenes where time advances from scenes where time is frozen and uses different transition behavior ([`z_parameter.c`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_parameter.c#L7042-L7105)).
+- The scene table and entrance table identify day/night/era variants as distinct scene IDs routed as alternatives for the same named outdoor locations ([scene table](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/scene_table.h#L39-L49), [entrance table](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/include/tables/entrance_table.h#L85-L88)).
+
+**Proposed stable logical area map**
+
+Use symbolic, versioned `areaId` values. Rooms inside the same scene share its area clock; `sceneLayer` changes do not create a new area. The distinct scene IDs below should be grouped because the scene and entrance tables identify them as day/night/era versions of the same play space:
+
+| areaId | Scene IDs grouped into this area |
+|---|---|
+| `market_entrance` | `SCENE_MARKET_ENTRANCE_DAY`, `SCENE_MARKET_ENTRANCE_NIGHT`, `SCENE_MARKET_ENTRANCE_RUINS` |
+| `market_back_alley` | `SCENE_BACK_ALLEY_DAY`, `SCENE_BACK_ALLEY_NIGHT` |
+| `market_square` | `SCENE_MARKET_DAY`, `SCENE_MARKET_NIGHT`, `SCENE_MARKET_RUINS` |
+| `temple_of_time_exterior` | `SCENE_TEMPLE_OF_TIME_EXTERIOR_DAY`, `SCENE_TEMPLE_OF_TIME_EXTERIOR_NIGHT`, `SCENE_TEMPLE_OF_TIME_EXTERIOR_RUINS` |
+| `castle_courtyard_guards` | `SCENE_CASTLE_COURTYARD_GUARDS_DAY`, `SCENE_CASTLE_COURTYARD_GUARDS_NIGHT` |
+
+All other scenes default to their own stable `scene:<sceneId>` area until source evidence justifies another grouping. In particular, keep `SCENE_CASTLE_COURTYARD_ZELDA`, separate indoor rooms, dungeon scenes, and boss arenas separate for now; do not group adjacent maps merely because they share a town or dungeon name. Day/night layers of one scene remain one scene/area.
+
+**Clock lifecycle and merge rules**
+1. A logical area has one active shared `dayTime` only while at least one session participant is inside it.
+2. The first participant entering an unoccupied area follows normal SoH scene-entry time setup. Once the area is occupied, later entrants adopt that area's active `dayTime` after their scene has loaded.
+3. All participants inside that area use the same `dayTime`. Different occupied areas have independent values; they are never compared or merged against one another.
+4. The active scene's `timeIncrement` and existing SoH night-time rate behavior control advancement. The rate is not selected by highest revision or participant preference. Before implementation, verify that the day/night/era variants grouped above have compatible time increments; if a group differs, the mapping/rate policy must be revised rather than allowing clients to drift.
+5. When the last participant leaves an area, remove its active clock. Do not tick or retain an empty-area background clock. At session start, discard stale entries for areas no current participant occupies; first entry into an empty area uses normal SoH scene-entry behavior. This honors D-053's no-special-empty-area/between-session rule.
+6. `nightFlag` is derived from `dayTime`, not an independent merge field. A 16-bit time-of-day is not a monotonic number: same-area disagreements are mutable conflicts for D-060, not numeric maximum.
+7. Scene variants must agree with the shared campaign age and the area's shared day/night state. If a participant's locally selected variant disagrees with the active area's time, the client must transition to the matching variant rather than leaving players in contradictory versions of the same area.
+
+**Persistence/schema boundary:** RFC-001's former scalar `world.clock` is historical and cannot represent this model. The proposed replacement is an active `world.areaClocks` map keyed by stable `areaId`, containing only occupied-area state. Its exact persistence and session-resume encoding must be finalized in the RFC-001 amendment before implementation. Do not add clock records for empty areas or maintain an offline clock simulation.
+
+**Day counters are not interchangeable with area clocks**
+- `bgsDayCount` increments with day transitions, is cleared by the Biggoron sword-forging path, and is read by Biggoron to require three days. It is player-specific and remains P; it must not be merged or copied between players ([`z_kankyo.c`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_kankyo.c#L2483-L2492), [`z_en_go2.c`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/overlays/actors/ovl_En_Go2/z_en_go2.c#L1046-L1053)).
+- `totalDays` increments on a day rollover and has a getter/debug display, but the focused source audit did not find a gameplay rule that gives it a clear campaign-wide meaning when separate areas can cross day boundaries independently. Do not use it to advance or reconcile area clocks. Preserve the v1 representation until a reviewed schema/mask migration decides whether it remains metadata or moves out of WorldState ([`z_play.c`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_play.c#L505-L515), [`z_kankyo.c`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_kankyo.c#L2479-L2493)).
+- The new area-clock representation is a structural schema change; the eventual RFC-001 amendment must bump the appropriate schema version. Any ownership reclassification must use a new immutable mask version, never rewrite mask v1.
+
+**Sun's Song arbitration proposal**
+
+Treat activation as one idempotent area event with an event identity and a target day/night transition. The first accepted activation starts the transition for that area. While it is active, later near-simultaneous activations in that same area are coalesced/ignored rather than starting a second transition. All participants in the area receive the same transition target and state. Participants in other areas receive no time change. Use the existing scene behavior—accelerated advancement in moving-time scenes, normal target-time transition in frozen-time scenes—but coordinate one shared transition rather than independently accepting each local input.
+
+D-013 and D-055 keep age campaign-wide. When one participant initiates the age-change flow at the Temple of Time, currently connected participants elsewhere receive the D-061 prompt offering a magical teleport to the Temple without normal travel or entrance requirements. Accepting teleports them; declining or not responding leaves them where they are and does not block the campaign-wide transition. The game must still apply the shared age/scene variant consistently to participants who remain elsewhere.
+
+### 4.3 Mutable conflicts
 
 ### 4.3 Mutable conflicts
 
@@ -194,13 +261,24 @@ Before the pure merge engine can be accepted, test at minimum:
 
 ## 11. Open design work
 
-The following technical work remains before runtime implementation:
+The remaining technical work before implementation is narrower and explicitly listed:
 
-1. Complete the logical scene-to-area mapping, including day/night scene variants and any scenes that represent one connected gameplay area.
-2. Finalize the persisted world.areaClocks representation, entry/exit behavior, and semantics for totalDays and day-transition counters.
-3. Specify the idempotent, per-area Sun's Song event/coalescing behavior.
-4. Complete the source-verified partial dungeon/story milestone IDs and legacy derivation table. Separate shared completion from personal reward claims; leave ambiguous v1 flags local.
-5. Complete merge rules for other mutable shared mechanisms and defer active boss state to the relevant boss design.
-6. Specify contributor provenance storage, semantic comparison, and canonical result digest.
-7. Specify the technical representation of campaign display names and the retained cross-campaign backup, including collision handling and restore tests.
-8. Define exact compatibility checks for quest/schema/mask/rules/protocol versions. A lower revision from the same compatible campaign must remain eligible; offline participants contribute only when they return and join a later reconciliation.
+1. Extract and compare actual scene `timeIncrement` values for every grouped day/night/era variant in §4.2. If grouped variants differ, revise that mapping or specify one deterministic shared rate.
+2. Finalize the RFC-001 amendment for active `world.areaClocks`, the session-resume seed/cleanup behavior, the derived `nightFlag`, and the structural schema-version bump. Decide the long-term handling of `totalDays`; keep `bgsDayCount` personal.
+3. Complete the named per-dungeon/per-puzzle milestone list from source events. The blue-warp reward split must be redesigned so shared boss completion is distinct from personal reward claims. Leave ambiguous v1 flags local until that mapping and its migration are reviewed.
+4. Define safe merge policies for additional mutable shared mechanisms. Water Temple is the only currently confirmed multi-bit mechanism state; active boss health/phase remains for the boss feature RFC.
+5. Specify contributor provenance storage, semantic comparison, and canonical result digest.
+6. Specify campaign display-name storage and retained cross-campaign backup layout, including collision handling and restore tests.
+7. Finish exact hard compatibility checks for quest/schema/mask/campaign rules/protocol versions. Older revisions in the same compatible campaign remain eligible; offline players contribute when they return and join a later reconciliation.
+
+### 11.1 Owner review requested
+
+The policy decisions in D-039 and D-053–D-062 are recorded. Owner review is requested on these technical proposals before any implementation plan is authorized:
+
+1. **Clock grouping:** accept the five explicit scene-variant groups in §4.2, with every other scene unique by default until supported by evidence.
+2. **Clock lifecycle:** accept one clock per occupied area, later entrants adopting it, and removal when the last participant leaves; no empty-area background clock or stored clocks for unoccupied areas.
+3. **Dungeon progress:** accept a semantic `world.completion` milestone set, with personal reward claims kept separate and no raw blue-warp/switch/clear flag unions.
+4. **Conservative legacy treatment:** accept that ambiguous legacy completion/reward flags remain local until a reviewed per-dungeon migration exists. This means the first safe version will not recover every historical partial dungeon mechanism from old saves automatically.
+5. **Day counters:** accept keeping `bgsDayCount` personal and excluding `totalDays` from area-clock logic pending its schema/mask treatment.
+
+A review response does not authorize the merge engine, Anchor protocol, SaveManager writes, Checkpoint 5, full-game changes, merge, or PR. Those require separate explicit task authorization.
