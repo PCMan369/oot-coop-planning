@@ -522,6 +522,12 @@ No mtime, newest-save rule, highest participant revision, room-admin preference,
 
 ### 8.4 Retention and write format
 
+- Continue D-034's full atomic snapshot + verified .prev design; this RFC does not introduce an event journal.
+- Keep the current complete replica and one verified previous snapshot. The checkpoint identity/digest is stored in each snapshot. A new common checkpoint supersedes the previous one only after both copies pass verification.
+- Preserve unresolved event-outcome records across snapshot replacement. Once the origin has resolved an outcome and stale packets are rejected by epoch/sequence/connection generation, old event IDs can be compacted.
+- A relay event tail is volatile catch-up assistance, not a durable checkpoint. Relay restart/room deletion destroys it and requires fresh D-039 recovery.
+
+
 ### 8.5 Proposed bounded snapshot transfer and chunk protocol
 
 A resync transfers only the canonical shared WorldState snapshot and the metadata needed to validate/apply it: campaign/session compatibility identity, sessionEpoch, snapshot watermark W, semanticDigest, active occupied-area clocks, and required shared provenance/event-outcome metadata. It never transfers any participant's PlayerState, inventory, personal claims, or local U/T data. The recipient must preserve its own personal/local components.
@@ -576,11 +582,6 @@ No compression is proposed for v1. It complicates content hashing and cross-plat
 
 At the audited Shipwright source pin, Network::SendDataToRemote() calls SDLNet_TCP_Send() once and ignores the returned byte count. TCP may require multiple writes; packet size below the relay limit does not prove the entire JSON frame was sent. Before relying on this chunk protocol, the transport must implement and test complete-frame send semantics (loop over partial writes or an equivalent bounded send-all mechanism), surface errors/queue age, and preserve null-frame boundaries. The receive side currently reads in 512-byte pieces and assembles null-terminated JSON frames; it can accumulate a larger frame, but this does not fix partial outgoing writes. No such transport fix is made by this RFC.
 
-
-- Continue D-034's full atomic snapshot + verified .prev design; this RFC does not introduce an event journal.
-- Keep the current complete replica and one verified previous snapshot. The checkpoint identity/digest is stored in each snapshot. A new common checkpoint supersedes the previous one only after both copies pass verification.
-- Preserve unresolved event-outcome records across snapshot replacement. Once the origin has resolved an outcome and stale packets are rejected by epoch/sequence/connection generation, old event IDs can be compacted.
-- A relay event tail is volatile catch-up assistance, not a durable checkpoint. Relay restart/room deletion destroys it and requires fresh D-039 recovery.
 
 ## 9. Minimal relay control plane
 
