@@ -1,0 +1,162 @@
+# RFC-002 — Retail Scene / Logical Area Inventory
+
+**Status:** Technical inventory for owner review; not an implementation map.  
+**Source pin:** [PCMan369/Shipwright@477696e33992be6fd1ae50c1c72e47cd55c8d488](https://github.com/PCMan369/Shipwright/tree/477696e33992be6fd1ae50c1c72e47cd55c8d488)  
+**Scope:** OoT retail scene-table entries before the debug-only section. Master Quest and Randomizer scene variants are outside this inventory.
+
+## What this catalogue establishes
+
+The pinned SoH retail scene table has **101 entries** at IDs `0x00–0x64`. The following IDs are explicitly marked debug-only in the source and are excluded: `0x65–0x6D`.
+
+Five scene-ID families are clear day/night/era alternatives for the same named space:
+
+| Logical area ID | Scene IDs |
+|---|---|
+| `market_entrance` | `0x1B`, `0x1C`, `0x1D` |
+| `market_back_alley` | `0x1E`, `0x1F` |
+| `market_square` | `0x20`, `0x21`, `0x22` |
+| `temple_of_time_exterior` | `0x23`, `0x24`, `0x25` |
+| `castle_courtyard_guards` | `0x45`, `0x46` |
+
+For a conservative first pass, other ordinary scene IDs get their own provisional `scene:<SCENE_ENUM>` identity unless another mapping is proven. Counting only scene-ID alternatives, this produces **93 provisional scene buckets** (101 scene IDs minus the 13 IDs combined into five families). This is **not** a final count of gameplay areas: a scene can be reused for multiple physically separate instances, and auxiliary/cutscene scenes do not necessarily need a persistent clock.
+
+## Important identity caveat: scene IDs are not always areas
+
+Do not treat `sceneId` alone as a complete logical-area key in all cases:
+
+- `SCENE_GROTTOS` (`0x3E`) has 14 room assets in the independent retail ROM census and entrance-table spawn slots 0–13. These are separate grotto destinations represented by one scene ID. The scene's spawn-entry-to-room mapping must be extracted before assigning stable per-grotto area IDs. A single shared `scene:SCENE_GROTTOS` clock would risk combining players in different grottos.
+- `SCENE_LON_LON_BUILDINGS` (`0x4C`) has three rooms and separate spawn slots 0–2; its room connectivity and whether buildings are independent clock areas need verification.
+- `SCENE_WINDMILL_AND_DAMPES_GRAVE` (`0x48`) has seven rooms and separate spawn slots 0–2; verify which room clusters are distinct play spaces.
+- `SCENE_TREASURE_BOX_SHOP` (`0x10`) has seven rooms; verify whether these are one connected minigame space or independently selected layouts.
+- Other multi-room scenes may be one connected dungeon/overworld area, but their room-header time settings still need auditing.
+
+The room count and entrance spawn slots are included below as audit aids. A spawn-slot index is **not** itself a room number; the scene's spawn list maps it to a player entry/room. That actual mapping has not been extracted from ROM bytes here.
+
+## Room and alternate-header time settings
+
+The pinned SoH loader executes scene commands when a room finishes loading: [`z_room.c`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_room.c#L617-L625). The generic [`Scene_CommandTimeSettings`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_scene.c#L354-L377) handler can set:
+- `dayTime` from the room command's hour/minute when both are not `0xFF`;
+- `envCtx.timeIncrement` from the command's speed byte when it is not `0xFF`; otherwise SoH sets the increment to **zero**.
+
+That last point follows the pinned SoH source and is more precise than shorthand descriptions that label `0xFF` as “keep.” Scene and room alternate headers are also selected by `sceneLayer`; the pinned source handler is [`Scene_CommandAlternateHeaderList`](https://github.com/PCMan369/Shipwright/blob/477696e33992be6fd1ae50c1c72e47cd55c8d488/soh/src/code/z_scene.c#L421-L465). Independent ROM-format research identifies command `0x10` as a room-header time command in the 101-scene / 388-room OoT US 1.0 census: [DSLL32/nviewer Ocarina of Time format notes](https://github.com/DSLL32/nviewer/blob/700432e9bf368caebbe3150e86e987e246c851a8/docs/OCARINA_OF_TIME.md#scene-and-room-headers).
+
+**Unfinished data extraction:** this inventory does not contain each room's `TIME_SETTINGS` payload or all room alternate-header payloads. The SoH YAML scene assets identify binary resources/offsets but do not decode those command bytes. Therefore no numeric `timeIncrement` values or per-room frozen/advancing classifications are claimed here beyond the two owner-identified examples below.
+
+## Full retail scene inventory
+
+- `SCENE_HYRULE_FIELD` (`0x51`): advancing-time example confirmed by the owner.
+- `SCENE_KOKIRI_FOREST` (`0x55`): frozen-time example confirmed by the owner.
+- All other values remain pending until room command payloads and active alternate headers are audited. The alias groups above also require checking that their room/layer settings are compatible.
+
+| Scene ID | Scene enum | Binary scene symbol | Rooms | Entrance spawn slots | Provisional area ID | Clock behavior |
+|---|---|---|---:|---|---|---|
+| 0x00 | `SCENE_DEKU_TREE` | `ydan_scene` | 12 | 2 (0,1) | `scene:SCENE_DEKU_TREE` | Room/layer time settings pending verification |
+| 0x01 | `SCENE_DODONGOS_CAVERN` | `ddan_scene` | 17 | 2 (0,1) | `scene:SCENE_DODONGOS_CAVERN` | Room/layer time settings pending verification |
+| 0x02 | `SCENE_JABU_JABU` | `bdan_scene` | 16 | 2 (0,1) | `scene:SCENE_JABU_JABU` | Room/layer time settings pending verification |
+| 0x03 | `SCENE_FOREST_TEMPLE` | `Bmori1_scene` | 23 | 3 (0,1,2) | `scene:SCENE_FOREST_TEMPLE` | Room/layer time settings pending verification |
+| 0x04 | `SCENE_FIRE_TEMPLE` | `HIDAN_scene` | 27 | 2 (0,1) | `scene:SCENE_FIRE_TEMPLE` | Room/layer time settings pending verification |
+| 0x05 | `SCENE_WATER_TEMPLE` | `MIZUsin_scene` | 23 | 2 (0,1) | `scene:SCENE_WATER_TEMPLE` | Room/layer time settings pending verification |
+| 0x06 | `SCENE_SPIRIT_TEMPLE` | `jyasinzou_scene` | 29 | 5 (0,1,2,3,4) | `scene:SCENE_SPIRIT_TEMPLE` | Room/layer time settings pending verification |
+| 0x07 | `SCENE_SHADOW_TEMPLE` | `HAKAdan_scene` | 23 | 4 (0,1,2,3) | `scene:SCENE_SHADOW_TEMPLE` | Room/layer time settings pending verification |
+| 0x08 | `SCENE_BOTTOM_OF_THE_WELL` | `HAKAdanCH_scene` | 7 | 2 (0,1) | `scene:SCENE_BOTTOM_OF_THE_WELL` | Room/layer time settings pending verification |
+| 0x09 | `SCENE_ICE_CAVERN` | `ice_doukutu_scene` | 12 | 2 (0,1) | `scene:SCENE_ICE_CAVERN` | Room/layer time settings pending verification |
+| 0x0A | `SCENE_GANONS_TOWER` | `ganon_scene` | 10 | 3 (0,1,2) | `scene:SCENE_GANONS_TOWER` | Room/layer time settings pending verification |
+| 0x0B | `SCENE_GERUDO_TRAINING_GROUND` | `men_scene` | 11 | 1 (0) | `scene:SCENE_GERUDO_TRAINING_GROUND` | Room/layer time settings pending verification |
+| 0x0C | `SCENE_THIEVES_HIDEOUT` | `gerudoway_scene` | 6 | 13 (0,1,2,3,4,5,6,7,8,9,10,11,12) | `scene:SCENE_THIEVES_HIDEOUT` | Room/layer time settings pending verification |
+| 0x0D | `SCENE_INSIDE_GANONS_CASTLE` | `ganontika_scene` | 20 | 8 (0,1,2,3,4,5,6,7) | `scene:SCENE_INSIDE_GANONS_CASTLE` | Room/layer time settings pending verification |
+| 0x0E | `SCENE_GANONS_TOWER_COLLAPSE_INTERIOR` | `ganon_sonogo_scene` | 5 | 8 (0,1,2,3,4,5,6,7) | `scene:SCENE_GANONS_TOWER_COLLAPSE_INTERIOR` | Room/layer time settings pending verification |
+| 0x0F | `SCENE_INSIDE_GANONS_CASTLE_COLLAPSE` | `ganontikasonogo_scene` | 2 | 1 (0) | `scene:SCENE_INSIDE_GANONS_CASTLE_COLLAPSE` | Room/layer time settings pending verification |
+| 0x10 | `SCENE_TREASURE_BOX_SHOP` | `takaraya_scene` | 7 | 1 (0) | `scene:SCENE_TREASURE_BOX_SHOP (provisional)` | Multi-room grouping and room settings require review |
+| 0x11 | `SCENE_DEKU_TREE_BOSS` | `ydan_boss_scene` | 2 | 1 (0) | `scene:SCENE_DEKU_TREE_BOSS` | Room/layer time settings pending verification |
+| 0x12 | `SCENE_DODONGOS_CAVERN_BOSS` | `ddan_boss_scene` | 2 | 1 (0) | `scene:SCENE_DODONGOS_CAVERN_BOSS` | Room/layer time settings pending verification |
+| 0x13 | `SCENE_JABU_JABU_BOSS` | `bdan_boss_scene` | 2 | 1 (0) | `scene:SCENE_JABU_JABU_BOSS` | Room/layer time settings pending verification |
+| 0x14 | `SCENE_FOREST_TEMPLE_BOSS` | `moribossroom_scene` | 2 | 1 (0) | `scene:SCENE_FOREST_TEMPLE_BOSS` | Room/layer time settings pending verification |
+| 0x15 | `SCENE_FIRE_TEMPLE_BOSS` | `FIRE_bs_scene` | 2 | 1 (0) | `scene:SCENE_FIRE_TEMPLE_BOSS` | Room/layer time settings pending verification |
+| 0x16 | `SCENE_WATER_TEMPLE_BOSS` | `MIZUsin_bs_scene` | 2 | 1 (0) | `scene:SCENE_WATER_TEMPLE_BOSS` | Room/layer time settings pending verification |
+| 0x17 | `SCENE_SPIRIT_TEMPLE_BOSS` | `jyasinboss_scene` | 4 | 2 (0,2) | `scene:SCENE_SPIRIT_TEMPLE_BOSS` | Room/layer time settings pending verification |
+| 0x18 | `SCENE_SHADOW_TEMPLE_BOSS` | `HAKAdan_bs_scene` | 2 | 1 (0) | `scene:SCENE_SHADOW_TEMPLE_BOSS` | Room/layer time settings pending verification |
+| 0x19 | `SCENE_GANONDORF_BOSS` | `ganon_boss_scene` | 1 | 1 (0) | `scene:SCENE_GANONDORF_BOSS` | Room/layer time settings pending verification |
+| 0x1A | `SCENE_GANONS_TOWER_COLLAPSE_EXTERIOR` | `ganon_final_scene` | 1 | 8 (0,1,2,3,4,5,6,7) | `scene:SCENE_GANONS_TOWER_COLLAPSE_EXTERIOR` | Room/layer time settings pending verification |
+| 0x1B | `SCENE_MARKET_ENTRANCE_DAY` | `entra_scene` | 1 | 3 (0,1,2) | `market_entrance` | Room/layer time settings pending verification |
+| 0x1C | `SCENE_MARKET_ENTRANCE_NIGHT` | `entra_n_scene` | 1 | 3 (0,1,2) | `market_entrance` | Room/layer time settings pending verification |
+| 0x1D | `SCENE_MARKET_ENTRANCE_RUINS` | `enrui_scene` | 1 | 3 (0,1,2) | `market_entrance` | Room/layer time settings pending verification |
+| 0x1E | `SCENE_BACK_ALLEY_DAY` | `market_alley_scene` | 1 | 5 (0,1,2,3,4) | `market_back_alley` | Room/layer time settings pending verification |
+| 0x1F | `SCENE_BACK_ALLEY_NIGHT` | `market_alley_n_scene` | 1 | 5 (0,1,2,3,4) | `market_back_alley` | Room/layer time settings pending verification |
+| 0x20 | `SCENE_MARKET_DAY` | `market_day_scene` | 1 | 11 (0,1,2,3,4,5,6,7,8,9,10) | `market_square` | Room/layer time settings pending verification |
+| 0x21 | `SCENE_MARKET_NIGHT` | `market_night_scene` | 1 | 11 (0,1,2,3,4,5,6,7,8,9,10) | `market_square` | Room/layer time settings pending verification |
+| 0x22 | `SCENE_MARKET_RUINS` | `market_ruins_scene` | 1 | 11 (0,1,2,3,4,5,6,7,8,9,10) | `market_square` | Room/layer time settings pending verification |
+| 0x23 | `SCENE_TEMPLE_OF_TIME_EXTERIOR_DAY` | `shrine_scene` | 1 | 2 (0,1) | `temple_of_time_exterior` | Room/layer time settings pending verification |
+| 0x24 | `SCENE_TEMPLE_OF_TIME_EXTERIOR_NIGHT` | `shrine_n_scene` | 1 | 2 (0,1) | `temple_of_time_exterior` | Room/layer time settings pending verification |
+| 0x25 | `SCENE_TEMPLE_OF_TIME_EXTERIOR_RUINS` | `shrine_r_scene` | 1 | 2 (0,1) | `temple_of_time_exterior` | Room/layer time settings pending verification |
+| 0x26 | `SCENE_KNOW_IT_ALL_BROS_HOUSE` | `kokiri_home_scene` | 1 | 1 (0) | `scene:SCENE_KNOW_IT_ALL_BROS_HOUSE` | Room/layer time settings pending verification |
+| 0x27 | `SCENE_TWINS_HOUSE` | `kokiri_home3_scene` | 1 | 1 (0) | `scene:SCENE_TWINS_HOUSE` | Room/layer time settings pending verification |
+| 0x28 | `SCENE_MIDOS_HOUSE` | `kokiri_home4_scene` | 1 | 1 (0) | `scene:SCENE_MIDOS_HOUSE` | Room/layer time settings pending verification |
+| 0x29 | `SCENE_SARIAS_HOUSE` | `kokiri_home5_scene` | 1 | 1 (0) | `scene:SCENE_SARIAS_HOUSE` | Room/layer time settings pending verification |
+| 0x2A | `SCENE_KAKARIKO_CENTER_GUEST_HOUSE` | `kakariko_scene` | 1 | 1 (0) | `scene:SCENE_KAKARIKO_CENTER_GUEST_HOUSE` | Room/layer time settings pending verification |
+| 0x2B | `SCENE_BACK_ALLEY_HOUSE` | `kakariko3_scene` | 1 | 1 (0) | `scene:SCENE_BACK_ALLEY_HOUSE` | Room/layer time settings pending verification |
+| 0x2C | `SCENE_BAZAAR` | `shop1_scene` | 1 | 2 (0,1) | `scene:SCENE_BAZAAR` | Room/layer time settings pending verification |
+| 0x2D | `SCENE_KOKIRI_SHOP` | `kokiri_shop_scene` | 1 | 1 (0) | `scene:SCENE_KOKIRI_SHOP` | Room/layer time settings pending verification |
+| 0x2E | `SCENE_GORON_SHOP` | `golon_scene` | 1 | 1 (0) | `scene:SCENE_GORON_SHOP` | Room/layer time settings pending verification |
+| 0x2F | `SCENE_ZORA_SHOP` | `zoora_scene` | 1 | 1 (0) | `scene:SCENE_ZORA_SHOP` | Room/layer time settings pending verification |
+| 0x30 | `SCENE_POTION_SHOP_KAKARIKO` | `drag_scene` | 1 | 3 (0,1,2) | `scene:SCENE_POTION_SHOP_KAKARIKO` | Room/layer time settings pending verification |
+| 0x31 | `SCENE_POTION_SHOP_MARKET` | `alley_shop_scene` | 1 | 1 (0) | `scene:SCENE_POTION_SHOP_MARKET` | Room/layer time settings pending verification |
+| 0x32 | `SCENE_BOMBCHU_SHOP` | `night_shop_scene` | 1 | 2 (0,1) | `scene:SCENE_BOMBCHU_SHOP` | Room/layer time settings pending verification |
+| 0x33 | `SCENE_HAPPY_MASK_SHOP` | `face_shop_scene` | 1 | 1 (0) | `scene:SCENE_HAPPY_MASK_SHOP` | Room/layer time settings pending verification |
+| 0x34 | `SCENE_LINKS_HOUSE` | `link_home_scene` | 1 | 2 (0,1) | `scene:SCENE_LINKS_HOUSE` | Room/layer time settings pending verification |
+| 0x35 | `SCENE_DOG_LADY_HOUSE` | `impa_scene` | 1 | 1 (0) | `scene:SCENE_DOG_LADY_HOUSE` | Room/layer time settings pending verification |
+| 0x36 | `SCENE_STABLE` | `malon_stable_scene` | 1 | 1 (0) | `scene:SCENE_STABLE` | Room/layer time settings pending verification |
+| 0x37 | `SCENE_IMPAS_HOUSE` | `labo_scene` | 1 | 2 (0,1) | `scene:SCENE_IMPAS_HOUSE` | Room/layer time settings pending verification |
+| 0x38 | `SCENE_LAKESIDE_LABORATORY` | `hylia_labo_scene` | 1 | 2 (0,1) | `scene:SCENE_LAKESIDE_LABORATORY` | Room/layer time settings pending verification |
+| 0x39 | `SCENE_CARPENTERS_TENT` | `tent_scene` | 1 | 1 (0) | `scene:SCENE_CARPENTERS_TENT` | Room/layer time settings pending verification |
+| 0x3A | `SCENE_GRAVEKEEPERS_HUT` | `hut_scene` | 1 | 1 (0) | `scene:SCENE_GRAVEKEEPERS_HUT` | Room/layer time settings pending verification |
+| 0x3B | `SCENE_GREAT_FAIRYS_FOUNTAIN_MAGIC` | `daiyousei_izumi_scene` | 1 | 4 (0,1,2,3) | `scene:SCENE_GREAT_FAIRYS_FOUNTAIN_MAGIC` | Room/layer time settings pending verification |
+| 0x3C | `SCENE_FAIRYS_FOUNTAIN` | `yousei_izumi_tate_scene` | 1 | 1 (0) | `scene:SCENE_FAIRYS_FOUNTAIN` | Room/layer time settings pending verification |
+| 0x3D | `SCENE_GREAT_FAIRYS_FOUNTAIN_SPELLS` | `yousei_izumi_yoko_scene` | 1 | 3 (0,1,2) | `scene:SCENE_GREAT_FAIRYS_FOUNTAIN_SPELLS` | Room/layer time settings pending verification |
+| 0x3E | `SCENE_GROTTOS` | `kakusiana_scene` | 14 | 14 (0,1,2,3,4,5,6,7,8,9,10,11,12,13) | `INSTANCE MAPPING REQUIRED` | Room-specific; candidate one clock per grotto instance |
+| 0x3F | `SCENE_REDEAD_GRAVE` | `hakaana_scene` | 1 | 1 (0) | `scene:SCENE_REDEAD_GRAVE` | Room/layer time settings pending verification |
+| 0x40 | `SCENE_GRAVE_WITH_FAIRYS_FOUNTAIN` | `hakaana2_scene` | 1 | 1 (0) | `scene:SCENE_GRAVE_WITH_FAIRYS_FOUNTAIN` | Room/layer time settings pending verification |
+| 0x41 | `SCENE_ROYAL_FAMILYS_TOMB` | `hakaana_ouke_scene` | 3 | 2 (0,1) | `scene:SCENE_ROYAL_FAMILYS_TOMB` | Room/layer time settings pending verification |
+| 0x42 | `SCENE_SHOOTING_GALLERY` | `syatekijyou_scene` | 1 | 2 (0,1) | `scene:SCENE_SHOOTING_GALLERY` | Room/layer time settings pending verification |
+| 0x43 | `SCENE_TEMPLE_OF_TIME` | `tokinoma_scene` | 2 | 7 (0,2,3,4,5,6,7) | `scene:SCENE_TEMPLE_OF_TIME` | Room/layer time settings pending verification |
+| 0x44 | `SCENE_CHAMBER_OF_THE_SAGES` | `kenjyanoma_scene` | 1 | 2 (0,1) | `scene:SCENE_CHAMBER_OF_THE_SAGES` | Room/layer time settings pending verification |
+| 0x45 | `SCENE_CASTLE_COURTYARD_GUARDS_DAY` | `hairal_niwa_scene` | 1 | 2 (0,1) | `castle_courtyard_guards` | Room/layer time settings pending verification |
+| 0x46 | `SCENE_CASTLE_COURTYARD_GUARDS_NIGHT` | `hairal_niwa_n_scene` | 1 | 2 (0,1) | `castle_courtyard_guards` | Room/layer time settings pending verification |
+| 0x47 | `SCENE_CUTSCENE_MAP` | `hiral_demo_scene` | 1 | 1 (0) | `auxiliary:SCENE_CUTSCENE_MAP` | Auxiliary/cutscene scene; no persistent area clock assumed |
+| 0x48 | `SCENE_WINDMILL_AND_DAMPES_GRAVE` | `hakasitarelay_scene` | 7 | 3 (0,1,2) | `scene:SCENE_WINDMILL_AND_DAMPES_GRAVE (provisional)` | Multi-room grouping and room settings require review |
+| 0x49 | `SCENE_FISHING_POND` | `turibori_scene` | 1 | 1 (0) | `scene:SCENE_FISHING_POND` | Room/layer time settings pending verification |
+| 0x4A | `SCENE_CASTLE_COURTYARD_ZELDA` | `nakaniwa_scene` | 1 | 2 (0,1) | `scene:SCENE_CASTLE_COURTYARD_ZELDA` | Room/layer time settings pending verification |
+| 0x4B | `SCENE_BOMBCHU_BOWLING_ALLEY` | `bowling_scene` | 1 | 1 (0) | `scene:SCENE_BOMBCHU_BOWLING_ALLEY` | Room/layer time settings pending verification |
+| 0x4C | `SCENE_LON_LON_BUILDINGS` | `souko_scene` | 3 | 3 (0,1,2) | `scene:SCENE_LON_LON_BUILDINGS (provisional)` | Multi-room grouping and room settings require review |
+| 0x4D | `SCENE_MARKET_GUARD_HOUSE` | `miharigoya_scene` | 1 | 1 (0) | `scene:SCENE_MARKET_GUARD_HOUSE` | Room/layer time settings pending verification |
+| 0x4E | `SCENE_POTION_SHOP_GRANNY` | `mahouya_scene` | 1 | 1 (0) | `scene:SCENE_POTION_SHOP_GRANNY` | Room/layer time settings pending verification |
+| 0x4F | `SCENE_GANON_BOSS` | `ganon_demo_scene` | 1 | 1 (0) | `scene:SCENE_GANON_BOSS` | Room/layer time settings pending verification |
+| 0x50 | `SCENE_HOUSE_OF_SKULLTULA` | `kinsuta_scene` | 1 | 1 (0) | `scene:SCENE_HOUSE_OF_SKULLTULA` | Room/layer time settings pending verification |
+| 0x51 | `SCENE_HYRULE_FIELD` | `spot00_scene` | 1 | 18 (0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17) | `hyrule_field` | Advancing — owner-identified example |
+| 0x52 | `SCENE_KAKARIKO_VILLAGE` | `spot01_scene` | 1 | 16 (0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15) | `scene:SCENE_KAKARIKO_VILLAGE` | Room/layer time settings pending verification |
+| 0x53 | `SCENE_GRAVEYARD` | `spot02_scene` | 2 | 9 (0,1,2,3,4,5,6,7,8) | `scene:SCENE_GRAVEYARD` | Room/layer time settings pending verification |
+| 0x54 | `SCENE_ZORAS_RIVER` | `spot03_scene` | 2 | 5 (0,1,2,3,4) | `scene:SCENE_ZORAS_RIVER` | Room/layer time settings pending verification |
+| 0x55 | `SCENE_KOKIRI_FOREST` | `spot04_scene` | 3 | 13 (0,1,2,3,4,5,6,7,8,9,10,11,12) | `kokiri_forest` | Frozen — owner-identified example |
+| 0x56 | `SCENE_SACRED_FOREST_MEADOW` | `spot05_scene` | 1 | 4 (0,1,2,3) | `scene:SCENE_SACRED_FOREST_MEADOW` | Room/layer time settings pending verification |
+| 0x57 | `SCENE_LAKE_HYLIA` | `spot06_scene` | 1 | 10 (0,1,2,3,4,5,6,7,8,9) | `scene:SCENE_LAKE_HYLIA` | Room/layer time settings pending verification |
+| 0x58 | `SCENE_ZORAS_DOMAIN` | `spot07_scene` | 2 | 5 (0,1,2,3,4) | `scene:SCENE_ZORAS_DOMAIN` | Room/layer time settings pending verification |
+| 0x59 | `SCENE_ZORAS_FOUNTAIN` | `spot08_scene` | 1 | 6 (0,1,2,3,4,5) | `scene:SCENE_ZORAS_FOUNTAIN` | Room/layer time settings pending verification |
+| 0x5A | `SCENE_GERUDO_VALLEY` | `spot09_scene` | 1 | 5 (0,1,2,3,4) | `scene:SCENE_GERUDO_VALLEY` | Room/layer time settings pending verification |
+| 0x5B | `SCENE_LOST_WOODS` | `spot10_scene` | 10 | 10 (0,1,2,3,4,5,6,7,8,9) | `scene:SCENE_LOST_WOODS` | Room/layer time settings pending verification |
+| 0x5C | `SCENE_DESERT_COLOSSUS` | `spot11_scene` | 1 | 9 (0,1,2,3,4,5,6,7,8) | `scene:SCENE_DESERT_COLOSSUS` | Room/layer time settings pending verification |
+| 0x5D | `SCENE_GERUDOS_FORTRESS` | `spot12_scene` | 2 | 19 (0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18) | `scene:SCENE_GERUDOS_FORTRESS` | Room/layer time settings pending verification |
+| 0x5E | `SCENE_HAUNTED_WASTELAND` | `spot13_scene` | 2 | 3 (0,1,2) | `scene:SCENE_HAUNTED_WASTELAND` | Room/layer time settings pending verification |
+| 0x5F | `SCENE_HYRULE_CASTLE` | `spot15_scene` | 1 | 5 (0,1,2,3,4) | `scene:SCENE_HYRULE_CASTLE` | Room/layer time settings pending verification |
+| 0x60 | `SCENE_DEATH_MOUNTAIN_TRAIL` | `spot16_scene` | 1 | 6 (0,1,2,3,4,5) | `scene:SCENE_DEATH_MOUNTAIN_TRAIL` | Room/layer time settings pending verification |
+| 0x61 | `SCENE_DEATH_MOUNTAIN_CRATER` | `spot17_scene` | 2 | 6 (0,1,2,3,4,5) | `scene:SCENE_DEATH_MOUNTAIN_CRATER` | Room/layer time settings pending verification |
+| 0x62 | `SCENE_GORON_CITY` | `spot18_scene` | 4 | 4 (0,1,2,3) | `scene:SCENE_GORON_CITY` | Room/layer time settings pending verification |
+| 0x63 | `SCENE_LON_LON_RANCH` | `spot20_scene` | 1 | 11 (0,1,2,3,4,5,6,7,8,9,10) | `scene:SCENE_LON_LON_RANCH` | Room/layer time settings pending verification |
+| 0x64 | `SCENE_OUTSIDE_GANONS_CASTLE` | `ganon_tou_scene` | 1 | 5 (0,1,2,3,4) | `scene:SCENE_OUTSIDE_GANONS_CASTLE` | Room/layer time settings pending verification |
+
+## Required completion checks before implementation
+
+1. Extract every retail scene's `ROOM_LIST`, `SPAWN_LIST`, room headers, and alternate-header lists from the supported OoT ROM version(s).
+2. Resolve each gameplay entrance/spawn slot to its player entry and start room; construct room connectivity/instance groups rather than using scene IDs or room numbers blindly.
+3. Record the effective `TIME_SETTINGS` values for each room and each reachable scene/room layer. Distinguish fixed hour/minute from `timeIncrement`; apply the pinned SoH handler semantics.
+4. Verify that every participant who can occupy the same logical area observes compatible time settings/rates. Where room settings differ, decide whether the grouping is wrong or a deterministic shared-rate rule is required.
+5. Verify room transitions and later entrants cannot reset an already occupied area's shared `dayTime` through a local room-load command; the accepted D-063 behavior requires adoption of the occupied area's active clock after setup.
+6. Keep every scene/layer/room grouping change versioned in the area catalogue. Do not start implementation from the provisional rows above.
