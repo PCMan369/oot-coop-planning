@@ -289,3 +289,11 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - If the primary fails, fence its old coordinator term and promote only a replica that proves the relay's last accepted sequence/digest, has no gap, and durably flushes before promotion.
 - If no safe replica exists, recover from the best verifiable durable checkpoint, roll mutable state back where later changes cannot be verified, and merge additional valid monotonic progress through D-039 across eligible compatible participant saves. If no common checkpoint can be established, perform the full D-039 field-specific merge; use D-060 for remaining mutable conflicts. Never select one whole save or the newest/highest revision. Preserve PlayerState and local U/T and start a new session epoch.
 - Updated D-034/D-070, RFC-002_SCENE_AREA_CATALOG, SESSION_STATE_MODEL, OPEN_QUESTIONS, CURRENT_TASK, FEATURE_RFCS, and this log. Design/documentation only; no Shipwright source, Anchor protocol, HarkinianPad integration, build, or runtime behavior changed. No implementation was authorized.
+
+
+## 2026-12-14 — RFC-004 technical design started
+
+- Began the technical design step after owner approval of D-070. Created [RFC-004_SHARED_EVENTS_CHECKPOINTS.md](RFC-004_SHARED_EVENTS_CHECKPOINTS.md) as a focused Draft, separate from RFC-002's scene/area catalogue.
+- Rechecked source identities: Shipwright anchor-ios-networking at ad4168a4e46be9419e51965c6b9ad7ad891310030 and Anchor relay main at 55971905898c5716d9e14896034b02d676eeda36. Current relay state/queues are volatile and bounded; legacy Team.state is a whole-save cache. No current term/sequence/durable-replica acknowledgement protocol exists.
+- Draft mechanics cover backup selection/eligibility, critical-event durable acknowledgement and idempotency, noncritical catch-up, replacement/degraded mode, coordinator failover, common checkpoint verification, and D-039/D-060 fallback. It preserves WorldState/PlayerState separation and D-034 full-snapshot plus .prev storage.
+- Updated the RFC index, README task index, session model, open questions, current task checkpoint, and project context. Design/documentation only; no source, wire protocol, build, or runtime behavior changed and no implementation was authorized.

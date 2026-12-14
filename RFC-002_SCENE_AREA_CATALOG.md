@@ -397,7 +397,11 @@ The owner selected a **primary coordinator + designated durable backup** as the 
 - If the primary then fails and no safe replica can be promoted, recover from the best verifiable durable checkpoint. Roll mutable shared state back to the last checkpoint whose identity/content is verifiable; do not accept uncertain later mutable changes based on a newer timestamp/revision. Salvage additional valid monotonic progress through D-039's all-participant, field-specific merge. If no common checkpoint can be established, use D-039 across all eligible compatible WorldStates rather than choosing one entire save. Apply D-060 to any remaining mutable conflicts, preserve all PlayerState and local U/T, and start a new sessionEpoch.
 - No separate whole-save selection popup is being added. The existing D-039 reconciliation and D-060 field-specific conflict handling are reused.
 
-This policy is owner-approved; the exact replica/checkpoint representation, backup candidate selection, acknowledgement ordering, event-outcome retention, degraded-mode signalling, and relay fencing implementation remain technical work. No Shipwright or Anchor source/protocol change is authorized by this approval.
+This policy is owner-approved. The proposed mechanics for replica identity, backup selection, critical-event acknowledgement ordering, event outcomes, degraded mode, checkpoint verification, and coordinator fencing are documented separately in [RFC-004_SHARED_EVENTS_CHECKPOINTS.md](RFC-004_SHARED_EVENTS_CHECKPOINTS.md), which remains Draft and requires owner review. No Shipwright or Anchor source/protocol change is authorized by D-070.
+
+### Related technical RFC — canonical events and recovery
+
+D-070's backup/replica mechanics are tracked separately in [RFC-004_SHARED_EVENTS_CHECKPOINTS.md](RFC-004_SHARED_EVENTS_CHECKPOINTS.md) to keep this RFC focused on scene/area clocks and the foreground resynchronization barrier. RFC-004 is a technical proposal only; it does not authorize a wire protocol or implementation.
 
 ### Relay findings and why a small control-plane change is required
 

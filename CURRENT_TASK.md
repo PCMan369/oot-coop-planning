@@ -398,3 +398,12 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - No separate whole-save admin recovery popup is planned; reuse D-039/D-060 flows. The owner-facing pause-vs-recovery question is resolved.
 - Remaining technical design: backup eligibility/replacement, event durability/ack order and idempotency, checkpoint verification/retention, catch-up tail and coordinatorTerm fencing, degraded-mode signalling, snapshot limits, event-ID outcome retention, clock cadence and D-068 grace-period handling.
 - This is a design decision only. No Shipwright source, Anchor protocol, HarkinianPad integration, build, or runtime behavior was changed or authorized.
+
+
+## RFC-004 technical design checkpoint — 2026-12-14
+
+- Started the canonical event/replica durability work as [RFC-004_SHARED_EVENTS_CHECKPOINTS.md](RFC-004_SHARED_EVENTS_CHECKPOINTS.md), status Draft, separate from RFC-002's scene/area catalogue.
+- Rechecked source heads: Shipwright HarkinianPad branch anchor-ios-networking at ad4168a4e46be9419e51965c6b9ad7ad891310030; Anchor relay main at 55971905898c5716d9e14896034b02d676eeda36. The RFC records current source constraints: legacy whole-SaveContext Team.state, in-memory 512-entry relay team queue that drops oldest entries, 256-entry client send queue, no durable relay state, and no existing coordinator-term/sequence/backup-ack control plane. Shipwright's current TCP send path does not itself provide a durable application acknowledgement.
+- Draft proposes deterministic backup eligibility/selection, full-snapshot replica identity, primary+backup durable critical-event acknowledgement, idempotent retries and committed-but-not-published replay, asynchronous noncritical mirroring under D-034, replacement/degraded mode, fenced failover, exact two-device checkpoint identity/digest matching, and D-039/D-060 fallback.
+- The relay remains volatile transport/control metadata only; no campaign data or PlayerState is moved to it or to another participant. No event journal is introduced; D-034 full atomic snapshots plus verified .prev remain the storage direction.
+- **Next action:** owner review of RFC-004's proposed state machine/failure cases, then resolve remaining identity/digest, timeout, tail-retention, snapshot-size, event-classification, and presentation details. No Shipwright source, Anchor protocol, HarkinianPad integration, SaveManager write, build, merge, or PR is authorized.

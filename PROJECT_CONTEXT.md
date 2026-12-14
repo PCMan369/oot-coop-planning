@@ -18,7 +18,7 @@ See `DECISIONS.md` for owner-confirmed rules, `SESSION_STATE_MODEL.md` for the s
 
 - TASK-001 is complete. Its audit recommends retaining `gSaveContext` and adding ownership-mask serializers for `world` and `player` sections in one save container.
 - TASK-002 is defining that schema and migration. `RFC-001_SAVE_SCHEMA.md` is a draft until reviewed and approved; do not treat its proposals as implemented or final.
-- Anchor is a temporary relay, not durable campaign storage. Persist accepted campaign progress in participant-local saves; no paid always-on server or database is required (D-011).
+- Anchor is a temporary relay, not durable campaign storage. Persist accepted campaign progress in participant-local saves; no paid always-on server or database is required (D-011). D-070 selects a primary plus one designated durable backup, with verified-checkpoint/D-039 recovery if no safe replica can be promoted; the current technical proposal is in RFC-004.
 - Core co-op logic belongs in common Shipwright code. HarkinianPad is the iOS/iPadOS wrapper/build layer; libultraship remains a platform/engine dependency; Anchor provides session transport. See `REPO_MAP.md` and the relevant audit for exact paths and evidence.
 
 ## Platforms and constraints
@@ -34,6 +34,7 @@ See `DECISIONS.md` for owner-confirmed rules, `SESSION_STATE_MODEL.md` for the s
 - AI rules and efficient file-reading policy: `AI_HANDOFF.md`.
 - Confirmed requirements: `DECISIONS.md`.
 - Session architecture: `SESSION_STATE_MODEL.md`.
+- Canonical event replication and recovery: `RFC-004_SHARED_EVENTS_CHECKPOINTS.md` (Draft; no implementation authorization).
 - Current source pins/roles: `REPO_MAP.md` (re-check live before implementation).
 - Save evidence and current schema proposal: `SAVE_SYSTEM_AUDIT.md`, `RFC-001_SAVE_SCHEMA.md`.
 - Platform/build, tests, unresolved questions: `BUILD_MATRIX.md`, `BUILD_HISTORY.md`, `TEST_MATRIX.md`, `OPEN_QUESTIONS.md`.
