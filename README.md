@@ -56,6 +56,7 @@ Build a cooperative Ocarina of Time experience using Ship of Harkinian and the e
 ## Recordkeeping
 
 - Put owner-approved requirements in `DECISIONS.md`; proposals stay in `OPEN_QUESTIONS.md` or a draft RFC.
+- Preserve accepted decisions as concrete constraints. If one proves infeasible, disproportionately difficult/risky, or has a materially simpler alternative with essentially the same in-game result, stop and ask the owner before changing it; follow the change-control rules in `AI_HANDOFF.md`.
 - Keep `CURRENT_TASK.md` and its report current; checkpoint before switching accounts or reaching usage limits.
 - Record actual builds in `BUILD_HISTORY.md` and repeatable issues in `TROUBLESHOOTING.md`.
 - Preserve historical reports. Mark them superseded rather than deleting evidence.

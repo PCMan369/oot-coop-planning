@@ -288,9 +288,9 @@ The grace-period duration and the race-safe ordering of a reconnect arriving at 
 
 ## RFC-002 Step 3 — foreground resynchronization barrier proposal
 
-**Status:** Technical proposal for owner review; not approved for implementation.  
+**Status:** Technical proposal for owner review; one design direction (the session-wide sequence) is accepted as D-069. The remaining protocol proposal is not approved for implementation.  
 **Date:** 2026-12-14  
-**Inputs:** D-034, D-039, D-059, D-060, D-063, D-068; Step 2 Anchor/iOS lifecycle source audit above.
+**Inputs:** D-034, D-039, D-059, D-060, D-063, D-068, D-069; Step 2 Anchor/iOS lifecycle source audit above.
 
 ### Goal and non-negotiable boundaries
 
@@ -313,7 +313,7 @@ Use three separate identities; do not overload one counter for all purposes:
 
 The sequence is ordering metadata, not a vote or authority rule. The coordinator may serialize and publish the already-accepted canonical result; it cannot choose a participant's whole save as authoritative, bypass field-specific merge policy, or resolve mutable conflicts except under the narrow owner-approved D-060 rule. Critical events must still satisfy D-034's durable-write-before-broadcast rule. The relay transports messages; it is not the durable campaign database or semantic authority.
 
-A single sequence is the recommended v1 design because it provides one ordering boundary across WorldState and active area clocks. If implementation research shows this serialization point is unsuitable, a versioned vector of per-stream/per-area watermarks is the fallback to evaluate; do not mix both schemes ad hoc.
+**Owner decision D-069:** use one monotonically increasing session-wide sequence for accepted canonical shared-state changes within a live session epoch, covering WorldState mutations and approved active-area clock state updates. Transient presence/player-position telemetry is excluded. The sequence is ordering metadata, not authority. This direction is accepted; do not substitute per-stream/per-area sequences without first presenting the concrete problem and obtaining owner approval under the change-control rule in AI_HANDOFF.md.
 
 ### Snapshot contents
 
@@ -369,7 +369,7 @@ This requires changes beyond the current Anchor queues, which lack connection-ge
 
 ### Open implementation/design details
 
-This proposal does not decide the reconnect grace-period duration (D-068), host/coordinator handoff, durable representation of event idempotency outcomes, exact snapshot chunking/size limits, or cadence/encoding of area-clock updates. The current event coordinator and canonical event-serialization point must be specified without making its personal save authoritative. The single-sequence proposal needs owner review before it is treated as an accepted protocol direction.
+This proposal does not decide the reconnect grace-period duration (D-068), host/coordinator handoff, durable representation of event idempotency outcomes, exact snapshot chunking/size limits, or cadence/encoding of area-clock updates. The current event coordinator and canonical event-serialization point must be specified without making its personal save authoritative. The single-sequence direction is accepted by D-069. The canonical snapshot publisher/serialization fence, coordinator handoff, durable event-ID outcomes, snapshot chunking/size limits, and area-clock update cadence remain to be technically specified and reviewed.
 
 No Shipwright source, Anchor protocol, HarkinianPad integration, build, or runtime behavior is changed or authorized by this design draft.
 

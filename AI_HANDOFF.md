@@ -7,6 +7,15 @@
 3. Read only the report/RFC and supporting documents linked or needed by the active task. Do not load the entire repository by default.
 4. Check the latest GitHub commit and checkpoint before continuing. Claude accounts do not share chat history.
 
+## Owner decision protection and change control
+
+- Treat confirmed owner decisions in `DECISIONS.md` and explicitly accepted technical design directions as concrete project constraints, not casual preferences. Follow them as written; do not silently reverse, weaken, reinterpret, or replace them.
+- A decision remains in force until the owner explicitly revises it. A newer idea, a convenient implementation, an AI preference, or the fact that a different approach is easier is not permission to change it.
+- If source evidence or implementation work shows an accepted decision cannot work, creates disproportionate complexity or risk, or has an alternative that achieves essentially the same in-game/player-visible behavior with materially less complexity or cost, stop before switching and ask the owner.
+- When asking, identify the exact affected decision, the evidence or concrete difficulty, the proposed alternative, any player-visible/in-game differences, and the trade-offs. Make the recommendation clear, but do not adopt the alternative until the owner explicitly approves it.
+- Do not repeatedly ask the owner to reconfirm decisions that still work as approved. Ordinary low-level implementation choices are allowed when they preserve the accepted behavior and do not undermine a decision.
+- Draft RFC proposals and unresolved questions are not confirmed decisions. Keep their status clear and seek owner review at the appropriate checkpoint.
+
 ## Source-of-truth rules
 
 - Only `DECISIONS.md` contains confirmed owner requirements. A draft RFC or roadmap item is not approval.

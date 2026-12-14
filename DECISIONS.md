@@ -781,3 +781,15 @@ Area occupancy is separate from transport connectivity and app foreground/backgr
 - On return/reconnect, the participant must reconcile to the current shared state for the area. Do not advance time for elapsed wall-clock time while the app is suspended or the participant is disconnected. If another participant remains active in the area, its clock continues through that participant's normal gameplay updates.
 
 The duration of the reconnect grace period and exact expiry/reconnect race handling remain technical design details. This decision does not authorize implementation.
+
+
+## D-069 — One session-wide sequence orders accepted shared-state changes
+
+**Status: Confirmed owner design direction**  
+**Date: 2026-12-14**
+
+Use one monotonically increasing session-wide sequence number, `sessionSequence`, to order all accepted canonical shared-state changes within one live `sessionEpoch`. This includes accepted WorldState mutations and approved active-area clock state updates. High-frequency transient presence and player-position telemetry is outside this shared-state sequence.
+
+The sequence is ordering metadata only. It does not make the coordinator's personal save authoritative, replace D-039's all-participant reconciliation and field-specific merge rules, or grant new conflict-resolution authority. The session coordinator assigns sequence values to already-accepted canonical changes. Critical events remain subject to D-034's durable-write-before-broadcast requirement.
+
+This is the owner-approved v1 design direction for foreground resynchronization. Exact wire representation and implementation details remain technical work. This decision does not authorize Anchor protocol changes or implementation.
