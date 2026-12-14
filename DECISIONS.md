@@ -748,3 +748,12 @@ The complete per-dungeon/per-puzzle milestone list remains technical work. This 
 The five day/night/era scene groups previously listed in RFC-002 are not a complete list of gameplay areas. The full map must account for every playable scene, identify any additional scene IDs that represent the same logical gameplay area, and preserve each area's own normal SoH clock behavior.
 
 Scene identity and clock behavior are separate: a scene may be its own area while its time is frozen or advancing. Kokiri Forest (where time does not pass during normal play) and Hyrule Field (where time advances) are examples of distinct areas with different behavior. Do not force all areas to share one time rate or assume every area advances. The exact scene settings and any additional aliases must be verified against the pinned source/assets before implementation.
+
+D-066 — Conservative handling of ambiguous legacy dungeon progress
+
+**Status: Confirmed owner decision**  
+**Date: 2026-12-13**
+
+Ambiguous legacy completion/reward flags remain local under the current ownership model. Do not infer shared semantic milestones from combined or unclear historical flags, and do not merge them through raw flag unions. The first safe co-op version is not required to recover every historical partial dungeon mechanism from older saves.
+
+A future legacy migration may recover a specific milestone only through a reviewed, versioned, per-dungeon converter that proves the source event is shared completion and separates it from each player's personal reward claim. Until then, preserve the old data with its owner and leave it out of shared reconciliation. This conservative legacy limit does not prevent future, newly observed and verified shared events from being recorded through the semantic `world.completion` ledger once their milestone definitions are approved.
