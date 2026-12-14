@@ -114,6 +114,16 @@ The system must ensure that a WorldState update cannot accidentally copy a teamm
 - If the current canonical live state cannot be produced, the client stays gated until the coordinator is recovered or a fresh D-039 reconciliation occurs. The relay is transport/cache, not durable or semantic authority.
 - D-069's sequence choice is accepted. The publisher/fence/handoff design is a technical proposal awaiting owner review, not an approved Anchor protocol or implementation authorization. See RFC-002_SCENE_AREA_CATALOG.md for the full snapshot contents, fence algorithm, and failure behavior.
 
+### Live coordinator redundancy and failure recovery (D-070)
+
+A live session normally has one primary coordinator and one designated backup participant holding a durable replica of the canonical merged WorldState, active occupied-area clocks, and the metadata needed to verify sequence, digest, provenance, and pending event outcomes. The backup does not receive or replace another participant's PlayerState or local U/T data.
+
+Critical shared events require durable persistence on both the primary and designated backup before they are officially committed and broadcast. This amends D-034 only by adding one required backup acknowledgement; every participant is not required to acknowledge. Noncritical WorldState updates retain D-034's batching and flush policy. The backup must consume canonical changes in sessionSequence order and must be durably flushed through the relay's last accepted sequence/digest before promotion.
+
+If the backup becomes unavailable, the primary attempts to appoint another fully caught-up participant. If no candidate qualifies, the session may continue in visibly indicated degraded-durability mode using D-034's original primary-only durable-write-before-broadcast rule. If the primary fails, the relay fences its former coordinator term and promotes only a candidate that proves the accepted sequence/digest, has no gap, and durably flushes before taking over.
+
+If no safe replica can be promoted, use the fallback: restore the best verifiable durable checkpoint, roll mutable shared state back to that checkpoint where later changes cannot be verified, and merge additional valid monotonic progress from every eligible compatible participant save using D-039. If no common checkpoint can be established, perform D-039's full field-specific all-participant reconciliation rather than choosing the newest or highest-revision whole save. Apply D-060 to remaining mutable conflicts, preserve every PlayerState and local U/T component, and create a new sessionEpoch. This reuses existing reconciliation/conflict handling; it does not add a separate whole-save recovery popup.
+
 ## Specific campaign rules
 
 ### Shared area clocks and campaign age
@@ -194,13 +204,13 @@ A server-side database is not required for this design. Avoid making a paid or a
 The implementation still needs to define and test:
 
 - What constitutes a committed world change, and when it is considered safely saved.
-- Whether a world change is checkpointed to the authoritative participant first, then mirrored, or requires acknowledgments from multiple participant devices before being committed.
+- Exact durable record and ordering for the D-070 designated-backup acknowledgement on critical events, including idempotent retries and recovery after ambiguous acknowledgements.
 - How frequently the full snapshot is written versus journaling/replaying individual world events.
 - Atomic writes and recovery if the app or machine crashes during a checkpoint.
 - Backups before applying merged world progress and rollback after a mistaken merge or application.
 - Campaign identity, coordinator/publisher identity, monotonically ordered revision/generation metadata, contributor provenance, result digest, and visible stale-snapshot detection.
 - Idempotent event application and snapshot catch-up when an event is missed.
-- Host/admin handoff if the person coordinating the session disconnects.
+- Exact backup candidate selection, catch-up, relay fencing, and coordinator-term handoff mechanics under D-070.
 
 Anchor's current queue is not durable and is bounded. New session recovery must use the local persisted snapshots, not depend on that queue surviving.
 
