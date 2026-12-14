@@ -24,6 +24,16 @@ This is the live task and handoff source. Follow it instead of relying on chat h
 - **Accepted:** day-counter policy (D-067): `bgsDayCount` remains personal; `totalDays` is excluded from area-clock logic. Its long-term schema/mask placement remains technical work.
 - **Boundary:** design/documentation only. No D-039 implementation, merge engine, Anchor protocol changes, SaveManager writes, Checkpoint 5, full-game builds, merge, or PR are authorized.
 
+## RFC-002 cross-platform clock-detection audit — 2026-12-14
+
+- The owner agreed that the next clock-design checkpoint is a cross-platform compatibility audit, with a platform-neutral detection contract as Step 1. The agreed order is: (1) define the common SoH observation contract; (2) audit Anchor networking and lifecycle behavior on iOS/iPadOS, especially suspension, foreground resume, and reconnect; then continue the room/area audit and finalize the RFC. This is design sequencing, not a D-### gameplay rule.
+- Step 1 is drafted in [RFC-002_SCENE_AREA_CATALOG.md](RFC-002_SCENE_AREA_CATALOG.md), under "Runtime clock observation contract — cross-platform proposal (Step 1)".
+- Verified the live OTR path on owner-tested desktop PCMan369/Shipwright@477696e33992be6fd1ae50c1c72e47cd55c8d488: initial scene commands run through OTRPlay_SpawnScene → OTRScene_ExecuteCommands; active room commands run through OTRfunc_800973FC → OTRScene_ExecuteCommands; alternate headers recurse through the same interpreter; Scene_CommandTimeSettings is dispatched by the OTR command table.
+- Rechecked the HarkinianPad active build branch codemagic/anchor-ios-unsigned-ipa at e0d0b63e59340627034c7ae11ae8e840a30bed34; its sources.lock.json pins PCMan369/Shipwright@ad4168a4e46be9419e51965c6b9ad7ad891310030. That anchor-ios-networking source line has the same OTR scene/room interpreter and time-handler structure. This establishes a common game-code candidate, not a successful co-op build or Anchor runtime test on iOS.
+- Important hook correction: the apparent Scene_ExecuteCommands call in z_room.c is below an unconditional return to OTRfunc_800973FC; do not use that unreachable decompilation path as the room observation hook. Use the active OTR command path.
+- The target list is the current BUILD_MATRIX.md: Windows x86_64; Linux x86_64; macOS Intel/Apple Silicon; iOS/iPadOS arm64. Linux ARM is not established in the current project target matrix and is not added to the acceptance list.
+- **Status:** Step 1 contract drafted for owner review. No source code, Anchor protocol, HarkinianPad integration, builds, or runtime behavior were changed or tested. The next checkpoint after owner review is Step 2: Anchor/iOS lifecycle compatibility.
+
 ## Checkpoint 4 Step 1 acceptance record — 2026-12-04
 
 The owner accepted Checkpoint 4 Step 1 only (D-042). Accepted Shipwright branch head: `a1bc60ad1941a31059c9d5ee7d9fe9394db6f1d3`. The accepted scope is the pure `save_codec` classifier, metadata extractor, StagedLoad helper, and host tests. Reported final g++ results: 2,396 existing codec checks plus 12,719 slot checks, all passing. The final test-only additions were not rerun under clang++ or sanitizers. Steps 2–7 remain unauthorized and require separate owner approval. No SaveManager/game-side integration, full-game build, non-Linux build, merge or PR is authorized. D-039 remains out of scope.
