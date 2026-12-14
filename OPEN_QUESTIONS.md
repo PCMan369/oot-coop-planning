@@ -12,20 +12,20 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 
 ## Session WorldState merge and joining
 
-D-039 and D-053–D-062 establish the player-facing policies. RFC-002 is now **Needs review** with a pinned-source technical proposal. Remaining items are limited to evidence and schema details before any implementation authorization:
+D-039 and D-053–D-065 establish the player-facing policies. RFC-002 remains **Needs review**; the owner has accepted the occupied-area clock lifecycle and semantic dungeon milestone direction. The complete scene catalogue and several evidence/schema details remain open before any implementation authorization:
 
-1. **Scene time-rate validation:** extract and compare actual `timeIncrement` values for the five grouped day/night/era scene sets in RFC-002 §4.2. Revise a group if variants do not have compatible rates.
-2. **Area-clock schema/resume:** finalize `world.areaClocks`, active-area cleanup, scene-variant correction after join, and the schema-version bump. Keep empty areas untracked; do not add a background clock.
-3. **Day counters:** decide long-term `totalDays` treatment. `bgsDayCount` remains personal because Biggoron's forging logic uses and clears it for each save.
-4. **Semantic dungeon milestone IDs:** complete the per-dungeon/per-puzzle event map and the legacy migration proof. Existing blue-warp flags mix completion and personal reward gating; no blanket raw-flag merge is safe.
+1. **Complete scene-to-area/time-behavior map:** account for every playable scene, identify any additional scene-ID aliases that represent the same area, and record whether each area's normal SoH time is frozen or advancing. The five day/night/era groups in RFC-002 are only known multi-scene aliases, not the complete area list. Explicit examples to preserve are Kokiri Forest (frozen time) and Hyrule Field (advancing time), as separate areas. Extract and compare actual `timeIncrement` settings across every scene grouped into one area.
+2. **Area-clock schema/resume:** finalize `world.areaClocks`, active-area cleanup, scene-variant correction after join, and the schema-version bump. Keep empty areas untracked; do not add a background clock. The occupied-only lifecycle is accepted in D-063.
+3. **Day counters:** decide long-term `totalDays` treatment. `bgsDayCount` remains personal because Biggoron's forging logic uses and clears it for each save; this item has not yet received owner approval in the latest review.
+4. **Semantic dungeon milestone IDs:** complete the per-dungeon/per-puzzle event map and any legacy migration proof. The owner accepted the semantic `world.completion` ledger and separate personal reward claims (D-064), but the exact milestone IDs remain unfinished. Existing blue-warp flags mix completion and personal reward gating; no blanket raw-flag merge is safe.
 5. **Additional mutable mechanisms:** only Water Temple's F1/F2/F3 state currently has an approved, source-traced shared-state representation. Other switch/clear states remain U/T until audited.
 6. **Provenance and compatibility details:** finalize canonical digest/provenance storage and exact quest/schema/mask/rule/protocol checks.
 7. **Campaign names and retained backup:** specify storage, collision handling, restore flow, and backup validation.
 
 Owner-approved design policies already recorded:
-- Five proposed logical scene-variant groups are listed in RFC-002; all other scene IDs default to separate areas until verified.
-- A clock exists only for an occupied area. Later entrants adopt its clock; when the last participant leaves, the clock is removed. No empty-area ticking or persistence.
-- Shared dungeon completion and personal reward claims must be represented separately. Ambiguous legacy flags remain local until a reviewed converter exists.
+- The five identified scene-variant groups are only known cross-scene aliases. Every scene must map to an area; otherwise it defaults to its own `scene:<sceneId>` key. Per-scene time behavior must be preserved (D-065).
+- One active clock exists only for an occupied area. Later entrants adopt it; when the last participant leaves, the clock is removed. No empty-area ticking or persistence (D-063).
+- Verified shared dungeon progress uses semantic milestone IDs in `world.completion`; personal reward claims remain individual, and raw blue-warp/switch/clear unions are not allowed (D-064).
 - The current Anchor session admin breaks ties only for unresolved mutable WorldState fields; this does not make their saved snapshot authoritative (D-060).
 - The Temple of Time transition offers connected participants a magical teleport; declining or not responding does not block the campaign-wide age change (D-061).
 - Cross-campaign import is explicit, names source/destination campaigns, warns about changes, and preserves an untouched selectable backup (D-062).
@@ -39,7 +39,7 @@ No participant's PlayerState or local U/T data may be changed by reconciliation.
 
 ## Shared clock, age, and world interactions
 
-Owner-approved behavior is recorded in D-012–D-013 and D-053–D-061:
+Owner-approved behavior is recorded in D-012–D-013 and D-053–D-065:
 
 - Participants in the same gameplay area share that area's time/day-night state; different areas may have different local times and normal SoH time rates.
 - Sun's Song affects everyone in the current area and no one in another area.
