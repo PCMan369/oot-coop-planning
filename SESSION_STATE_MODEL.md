@@ -78,6 +78,8 @@ The participant list and contribution summary should identify which snapshots we
 
 D-034's runtime critical-event commit rule still applies: the current event coordinator durably writes a critical event before broadcasting it. That runtime coordination role does not make that participant's pre-session save the authoritative input to session reconciliation.
 
+RFC-004 §4.1 proposes that the participant initiating and successfully completing the final D-039 merge becomes the initial primary coordinator for the resulting live session epoch. This is only a runtime sequencing/durability role, not a preferred WorldState source or D-060 conflict authority. If that initiator leaves before session establishment, the incomplete startup is aborted and a remaining participant starts a fresh D-039 merge. This technical default awaits owner review.
+
 ## During the session
 
     Player A saved WorldState ----\

@@ -93,11 +93,24 @@ The durable outcome record contains only eventId, origin participant ID, session
 
 ## 4. Role selection and eligibility
 
-### 4.1 Primary coordinator
+### 4.1 Initial primary coordinator and session-start boundary
 
-The primary is the D-034 runtime event coordinator. Do not equate it with the Anchor room admin. If the D-034 startup flow does not explicitly designate that role, the proposed default is the participant that successfully completes the D-039 session-start merge. This is a technical default to verify against the existing startup flow, not a new owner decision.
+D-034 defines the runtime event coordinator but does not explicitly choose the first coordinator when a session is created. D-039 defines the safe boundary: there is no canonical live session until the complete eligible-participant merge, required mutable conflict handling, and remaining participants' acceptance have finished.
 
-The coordinator is the only writer that assigns the session-wide sequence and publishes canonical shared changes. All proposals, mutations, snapshot cuts, and handoff barriers are serialized on its game thread. Network workers only move immutable messages; they never read live PlayState or SaveContext.
+**Proposed deterministic rule:** the participant that initiates and successfully completes the final D-039 session-start/resume merge becomes the initial primary coordinator for that live `sessionEpoch`. This is a runtime role assignment only. Their saved WorldState remains one equal input to D-039; their save, timestamp, revision, and Anchor admin status receive no special merge authority.
+
+Apply the rule as follows:
+
+1. The merge initiator is recorded as a provisional `sessionInitiatorId` while D-039 collects compatible inputs and obtains conflict decisions/acceptances.
+2. If any participant declines, D-039 excludes that participant and recalculates as already required. The provisional initiator may remain the initiator only if they remain in the final accepted roster.
+3. After the final roster accepts the same merged result, the initiator must still be connected, compatible, and able to persist the canonical WorldState. Only then is the live `sessionEpoch` established, with that participant as `sessionCoordinatorId`, initial `coordinatorTerm = 1`, and the accepted merged baseline at `sessionSequence = 0`. The first accepted live shared-state change receives sequence 1.
+4. Backup selection then runs among the other eligible members of that same accepted roster using §4.3. If no backup qualifies, the session begins in D-070 degraded-durability mode; it does not choose a different primary just to fill the backup slot.
+5. If the provisional initiator leaves, becomes incompatible, or cannot durably establish the accepted merged baseline before the live epoch is established, abort that incomplete session-start attempt. A remaining participant starts a fresh D-039 merge and becomes its initiator if that merge completes. Do not promote a partially initialized participant mid-merge or reuse the unaccepted partial result.
+6. If a live session already exists, ordinary reconnect, foreground resync, or coordinator handoff follows the existing epoch/term rules. Do not rerun D-039 or re-elect the primary merely because a participant reconnects.
+
+The session initiator is not automatically the Anchor room admin. The admin retains only D-060's narrow tie-break authority for unresolved mutable WorldState fields. A participant may hold either, both, or neither role.
+
+This rule is a technical default proposed to fill the initial-role gap; it does not change D-039's merge authority, D-060's conflict authority, or D-070's replication requirements. It is not yet an owner-approved role-selection decision.
 
 ### 4.2 Backup eligibility
 
@@ -326,7 +339,7 @@ Before implementation can be considered safe, the test plan must cover at least:
 
 This draft resolves the main shape but intentionally leaves these details open for focused review:
 
-1. Verify whether the D-034 startup flow already designates the initial event coordinator. If not, review the proposed session-initiator default.
+1. **Proposed resolution in §4.1:** the participant that initiates and successfully completes the final D-039 merge becomes initial primary, with epoch baseline sequence 0 and coordinator term 1. This is a technical default for owner review, not a change to D-039/D-060 authority.
 2. Confirm stable participant roster identity/join-order semantics for deterministic backup selection.
 3. Specify the canonical byte encoding and exact digest implementation, including cross-platform golden vectors. SHA-256 is a proposal, not an accepted requirement.
 4. Define the exact event classification table: which shared mutations are critical versus noncritical, including area-clock updates and mixed WorldState/PlayerState events.

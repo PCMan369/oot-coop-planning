@@ -416,3 +416,12 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Failure cases cover origin crash before/after prepare, primary/backup loss before/after commit, missed acknowledgements, disconnected origin, and idempotent local finalization. Unproven pending personal data is never treated as committed during D-039 recovery.
 - **Decision impact:** no change to D-034 or D-070 is required or made. This is a technical protocol clarification. No source, Anchor wire protocol, build, or runtime implementation is authorized.
 - **Next action:** owner review of RFC-004's revised critical mixed-event transaction flow. Other open RFC-004 details remain: exact digest encoding, event criticality, timeout/failure detection, relay tail retention, snapshot sizing, outcome compaction, and degraded-mode presentation.
+
+
+## RFC-004 initial coordinator designation researched — 2026-12-14
+
+- Verified that D-034 names the runtime event coordinator but does not designate the initial coordinator. D-039 establishes the correct boundary: only after every remaining participant's compatible WorldState contribution is merged, required mutable conflicts are resolved, and the remaining participants accept the final result does a canonical live session exist.
+- Added a deterministic technical proposal to RFC-004 §4.1: the participant initiating and successfully completing that final D-039 merge becomes initial primary; the live epoch begins with coordinatorTerm 1 and baseline sessionSequence 0. First accepted live mutation is sequence 1. This grants no whole-save or conflict authority.
+- If the initiator leaves or cannot persist the accepted merged baseline before epoch establishment, abort the incomplete startup and restart D-039 with a remaining participant. The Anchor admin remains separate and retains only D-060 tie-break authority. An existing live session does not re-elect on ordinary reconnect.
+- **Status:** source/document review complete; this is a technical default awaiting owner review, not an amendment to D-034/D-039/D-060/D-070. No implementation or protocol changes.
+- **Next action:** owner review of the proposed initial-primary rule, then continue with deterministic roster/backup selection details.

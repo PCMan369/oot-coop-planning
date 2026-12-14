@@ -305,3 +305,10 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - The origin never sends PlayerState data to the primary or backup. The origin's prepare receipt is required only for its own mixed transaction, not as a general mirror quorum; the origin's finalization acknowledgement is for retention/compaction only.
 - Defined behavior for origin=primary, origin=backup, or a third participant; offline origins; crash before/after prepare; backup commit with lost acknowledgement; startup recovery; and unproven pending transactions. Pending PlayerState data is never merged as committed progress.
 - This preserves D-034/D-070 without changing either decision. Updated RFC-004, SESSION_STATE_MODEL, OPEN_QUESTIONS and CURRENT_TASK. Design/documentation only; no source, Anchor protocol, build, or runtime behavior changed.
+
+
+## 2026-12-14 — RFC-004 initial primary coordinator proposal
+
+- Checked D-034, D-039, the session-start model, and RFC-004. D-034 names a current runtime coordinator but does not define who initially holds that role. D-039 defines the point at which the canonical live session exists: after the final all-participant merge, conflict handling, and acceptance.
+- Added a technical proposal: the participant who initiates and successfully completes that final D-039 merge becomes initial primary for the resulting live epoch (coordinatorTerm 1, baseline sessionSequence 0). If they leave before establishment, abort startup and restart D-039 with a remaining participant. The Anchor admin remains a separate role with only D-060 conflict tie-break authority.
+- Updated RFC-004, SESSION_STATE_MODEL, OPEN_QUESTIONS, CURRENT_TASK. No owner decisions were changed; the role assignment proposal awaits review. No source/protocol/build/runtime changes.
