@@ -186,3 +186,9 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - The owner accepted RFC-002 §11.1 item 4 (D-066): ambiguous legacy completion/reward flags remain local and are not inferred into shared semantic milestones.
 - The first safe version is not required to recover every historical partial dungeon mechanism from old saves. Any later recovery requires a reviewed, versioned, per-dungeon converter that distinguishes shared completion from personal reward claims.
 - Updated RFC-002, DECISIONS, CURRENT_TASK, OPEN_QUESTIONS, SESSION_STATE_MODEL, and this log. RFC-002 remains Needs review; item 5 (day-counter treatment) remains unreviewed. This is design/documentation only and does not authorize Shipwright changes, D-039 implementation, Anchor protocol changes, SaveManager writes, Checkpoint 5, builds, merge, or PR.
+
+## 2026-12-14 — RFC-002 owner review: day-counter treatment
+
+- The owner accepted RFC-002 §11.1 item 5 (D-067): `bgsDayCount` remains personal because Biggoron-forging logic uses and clears it per save; `totalDays` is not used to drive or reconcile separate area clocks.
+- The long-term schema/mask placement of `totalDays` is still a technical question. Preserve the existing v1 representation until a separately reviewed migration decides whether it remains campaign metadata or moves outside WorldState.
+- Updated RFC-002, DECISIONS, CURRENT_TASK, OPEN_QUESTIONS, SESSION_STATE_MODEL, RFC-001 schema notes, and this log. All five owner-review policy items have now received a response, but RFC-002 remains Needs review because the complete scene-to-area/time-behavior map and other technical work remain unfinished. Design/documentation only; no Shipwright implementation or other previously restricted work is authorized.
