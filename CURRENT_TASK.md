@@ -43,9 +43,9 @@ This is the live task and handoff source. Follow it instead of relying on chat h
 - Anchor receives on a network worker and applies incoming packets on OnGameFrameUpdate. A new connection sends HANDSHAKE and requests team state. There is no explicit foreground snapshot resync when the TCP connection survives. Client queues are not connection-generation tagged or purged on reconnect; messages have no session/event sequence barrier. SDLNet_TCP_Send return values are ignored. OnConnected builds handshake state from live game state on the network worker, a potential race.
 - The relay sends idle heartbeats every 30 seconds and deletes rooms after five minutes without activity. Reconnecting with the same client ID and room can reattach to the existing in-memory client/team record; team event queues are capped at 512 and drop oldest entries on overflow. Relay state is not durable across server restart.
 - Recommendation: no background game clock or wall-clock catch-up. On foreground, require a fresh shared-state snapshot even if the socket survives; add session/connection generation and sequence/revision watermarks so stale events can be rejected and gaps detected. Keep clock observation and interpretation in common Shipwright game code.
-- Owner policy is now resolved by D-068: backgrounding retains occupancy; unexpected transport loss retains occupancy only during a reconnect grace period; explicit area/session leave releases it immediately. Transport online/offline status remains distinct from occupancy. Grace-period duration and expiry/reconnect race handling remain open technical details.
+- Owner policy is resolved by D-068: backgrounding retains occupancy; unexpected transport loss retains occupancy only during a reconnect grace period; explicit area/session leave releases it immediately. Transport online/offline status remains distinct from occupancy. Grace-period duration and expiry/reconnect race handling remain open technical details.
 - Details and source links are in the Step 2 section of RFC-002_SCENE_AREA_CATALOG.md. D-068 is documented as an owner decision; no source, Anchor protocol, builds, or runtime behavior were changed.
-- Next: specify the foreground resync contract using D-039's all-participant reconciliation model before proposing any implementation task.
+- Step 3 draft: the proposed foreground resync barrier is recorded in RFC-002_SCENE_AREA_CATALOG.md and awaits owner review. Next: review the single-sequence and snapshot-publisher design before any implementation task is proposed.
 ## RFC-002 Step 3 — owner policy: suspended/disconnected area occupancy — 2026-12-14
 
 - **Accepted as D-068.** Backgrounding or suspending the app does not release the participant's occupancy in their last known logical area while they remain in the session.
@@ -54,6 +54,17 @@ This is the live task and handoff source. Follow it instead of relying on chat h
 - A returning/reconnecting participant reconciles to the current shared state for the area. No elapsed wall-clock time is added while suspended or disconnected; other active participants continue to advance their area's clock through ordinary gameplay updates.
 - The reconnect grace-period duration and exact expiry/reconnect race handling remain open technical details.
 - This was a policy/documentation checkpoint only. No Shipwright source, Anchor protocol, HarkinianPad integration, build, or runtime behavior was changed or tested. No implementation is authorized.
+
+## RFC-002 Step 3 — foreground resynchronization barrier draft — 2026-12-14
+
+- Prepared a source-informed protocol proposal in RFC-002_SCENE_AREA_CATALOG.md; it is for owner review and does not authorize implementation.
+- If the same live session remains, a returning client receives the canonical live WorldState already formed from all eligible D-039 inputs, plus current occupied-area clocks. It must not copy the coordinator's local SaveContext or re-merge stale participant mirrors.
+- If live session state no longer exists, session creation/recovery must use D-039 again: merge every eligible participant's compatible saved WorldState, run field-specific conflict and consent handling, and preserve all PlayerState/U/T.
+- Proposed a unique session epoch, per-connection generation, local resync ID, and one monotonic session sequence for accepted shared-state updates. The coordinator captures snapshot + watermark W and subscribes to later events under one serialized fence; the client applies contiguous events through a completion watermark before re-entering ACTIVE.
+- Snapshot scope is canonical WorldState plus active D-063 area clocks and D-059 provenance/digests. PlayerState and local U/T are explicitly excluded. Stale transient packets are discarded; uncertain critical submissions are resolved by stable event IDs rather than blindly replayed.
+- Failure is closed: no relay cache or arbitrary participant save fallback; missing canonical live state invokes coordinator/handoff or fresh D-039 recovery. Anchor's current queue/snapshot implementation does not satisfy the proposal.
+- Open: owner review of the single session-sequence approach and snapshot publisher/fence; coordinator handoff; event-ID outcome persistence; clock update cadence; snapshot limits; D-068 grace-period length/race handling.
+- No Shipwright source, Anchor protocol, HarkinianPad integration, build, or runtime behavior was changed. No implementation authorized.
 
 ## Checkpoint 4 Step 1 acceptance record — 2026-12-04
 

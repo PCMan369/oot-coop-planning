@@ -285,6 +285,94 @@ No source code, protocol, builds, or runtime behavior were changed in this audit
 
 The grace-period duration and the race-safe ordering of a reconnect arriving at expiry remain open technical details. This policy is independent of the foreground snapshot barrier, which still needs to be specified using D-039's all-participant reconciliation model. No source, protocol, build, or runtime behavior was changed.
 
+
+## RFC-002 Step 3 — foreground resynchronization barrier proposal
+
+**Status:** Technical proposal for owner review; not approved for implementation.  
+**Date:** 2026-12-14  
+**Inputs:** D-034, D-039, D-059, D-060, D-063, D-068; Step 2 Anchor/iOS lifecycle source audit above.
+
+### Goal and non-negotiable boundaries
+
+A client returning from app suspension or transport loss must rejoin the current live session state without replaying stale packets, missing changes committed during its absence, or replacing its own personal save data.
+
+This is not a new session-start merge:
+
+- If the same live session still exists, resynchronize from its canonical live WorldState, which was formed from all eligible participant contributions under D-039 and then updated by accepted session events. The publisher's local SaveContext is not the snapshot source.
+- If the live session state no longer exists, the group must create or recover a session through D-039 again: collect every eligible participant's compatible saved WorldState, apply field-specific merge and conflict/consent rules, and produce a new canonical result. Do not select one participant's save, the newest timestamp, the highest revision, or Anchor's cached team.state as a substitute.
+- A foreground/reconnect snapshot updates only the returning participant's shared WorldState and applicable active-area clock. It never overwrites PlayerState or local U/T data.
+- App lifecycle and transport status remain distinct from area occupancy under D-068. Do not add wall-clock catch-up.
+
+### Proposed protocol identity and ordering
+
+Use three separate identities; do not overload one counter for all purposes:
+
+1. **sessionEpoch** identifies one live incarnation of a campaign session. A genuinely new session/reconciliation gets a new epoch. A TCP reconnect or foreground event alone does not.
+2. **connectionGeneration** identifies one client transport connection. Increment it after every new TCP connection. A foreground resync also gets a new local **resyncId**, even when the TCP socket survives.
+3. **sessionSequence** is a monotonically increasing sequence for accepted canonical shared-state changes within one sessionEpoch. The session's state coordinator serializes accepted changes and assigns the sequence. This stream includes WorldState mutations and discrete/approved area-clock state updates; high-frequency transient player-position/presence packets stay outside it.
+
+The sequence is ordering metadata, not a vote or authority rule. The coordinator may serialize and publish the already-accepted canonical result; it cannot choose a participant's whole save as authoritative, bypass field-specific merge policy, or resolve mutable conflicts except under the narrow owner-approved D-060 rule. Critical events must still satisfy D-034's durable-write-before-broadcast rule. The relay transports messages; it is not the durable campaign database or semantic authority.
+
+A single sequence is the recommended v1 design because it provides one ordering boundary across WorldState and active area clocks. If implementation research shows this serialization point is unsuitable, a versioned vector of per-stream/per-area watermarks is the fallback to evaluate; do not mix both schemes ad hoc.
+
+### Snapshot contents
+
+The full resync snapshot should contain:
+
+- Compatibility identity: campaign ID, session ID/epoch, game build, network protocol, quest, campaign/save schema, mask and rule versions.
+- A snapshot ID, the exact sessionSequence watermark represented by the snapshot, and a canonical snapshot digest.
+- The canonical merged WorldState, its semantic digest, and D-059 contributor/merge provenance, including merge-policy version and contributing input identities/revisions.
+- Only currently occupied area clocks under D-063. Each includes stable logicalAreaId, a fresh areaClockInstanceId for that occupancy lifetime, current dayTime, and the clock revision/state needed to reject stale updates.
+- The returning participant's occupancy result: whether their prior area occupancy is still retained and whether that active clock instance still exists.
+- Explicit status records for pending critical event IDs supplied by the client: accepted and included at a stated sequence, rejected, or not found/not yet decided.
+
+Do not include another participant's PlayerState, any participant's local U/T data, or an unfiltered whole SaveContext. nightFlag is derived from dayTime; bgsDayCount stays personal and totalDays is not an area-clock input (D-067).
+
+### Required resync fence and message order
+
+The state coordinator must create a snapshot cut and start the post-cut event stream as one serialized operation:
+
+1. The client enters RESYNC_REQUIRED, stops applying shared-state packets, and gates shared-state-changing gameplay until synchronization completes. Keep the platform lifecycle/event pump running. Do not treat a surviving TCP socket as proof that the client is current.
+2. The client sends a resync request containing campaign/session identity, expected sessionEpoch, current connectionGeneration and resyncId, last applied sessionSequence, local compatibility identity, current scene/room/logical area, and IDs of locally submitted critical events whose outcomes were not acknowledged.
+3. The coordinator validates compatibility and captures an immutable canonical snapshot at watermark W. At the same serialized fence, it registers or buffers all subsequently accepted events with sequence greater than W. It must not capture a snapshot and only later subscribe to deltas; that gap would lose events.
+4. The coordinator sends the snapshot with W, then the ordered post-snapshot events. It sends a RESYNC_COMPLETE marker with final catch-up watermark K after all events through K and before live events greater than K. Events remain ordered on the same logical stream.
+5. The client validates snapshot identity and digest, applies only WorldState and relevant area-clock fields, and preserves local PlayerState/U/T. It discards buffered events at or below W, then applies events above W strictly in contiguous sequence order. It enters ACTIVE only after it has applied every event through K and validated the completion marker.
+6. The client then publishes fresh presence/player-position state for the current connection generation. Old transient position packets are discarded; they are not replayed.
+
+If a sequence gap is detected, request the missing range if the coordinator still has it; otherwise restart from a new full snapshot. If the receive buffer overflows, digest fails, snapshot is truncated, or connection changes mid-transfer, discard that attempt and restart with a new resyncId/connectionGeneration. Never silently skip a missing shared-state event.
+
+### Pending outgoing work and stale queues
+
+A client must not blindly replay an old outgoing queue after reconnect:
+
+- Old PLAYER_UPDATE and other transient packets are discarded; publish a fresh one only after resync.
+- A shared critical event submitted before suspension/disconnect must have a stable idempotency/event ID. The resync request lists unresolved IDs; the coordinator reports whether each is already committed/included, rejected, or still unknown. Retry only after resolving its outcome, using the same event ID so a retry cannot duplicate a claim or progression event.
+- An event with an unknown outcome is not automatically replayed and must not be treated as committed. Keep the client gated until the event is resolved or the session recovery path is invoked.
+- Incoming packets are tagged with the receiving connectionGeneration and sessionEpoch. Drop packets from an old connection generation or wrong session epoch before they reach game-thread dispatch. The resync fence then handles ordering within the current generation.
+
+This requires changes beyond the current Anchor queues, which lack connection-generation tags and application-level sequence/ack barriers. Existing team-state request/snapshot packets are not sufficient for this contract.
+
+### Area-clock application and occupancy
+
+- Keep the participant's last logical-area occupancy during app backgrounding/suspension (D-068). An unexpected transport loss retains it only until the agreed reconnect grace period expires. Explicit area/session exit releases it immediately.
+- If occupancy is still retained, apply the snapshot's active clock for that same logical area and clock instance. Use the actual current scene/area identity rather than assuming the old one.
+- Apply shared dayTime after the returning client's scene/room command stream has completed, so SoH room/alternate-header TIME_SETTINGS commands do not subsequently overwrite the synchronized clock. If scene loading is still in progress, retain the received clock as pending and apply it at the active-room commit boundary defined by Step 1.
+- If the reconnect grace period expired, the participant is no longer an occupant. Treat re-entry using D-063: adopt an existing active clock if other participants still occupy that area; otherwise use normal SoH scene-entry setup and create a new clock instance. Never resurrect an expired clock or catch up by wall time.
+- If no participant occupies an area, there is no active clock to send or retain.
+
+### Failure and recovery behavior
+
+- Incompatible campaign/session/schema/protocol identity: refuse to apply the snapshot and require the appropriate compatibility or new-session flow.
+- Missing live session state, changed session epoch, or unavailable canonical state coordinator: do not fall back to Anchor's relay cache or one participant's saved snapshot. Do not let the client rejoin against stale state. Resolve the existing coordinator/handoff problem or invoke a fresh D-039 all-participant reconciliation.
+- Snapshot digest failure, truncation, sequence gap that cannot be replayed, or unresolved critical event: remain gated; retry a full snapshot or enter explicit session recovery. Never silently mark resync successful.
+- A relay restart/room expiry can destroy the relay's in-memory cache. The relay cannot reconstruct canonical live state after that loss. D-034's durable participant saves remain the recovery inputs; the relay is not promoted to durable authority by this proposal.
+
+### Open implementation/design details
+
+This proposal does not decide the reconnect grace-period duration (D-068), host/coordinator handoff, durable representation of event idempotency outcomes, exact snapshot chunking/size limits, or cadence/encoding of area-clock updates. The current event coordinator and canonical event-serialization point must be specified without making its personal save authoritative. The single-sequence proposal needs owner review before it is treated as an accepted protocol direction.
+
+No Shipwright source, Anchor protocol, HarkinianPad integration, build, or runtime behavior is changed or authorized by this design draft.
+
 ## Full retail scene inventory
 
 - `SCENE_HYRULE_FIELD` (`0x51`): advancing-time example confirmed by the owner.
