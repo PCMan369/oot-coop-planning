@@ -53,3 +53,11 @@
 - Prepare a coherent review packet: current task/handoff, owner decisions, session model, all relevant draft RFCs (especially RFC-002 and RFC-004), pinned Shipwright/Anchor/HarkinianPad source identities, platform/build matrix, and actual owner test evidence.
 - Ask Claude to independently challenge feasibility, complexity, cross-platform assumptions, relay/storage requirements, event and recovery state machines, concurrency/failure handling, and hidden requirements. Require concrete source-path/commit references and a categorized findings report (blocker, high risk, improvement, unresolved).
 - Claude's review is advisory and cannot override owner decisions. Present the findings to the owner; no implementation proceeds until the owner has considered the report and explicitly authorizes the next step.
+
+
+## D-071 review packet ready
+
+- The owner-requested review brief is [CLAUDE_FEASIBILITY_REVIEW_PACKET.md](CLAUDE_FEASIBILITY_REVIEW_PACKET.md). It consolidates the product constraints, source identities, owner-tested evidence, current RFC proposals, concrete technical tensions, reviewer questions, and required report format.
+- The review is read-only. Claude must not edit source/planning files, implement protocol behavior, or start builds as part of the assessment.
+- Bring Claude's written report back to the owner. Categorize blocker/high-risk/improvement/unresolved findings, cite concrete code evidence, and identify any affected D-### owner decision.
+- No co-op source/protocol/build/implementation task may begin until the owner has considered the review and explicitly authorized the next step.
