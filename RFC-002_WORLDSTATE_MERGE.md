@@ -15,7 +15,7 @@ This RFC describes the intended player-facing behavior and the design constraint
 
 ## 2. Non-negotiable requirements
 
-1. Only snapshots belonging to the same compatible campaign may contribute.
+1. Ordinary session reconciliation accepts only snapshots belonging to the same compatible campaign. A different campaign identity may contribute only through the separate, explicit cross-campaign merge/import flow in §3; it is never silently treated as the same campaign.
 2. Every final participant contributes their compatible saved WorldState. No host, coordinator, newest timestamp, or highest revision selects a winning snapshot.
 3. Merge rules are field-specific. Numeric maximum and bitwise OR are not blanket merge rules.
 4. Preserve all valid, independently shareable progression, including partial dungeon/story milestones.
@@ -28,7 +28,7 @@ This RFC describes the intended player-facing behavior and the design constraint
 
 ## 3. Compatibility and participation
 
-Before merging, validate at minimum:
+Before ordinary same-campaign reconciliation, validate at minimum:
 
 - Campaign identity.
 - Quest identity (vanilla versus Master Quest).
@@ -37,7 +37,11 @@ Before merging, validate at minimum:
 - Campaign-rule compatibility, including locked campaign settings such as Gold Skulltula mode.
 - Multiplayer/game protocol compatibility.
 
-A mismatch is not a merge conflict that can be resolved by choosing one participant's values. An incompatible or unrelated save must be identified as incompatible and excluded from automatic reconciliation. The user-facing path for deliberate forks, reseeding, and incompatible saves remains to be designed; never blend them silently.
+A different campaign identity is not an ordinary compatibility match. It may be included only when a player deliberately starts the cross-campaign merge/import flow, selects the named source and destination campaigns, reads a clear warning that shared progress in the other campaign may change, and explicitly confirms. The destination campaign keeps its identity. Preserve an untouched, separately selectable backup of the pre-merge source campaign/save before applying changes. Do not silently combine unrelated campaign identities.
+
+Quest, schema, mask, campaign-rule, or protocol mismatches remain incompatible with automatic merging unless a separately reviewed compatibility path proves them safe. A lower revision or older checkpoint from the same compatible campaign is not, by itself, a reason to reject a snapshot: it may contain unique valid progress and remains a merge input when that participant is joining.
+
+Campaigns need a human-readable display name in addition to their stable identity. Show source/destination names anywhere a cross-campaign merge is offered.
 
 The final roster is the set of participants who confirm joining. Collection and review are provisional until that set is settled.
 
@@ -75,7 +79,7 @@ D-012 is amended by D-053 and D-054:
 - Do not add a custom background clock, empty-area pause/tick simulation, or special per-area persistence solely for empty areas or between sessions. Retain normal SoH behavior in those cases.
 - The definition of a gameplay area (which rooms belong together) and the saved representation of area time are unresolved technical design questions.
 
-D-013 and D-055 keep age campaign-wide. The intended experience is for participants to reunite at the Temple of Time before changing age together. The exact waiting, travel, disconnect, and transition choreography remains open.
+D-013 and D-055 keep age campaign-wide. When one participant initiates the age-change flow at the Temple of Time, currently connected participants elsewhere receive a prompt offering a magical teleport to the Temple without normal travel or entrance requirements. Accepting teleports them; declining or not responding leaves them where they are and does not block the campaign-wide transition. Exact prompt presentation and transition timing are technical details.
 
 ### 4.3 Mutable conflicts
 
@@ -87,7 +91,7 @@ The following must not be settled by latest save, highest revision, coordinator 
 - Other mutable switch/mechanism state once its shared semantics are established.
 - Any future active boss/encounter state, which also needs the relevant boss feature design.
 
-Show the competing valid states in the join review. The remaining participants must agree on the resolution. If a required conflict remains unresolved, do not start the session.
+Show the competing valid states in the join review. The remaining participants should first try to agree on the resolution. If they cannot agree, the current Anchor session admin makes the final choice for that specific field. Startup remains blocked until the admin resolves it. This limited tie-break role does not make the admin's saved snapshot authoritative or allow them to override the field-specific merge of other valid progress. Any participant may still decline the resulting proposal; apply D-058's exclusion and recalculation flow.
 
 ## 5. Reconciliation and consent flow
 
@@ -98,9 +102,9 @@ Show the competing valid states in the join review. The remaining participants m
 5. Present each participant with a practical summary of the combined shared progress and required choices.
 6. If a participant declines, remove them from the final roster and from the input set. Recalculate from the remaining participants' snapshots and present the revised result again.
 7. Every participant still joining must accept the final recalculated result. A participant who already accepted an earlier proposal must review the revised proposal again.
-8. Resolve required mutable-state conflicts by group choice. Any unresolved required conflict blocks startup.
-9. Only after the roster, result, and required conflicts are final and accepted may the game proceed to backup and application.
-10. If reconciliation is cancelled, a required conflict cannot be resolved, or no valid participant set remains, leave all local saves unchanged.
+8. Resolve required mutable-state conflicts by group agreement where possible. If the remaining participants cannot agree, the current Anchor session admin makes the final choice for each unresolved field. A conflict awaiting the admin's choice still blocks startup.
+9. Every remaining participant reviews and accepts the resulting final proposal. Only after the roster, result, and conflicts are final may the game proceed to backup and application.
+10. Before any application, back up each affected participant save. For an explicit cross-campaign merge, also preserve an untouched, separately selectable copy of the original source campaign/save. If reconciliation is cancelled or fails, leave original saves unchanged.
 
 The review should make clear which participant snapshots contributed, which progress was combined, which conflicts were resolved, and what each participant will receive. It should not imply that a contributor or coordinator owns the resulting campaign state.
 
@@ -125,6 +129,7 @@ For every accepting participant:
 - Preserve their local U/T data.
 - Apply only the merged WorldState.
 - Preserve a recoverable backup before changing their save.
+- For a cross-campaign merge/import, retain a separate untouched campaign backup that remains available after the normal rollback window.
 - Verify the result before committing it.
 
 A participant who declines or is excluded must have no save changes. A cancelled or failed reconciliation must leave all original saves intact.
@@ -170,13 +175,13 @@ Before the pure merge engine can be accepted, test at minimum:
 
 ## 11. Open design work
 
-The following must be settled before runtime implementation:
+The following technical work remains before runtime implementation:
 
 1. Define gameplay-area boundaries and map rooms/scenes to stable area identities.
 2. Decide how area-local time is represented and reconciled without adding an empty-area background clock or special off-session clock persistence.
 3. Define near-simultaneous Sun's Song arbitration.
-4. Define the Temple of Time group transition when players are separated, waiting, or disconnected.
-5. Complete the source-verified partial dungeon/story milestone map, including the relationship between dungeon completion and individual reward claims.
-6. Complete merge rules for other mutable shared mechanisms and defer active boss state to the relevant boss design.
-7. Define the join summary/conflict UX and handling of incompatible campaigns, deliberate forks, and stale/offline participants.
-8. Specify contributor provenance storage, semantic comparison, and canonical result digest.
+4. Complete the source-verified partial dungeon/story milestone map, including the relationship between dungeon completion and individual reward claims.
+5. Complete merge rules for other mutable shared mechanisms and defer active boss state to the relevant boss design.
+6. Specify contributor provenance storage, semantic comparison, and canonical result digest.
+7. Specify the technical representation of campaign display names and the retained cross-campaign backup, including collision handling and restore tests.
+8. Define exact compatibility checks for quest/schema/mask/rules/protocol versions. A lower revision from the same compatible campaign must remain eligible; offline participants contribute only when they return and join a later reconciliation.

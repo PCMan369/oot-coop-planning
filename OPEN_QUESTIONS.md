@@ -12,23 +12,23 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 
 ## Session WorldState merge and joining
 
-D-039 and D-053–D-059 establish the session merge requirements and owner-approved policies. RFC-002 records the current design proposal. Remaining questions are implementation/design details that must be settled before runtime reconciliation:
+D-039 and D-053–D-062 establish the owner-approved session merge policies. RFC-002 records the current design. Remaining work is technical/source verification, not additional player-facing policy decisions:
 
-1. **Gameplay-area identity:** what stable grouping of rooms constitutes one shared-time area, and how does the game determine area membership at scene transitions?
-2. **Area clock representation:** how should the current time/day state for an occupied area be represented in WorldState without creating a custom background clock or extra persistence behavior for empty areas/between sessions? RFC-001's single global clock shape needs a reviewed amendment before implementation.
-3. **Sun's Song arbitration:** how should near-simultaneous activations in one area be coalesced into one group transition without cancelling or duplicating it?
-4. **Temple of Time group transition:** what happens while participants are travelling, waiting, disconnected, or unable to reach the Temple when an age change is initiated? The player-facing direction is group transition, not independent age changes.
-5. **Partial dungeon milestone map:** identify each shared, independently meaningful dungeon/story milestone from source behavior. Keep personal rewards/claims and U-class data separate; do not infer a milestone from an unverified flag.
-6. **Other mutable WorldState:** define safe conflict behavior for switches, mechanisms, transient puzzle state, and any future active boss state. Water Temple's three level flags are one shared mutually exclusive state (D-056); active boss health/phase remains subject to the boss feature design.
-7. **Compatibility UX:** confirm the exact user-facing behavior for saves with a different campaign identity, quest, schema, mask, or campaign-rule identity. Such inputs must not be blended.
-8. **Forks and stale saves:** define deliberate campaign fork/reseed behavior and how stale/offline participant snapshots are identified without silently discarding valid progress.
-9. **Join summary and consent UI:** define a practical summary of combined milestones, conflicts, contributors, and revisions. If someone declines, remove them and recalculate; obtain fresh acceptance from everyone remaining. Required unresolved conflicts block startup (D-058).
-10. **Provenance representation:** specify where contributor IDs, input revisions/content identities, merge-policy version, result digest, and coordinator/publisher identity are stored and displayed. D-059 defines their meanings but not the final schema.
-11. **Revision/digest canonicalization:** define semantic-content comparison and canonical digest inputs so different clients produce the same result. D-059's revision behavior remains the requirement.
-12. **Persistent application dependency:** safe application requires a recoverable backup and a split-aware WorldState write path. Do not implement or bypass the current SaveManager split-format write refusal; this must be authorized separately and coordinated with Checkpoint 5.
+1. **Gameplay-area identity:** determine which rooms/scenes belong to one shared-time area and how area membership changes at scene transitions.
+2. **Area clock representation:** represent each occupied area's shared time/day state without a custom empty-area background clock or special off-session persistence.
+3. **Sun's Song arbitration:** coalesce near-simultaneous activations in one area into one group transition.
+4. **Partial dungeon milestone map:** identify each independently meaningful shared dungeon/story milestone from source behavior. Keep personal rewards/claims and U-class data separate.
+5. **Other mutable WorldState:** establish safe rules for other switches/mechanisms and defer active boss-state conflict handling to the boss feature design.
+6. **Provenance and digest:** specify persisted contributor records, semantic comparison, and deterministic digest canonicalization.
+7. **Campaign names and backup implementation:** choose the exact metadata/storage representation for human-readable campaign names and the retained original-campaign backup, including backup naming/collision and restore behavior.
+8. **Hard compatibility boundaries:** verify the exact quest/schema/mask/rule/protocol identities that cannot be merged. A lower revision or older checkpoint from the same compatible campaign remains a valid input; a player who was offline contributes when they return and join a later reconciliation.
 
-No participant's PlayerState or local U/T data may be changed by reconciliation. Do not reintroduce a single-source selector as a fallback for unresolved conflicts.
+Player-facing policies now settled:
+- Same-campaign auto-reconciliation never silently combines different campaign IDs. A deliberate cross-campaign merge/import is a separate, clearly warned, explicitly confirmed operation that names both campaigns and retains an untouched separate backup of the source campaign (D-062).
+- When participants cannot agree on a mutable-field conflict, the current Anchor session admin makes the final field-specific choice (D-060). The conflict blocks startup until decided; participants may still decline and trigger recalculation.
+- For a campaign age change, connected participants are offered a magical teleport to the Temple of Time. Accepting teleports them without normal requirements; declining or not responding leaves them in place and does not block the shared age transition (D-061).
 
+No participant's PlayerState or local U/T data may be changed by reconciliation. Never reintroduce a whole-snapshot source selector as a fallback for conflicts or older saves.
 ## Small-key availability and disconnect soft-locks
 
 1. Under D-004, the first player to collect a small key owns it personally, while the pickup location becomes unavailable to everyone else. Could this leave the rest of the party unable to progress if that player disconnects or keeps the key? Revisit whether small-key locations should be individually claimable (as maps/compasses are under D-026) or whether another recovery rule is needed. Consider dungeon key-balance/challenge implications before changing D-004. **No decision made; current D-004 remains in force.**

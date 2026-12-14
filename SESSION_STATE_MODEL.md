@@ -52,6 +52,14 @@ The working PlayerState categories are:
 
 These are approved ownership directions, not a complete mapping of existing SoH fields. The source audit must still identify exact structs, bitfields, flags, serialization, and migration behaviour. Do not infer ownership of an entire existing struct from these examples.
 
+## Campaign identity and deliberate cross-campaign import
+
+Each campaign has a stable identity and a human-readable display name. Ordinary session reconciliation only combines participants who selected the same campaign identity and pass the quest/schema/mask/rule/protocol compatibility checks.
+
+A different campaign identity is never blended automatically. A player may deliberately start a separate cross-campaign merge/import flow that names the source and destination campaigns, warns that shared progress may change in the other campaign, and requires explicit confirmation. Before applying it, preserve an untouched, separately selectable backup of the original source campaign/save. The destination campaign retains its identity (D-062).
+
+A lower revision from the same compatible campaign is not an identity or compatibility mismatch and must not be discarded solely for being older.
+
 ## Session start/resume: merge participating WorldStates
 
 1. Participants identify the campaign they intend to resume or join.
@@ -62,11 +70,11 @@ These are approved ownership directions, not a complete mapping of existing SoH 
 6. Use a documented merge operation for each field. Do not assume numeric maximum or bitwise OR is correct globally. Non-monotonic and mutable fields need explicit conflict rules; unresolved conflicts must be surfaced rather than silently settled by selecting one participant's entire snapshot.
 7. Build a provisional merged result and show each participant the meaningful changes and any conflicts. The summary should cover combined partial dungeon/story milestones, area-specific time where relevant, campaign age, and important unlocks.
 8. If a participant declines, exclude that participant and their snapshot from the final session. Recalculate using only the remaining participants and obtain fresh acceptance from everyone still joining. The declining participant's save remains untouched.
-9. Resolve required mutable-state conflicts by group choice. If a required conflict remains unresolved, block session startup. Do not apply anything while the roster or proposed result is still changing.
-10. Once the final roster and merged result are accepted by all remaining participants, preserve a recoverable backup and apply only merged WorldState to each accepting participant. Their PlayerState and local U/T data remain unchanged.
+9. Resolve required mutable-state conflicts by group agreement where possible. If the remaining participants cannot agree, the current Anchor session admin makes the final choice for that specific field. Startup remains blocked while a conflict awaits the admin's decision. This does not make the admin's saved snapshot authoritative.
+10. Once the final roster, conflict decisions, and merged result are accepted by all remaining participants, preserve a recoverable backup and apply only merged WorldState to each accepting participant. Their PlayerState and local U/T data remain unchanged.
 11. The accepted merged result becomes the canonical WorldState for the session. Accepted shared-world changes then update that state and are checkpointed to participant WorldState copies.
 
-The participant list and contribution summary should identify which snapshots were included, their campaign identity, compatibility, checkpoint time, revision, and content identity. These details are provenance only, never a way to select a winning snapshot. D-059 defines the revision and sourcePlayerId meanings. The exact persisted provenance format, field-level milestone map, gameplay-area identities, and conflict UI remain technical design work.
+The participant list and contribution summary should identify which snapshots were included, their campaign identity and display name, compatibility, checkpoint time, revision, and content identity. These details are provenance only, never a way to select a winning snapshot. D-059 defines the revision and sourcePlayerId meanings. A lower revision from the same compatible campaign remains eligible because it may contain unique progress. The exact persisted provenance format, field-level milestone map, gameplay-area identities, and conflict UI remain technical design work.
 
 D-034's runtime critical-event commit rule still applies: the current event coordinator durably writes a critical event before broadcasting it. That runtime coordination role does not make that participant's pre-session save the authoritative input to session reconciliation.
 
@@ -102,7 +110,7 @@ The system must ensure that a WorldState update cannot accidentally copy a teamm
 - The Sun's Song changes day/night for everyone in the current area; participants elsewhere are unaffected (D-054).
 - Do not add a custom background clock or special clock pausing/ticking for empty areas, nor special per-area persistence solely for empty areas or session boundaries. Use normal SoH behavior in those cases.
 - The exact mapping of rooms into gameplay areas and the saved representation of area time remain technical design questions.
-- Child/adult age is campaign-wide. The intended age-change flow brings participants together at the Temple of Time to transition as a group (D-013, D-055); exact coordination and travel behavior remain to be designed.
+- Child/adult age is campaign-wide. When a participant initiates the age-change flow at the Temple of Time, currently connected participants elsewhere are prompted to magically teleport there. Accepting bypasses normal travel/entrance requirements; declining or not responding leaves the participant where they are and does not block the shared age transition (D-061).
 
 ### Exploration, dungeon items, and keys
 
@@ -137,7 +145,7 @@ In both modes, token counts are personal. The mode is a group/campaign choice, n
 
 ## Reconnecting after missing a session
 
-A returning player contributes their saved WorldState to the next compatible session reconciliation. The merged result includes the greatest valid shared progress across the participating inputs, subject to the field-specific merge and conflict rules, and is applied only after the joining confirmation and backup flow.
+A returning player contributes their saved WorldState to the next compatible session reconciliation. A lower revision or older checkpoint from the same compatible campaign is not automatically rejected; it may contain unique progress. The merged result includes the greatest valid shared progress across the participating inputs, subject to field-specific merge and conflict rules, and is applied only after the joining confirmation and backup flow.
 
 The returning player retains their own saved PlayerState and local U/T data. They do not receive another participant's inventory, currency, ammunition, keys, equipment, health, scarecrow songs, or personal reward ownership.
 

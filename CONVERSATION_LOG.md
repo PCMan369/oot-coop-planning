@@ -149,3 +149,11 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 - Confirmed a participant who declines is excluded from the merge; recalculate and request fresh acceptance from the remaining group. Required unresolved conflicts block session startup; saves remain untouched until final acceptance (D-058).
 - Defined revisions as accepted campaign-state generations. sourcePlayerId identifies the coordinator/publisher, while contributor provenance is separate; clients should verify a deterministic merged-state digest (D-059).
 - Drafted RFC-002_WORLDSTATE_MERGE.md and updated SESSION_STATE_MODEL.md, OPEN_QUESTIONS.md, PROJECT_CONTEXT.md, FEATURE_RFCS.md, RFC-001 schema notes, and CURRENT_TASK.md. This is design documentation only: no Shipwright edits, implementation, builds, or PR.
+
+## 2026-12-13 — D-060–D-062: conflict tie-break, age-transition prompt, and campaign import
+
+- Confirmed that participants should try to agree on mutable shared-world conflicts; if they cannot, the current Anchor session admin makes the final field-specific decision. This does not make the admin's entire saved WorldState authoritative (D-060).
+- Confirmed the Temple of Time age-change flow: currently connected participants elsewhere receive an offer to magically teleport to the Temple without normal travel/entrance requirements. Declining or not responding leaves them in place and does not block the campaign-wide age transition (D-061).
+- Confirmed human-readable campaign names and a separate, explicit cross-campaign merge/import flow. The UI must name source and destination campaigns, warn that shared progress in the other campaign may change, require confirmation, and preserve an untouched, separately selectable backup of the original campaign/save (D-062).
+- Clarified that lower-revision snapshots from the same compatible campaign remain merge inputs because they may contain unique valid progress; offline participants contribute when they return and join a later reconciliation.
+- Updated RFC-002, DECISIONS, SESSION_STATE_MODEL, OPEN_QUESTIONS, PROJECT_CONTEXT, FEATURE_RFCS, and CURRENT_TASK. This remains design-only: no Shipwright edits, merge engine, Anchor protocol, SaveManager writes, Checkpoint 5, builds, merge or PR.

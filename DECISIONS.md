@@ -675,8 +675,9 @@ D-039 merging must retain independently completed portions of shared progression
 
 - Begin with provisional snapshots from the intended participants.
 - A participant who declines is removed from the final session roster and from the merge inputs. Recalculate the merged result without that participant and obtain fresh acceptance from everyone still joining.
-- A conflict requiring a choice must be resolved by the remaining group. Do not silently choose a participant's value as a fallback.
-- Do not start the session while a required WorldState conflict remains unresolved.
+- A conflict requiring a choice should first be resolved by agreement among the participants who remain in the session. If they cannot agree, the current Anchor session admin makes the final choice for that specific conflicting shared-world field. The admin does not become the authoritative source for any participant's whole WorldState or gain authority over personal PlayerState.
+- Do not start the session while a required conflict is awaiting the Anchor admin's decision.
+- A participant may still decline the resulting proposal; exclude them and recalculate under the existing D-058 flow.
 - No local save is modified during provisional collection, conflict resolution, or a declined/cancelled reconciliation.
 
 ## D-059 — Merged revision and provenance semantics
@@ -690,3 +691,32 @@ D-039 merging must retain independently completed portions of shared progression
 - RFC-001's sourcePlayerId is redefined as the participant who coordinated or published that revision. It does not mean that participant's snapshot was authoritative or contributed all progress.
 - Keep contributor provenance separate from sourcePlayerId. The proposed record should identify every included participant and their input revision/content identity, plus the merge-policy version and resulting content digest. Exact persisted representation remains for RFC-002/RFC-001 schema review.
 - A deterministic digest of the semantic merged WorldState should allow participants to verify that they calculated the same result. The digest must exclude non-semantic publication metadata and must be based on a documented canonical representation.
+
+## D-060 — Anchor admin breaks unresolved shared-world conflict ties
+
+**Status: Confirmed owner decision**  
+**Date: 2026-12-13**
+
+For a mutable shared-world conflict during session reconciliation, the remaining participants should first attempt to agree on the value to use. If they cannot agree, the current Anchor session admin makes the final choice for that specific conflict so the session can proceed. The conflict remains a required startup gate until that decision is made.
+
+This is limited conflict-resolution authority. It does not make the admin's saved WorldState authoritative, let the admin discard other participants' valid monotonic progress, or permit changes to another participant's PlayerState or local U/T data. Participants retain the ability to decline the proposal; D-058 then excludes the decliner and requires recalculation and fresh acceptance.
+
+## D-061 — Temple of Time age-change teleport prompt
+
+**Status: Confirmed owner decision**  
+**Date: 2026-12-13**
+
+When a participant initiates the campaign-wide age-change flow at the Temple of Time, currently connected participants elsewhere receive a prompt offering a magical teleport to the Temple. Accepting moves that participant there without requiring normal travel or entrance prerequisites. Declining or not responding leaves that participant at their current location and does not block the campaign-wide age transition. The transition remains one shared campaign-age change, not separate per-player age changes.
+
+The exact presentation and transition timing remain technical design details.
+
+## D-062 — Named campaigns and explicit cross-campaign merge with backup
+
+**Status: Confirmed owner decision**  
+**Date: 2026-12-13**
+
+Campaigns should have human-readable names so players can distinguish them in session and save-selection screens.
+
+A WorldState from a different campaign identity must never be blended through ordinary session auto-reconciliation. Players may deliberately merge/import progress from another named campaign through a separate, explicit flow that clearly identifies the source and destination campaigns and warns that shared-world progress in the other campaign may change as a result. Require explicit confirmation before proceeding.
+
+Before applying such a cross-campaign merge, preserve an untouched, separately selectable backup of the original campaign/save. Do not rely only on a temporary rollback file that may be overwritten by later saves. The selected destination campaign remains the campaign being joined; the cross-campaign operation is an intentional import, not an automatic identity match.
