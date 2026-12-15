@@ -14,7 +14,7 @@ This proposal adds the minimum durable identity needed to recover that relations
 2. A private, origin-local PREPARED transaction record for mixed PlayerState + WorldState events.
 3. A separate replication outcome ledger, included in full WorldState snapshots, that allows the origin's event to be proven after a missed broadcast/reconnect.
 
-The proposal does **not** change the WorldState/PlayerState ownership boundary, D-039 merge authority, D-034 durability requirements, or D-070 backup policy. It does not authorize implementation.
+The proposal does **not** change the WorldState/PlayerState ownership boundary or D-039 merge authority. D-034 and D-070 remain in force with only the narrow D-072 in-flight backup-loss/promotion rules. It does not authorize implementation.
 
 ## 2. Proposed schema additions
 
@@ -43,7 +43,7 @@ Rules:
 
 - `claimId` is a stable ID from a reviewed, versioned location catalogue. Its mapping to the legacy source field/scene/flag is explicit; do not derive it from actor runtime addresses, display names, or a non-unique scene ID alone.
 - A `coop-event` record requires claimantParticipantId and eventId. The claimant is the participant whose personal reward belongs to that globally consumed location and must match the event origin encoded by the eventId. Keep source epoch/sequence and resulting semanticDigest in the separate operational outcome ledger, not in the permanent semantic claim record.
-- `claimId` is unique in one campaign. Exact duplicate records from replicas deduplicate by the full record identity. Same claimId with different co-op event identities, or a co-op event record conflicting with a legacy-import record, is a reconciliation conflict; do not silently choose one, discard either personal reward, or invent an owner. The conflict must block acceptance of a canonical result until resolved under an explicitly reviewed recovery rule. D-060 does not automatically grant the session admin authority over this conflict unless the owner explicitly classifies it as a specific mutable W-field tie.
+- A `claimId` identifies one location, not one exclusive claimant record. It may contain several distinct claimant/event identities when separate histories durably claimed the same location before reconciliation. D-039 unions these records and deduplicates exact full identities only; distinct records coexist and do not block merge. A `legacy-import` seed may coexist with one or more co-op records and its provenance must be preserved. The location remains consumed; each personal reward remains with its actual claimant. This is not a D-060 conflict and must not be resolved by choosing or erasing a claimant.
 - The permanent record contains no inventory, reward amount, key count, publication watermark, digest, or private PlayerState delta. Its stable semantic fields are claimId, origin kind, claimantParticipantId, and eventId. This avoids a self-referential semanticDigest and keeps changing session publication metadata out of the permanent claim projection.
 - Existing `world.scenes` category-B bits and `world.gsConsumed` may remain as legacy/runtime compatibility projections, but they must agree with the claim registry for all new co-op events. The registry is the authority for claimant/event recovery. The exact projection/migration logic must be specified before implementation.
 - In individual Skulltula mode, a later participant's token claim remains personal P-only. The first claim's mode-lock side effect is still a mixed event, but it is not represented as a globally consumed location unless the selected mode is shared.
@@ -99,7 +99,7 @@ Rules:
 
 - This record is written durably on the origin's device before the primary may commit the shared side.
 - The record is local-only and must never be sent to the primary, backup, relay, or another participant. `privateRedo` is illustrative; exact operation encoding must be bounded, typed, and validated against an allow-list of fields/actions.
-- The active PlayerState fields affected by the transaction are reserved/hidden until the outcome is resolved. Unrelated PlayerState fields may continue to change and must be preserved when the redo is finalized.
+- Reserve only the exact amount/item/resource implicated by the pending transaction. Do not lock an entire numeric field such as all rupees or all keys. Unrelated PlayerState fields and unaffected quantities remain available where the event semantics permit; event-specific handling for an unresolved key debit/refund is not inferred by this generic record.
 - The record is not ordinary player progress, not a W claim, and not a D-039 merge input. PREPARED alone never proves that either side committed.
 - On a proven COMMITTED outcome, the origin applies the private redo and canonical WorldState mirror in one local atomic save. On a proven ABORTED outcome, it discards the redo. If no outcome can be proven, it preserves the evidence and blocks the affected P fields pending the owner-reviewed recovery UX.
 - At most one unresolved mixed critical transaction is allowed per participant, bounding private pending storage.
@@ -107,41 +107,47 @@ Rules:
 
 ### 2.4 Replication outcome ledger
 
-Add a top-level operational `replication` section (separate from semantic `world` and private `player`) carried in full canonical snapshot payloads.
+Add a top-level operational `replication` section (separate from semantic `world` and private `player`) carried in full canonical snapshot payloads. D-072 requires a generic `pendingCriticalEvents` ledger for all unresolved critical shared events, including W-only and mixed events. The primary-only candidate slot `pendingPrimaryCandidate` is durable only on the primary; it is not copied as a primary-role record to mirrors.
 
-Proposed shape:
+The following is the updated conceptual shape (exact final encoding remains technical work):
 
 ```json
 {
   "replication": {
     "schemaVersion": 1,
-    "pendingMixedOutcomes": [
+    "pendingCriticalEvents": [
       {
         "eventId": "participant-id:128-bit-random-nonce",
         "originParticipantId": "32-lowercase-hex",
-        "sessionEpoch": "opaque-epoch-id",
+        "sourceSessionEpoch": "opaque-source-epoch-id",
         "sessionSequence": 123,
-        "descriptorDigest": "sha256-hex",
-        "originPreparedDigest": "sha256-hex",
         "coordinatorTerm": 4,
         "backupAssignmentGeneration": 2,
+        "descriptorDigest": "sha256-hex",
         "baseSemanticDigest": "sha256-hex",
         "resultingSemanticDigest": "sha256-hex",
+        "primaryStatus": "COMMITTED",
+        "backupStatus": "COMMITTED",
         "outcome": "COMMITTED",
         "durabilityMode": "protected",
         "publication": "accepted"
       }
+    ],
+    "pendingMixedOutcomes": [
+      "optional mixed-event subset/view of pendingCriticalEvents"
     ]
   }
 }
 ```
 
+The primary's separate durable `pendingPrimaryCandidate` contains the exact immutable candidate snapshot/staging data and its event/base/result/term identity. It must be recoverable after a primary crash. It is not a volatile pointer and is not replicated as if another participant held the primary role.
+
 Rules:
 
 - It contains transaction identity, digest, sequencing, durability, and publication metadata only. No PlayerState content, private redo, inventory, reward value, key count, or U/T.
 - It is excluded from D-059 semantic WorldState digest because it is operational outcome metadata, not campaign semantics. It is included in the exact full-snapshot payload/checkpoint integrity digest. The permanent `world.claims` owner/event identity is included in the semantic WorldState projection; its epoch, sequence, and resulting digest stay only in this ledger.
-- It is persisted with primary and backup snapshots and included in every full snapshot while an origin outcome remains unresolved. Asynchronous mirrors may also persist it; they do not become part of the protected commit quorum.
-- It remains pinned until the origin confirms that its local P+W finalization was atomically saved (`ORIGIN_FINALIZED`). After acknowledgement it may be compacted from future snapshots. Permanent `world.claims` owner identity remains.
+- The generic ledger is persisted with primary and backup snapshots and included in every full snapshot while a critical shared outcome remains unresolved. Asynchronous mirrors may also persist it; they do not become part of the protected commit quorum.
+- Mixed P+W records remain pinned until the origin confirms that its local P+W finalization was atomically saved (`ORIGIN_FINALIZED`). W-only records remain until their terminal outcome and applicable recovery/retention condition is definite. After safe compaction, permanent `world.claims` owner identity remains.
 - D-039 does not merge replication metadata as campaign progress. Recovery may inspect and compare independently verified outcome receipts as evidence for resolving local PREPARED records and claim ownership. Conflicting or missing evidence must fail closed, not be interpreted as commitment.
 - The relay may keep volatile copies for sequencing/idempotency, but it remains non-durable and is not the source of campaign recovery.
 
@@ -164,8 +170,8 @@ This is a schema change, not an ownership-bit reclassification by itself; theref
 3. An explicit verified ABORTED result permits discarding PREPARED. A timeout, missing ACK, missing relay cache, or absence of a current broadcast is not an abort.
 4. A PREPARED record without a matching commit proof never grants the personal reward and never makes the shared location consumed.
 5. A shared consumed claim without claimant/event identity is valid only as an explicitly tagged legacy-import seed. A new co-op claim without identity is invalid.
-6. Two different claim records for the same claimId—including a legacy-import/co-op-event mismatch—block D-039 acceptance until a specific recovery rule is approved. Do not assume D-060 applies or modify any participant's PlayerState to force agreement.
-7. If no surviving durable record proves the outcome, the system cannot recreate it from the volatile relay. Preserve unresolved local evidence and use D-070/D-039 recovery without inventing a result.
+6. Multiple distinct claim records for the same claimId—including a legacy-import seed plus co-op-event record—are retained as a set. D-039 unions the set and deduplicates exact identities only; this does not block acceptance. Do not assume D-060 applies or modify any participant's PlayerState to force a single claimant.
+7. If no surviving durable record proves the outcome, the system cannot recreate it from the volatile relay. Preserve unresolved local evidence and use D-070/D-039 recovery without inventing a result. If it remains unprovable after fencing and inspection of all available evidence, apply only the D-072 participant-selected `ABANDONED_UNPROVEN` tombstone procedure; do not silently discard or automatically resolve it.
 
 ## 5. Owner decisions and unresolved schema questions
 
