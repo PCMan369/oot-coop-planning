@@ -540,11 +540,11 @@ A single internally valid save is a valid D-039 merge input, but is not by itsel
 
 ### 8.3 Deterministic selection
 
-1. Validate all available participant WorldState snapshots, current/.prev chains, and pending mixed-outcome receipts independently.
+1. Validate all available participant WorldState snapshots, current/.prev chains, and generic pending critical-event outcome records independently.
 2. Group valid checkpoints by `(campaignId, sessionEpoch, compatibilityFingerprint, sessionSequence, semanticDigest)` and distinct participant identity, with compatible campaign/schema/quest identities. Validate each local payload digest independently; do not require cross-device payload-digest equality.
 3. Compare `sessionSequence` only within the same exact `sessionEpoch`. Select the greatest common sequence only within one epoch when a recovery procedure has established that epoch as the relevant lineage.
 4. Sequences from different epochs are incomparable. Do not choose a global highest sequence/checkpoint across epochs; run D-039 field-specific reconciliation over all eligible compatible saves from those histories.
-5. Before merging shared claim/progression fields, reconcile pending mixed outcomes across all available saves. A category-B consumed-location claim must retain claimantParticipantId and eventId; never merge an anonymous consumed bit. Match each origin's local PREPARED record to a verified committed outcome where one exists. PREPARED alone is not proof.
+5. Before merging shared claim/progression fields, reconcile generic pending critical-event outcomes across all available saves. A category-B consumed-location claim must retain claimantParticipantId and eventId; never merge an anonymous consumed bit. Match each origin's local PREPARED record to a verified committed outcome where one exists. PREPARED alone is not proof.
 6. Use the common checkpoint as the verified baseline for mutable W. Salvage additional valid monotonic progress only through D-039 field-specific rules, including only claims whose ownership/outcome identity validates.
 7. If no two-device checkpoint exists, do not select one whole save. Run D-039 across all eligible compatible WorldStates and use D-060 only for unresolved mutable field ties. Collect unresolved critical-event evidence separately from every eligible current/.prev save and carry it across the new epoch. A PREPARED record without proof remains unresolved and may be explicitly abandoned only under D-072's fenced, user-confirmed tombstone procedure.
 
