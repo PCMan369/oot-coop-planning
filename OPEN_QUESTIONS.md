@@ -57,7 +57,7 @@ Remaining technical details: resolve scene/room-instance area identity; audit ro
 
 10. **Resolved by D-070 — coordinator outage behavior:** Use a primary coordinator plus designated durable backup. Critical shared events require durable persistence on both before official commit/broadcast; other participants remain asynchronous mirrors. If the backup is lost, try another fully caught-up candidate; if none qualifies, continue in clearly indicated degraded-durability mode under the original D-034 primary-only rule. On primary loss, fence the old term and promote only a replica that proves the relay's last accepted sequence/digest and durably flushes before promotion. If no safe replica exists, use verified-checkpoint recovery plus D-039 all-participant field-specific reconciliation, with D-060 for remaining mutable conflicts. Preserve PlayerState/U/T and start a new epoch. No separate whole-save recovery popup is planned. The policy is owner-approved; implementation details remain open.
 
-11. **D-071 RFC-004 design reconciliation:** the revised [RFC-004_SHARED_EVENTS_CHECKPOINTS.md](RFC-004_SHARED_EVENTS_CHECKPOINTS.md) now proposes permanent claimant/event identity for globally consumed claims, a replicated pending mixed-outcome ledger, an explicit IN_DOUBT state for ambiguous backup commit acknowledgements, and a deterministic crash-state simulator specification. The simulator is specified but has not been implemented or run. The relay design now uses one volatile latest complete canonical WorldState snapshot per team instead of an event tail/chunk protocol; the provisional one-message payload cap is 1 MiB pending finalized worst-case fixtures. Remaining technical work includes review of the separate [RFC-001 A9 schema proposal](RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md), the player-facing resolution for a PREPARED transaction with no surviving commit proof, final digest projection/provider, initial coordinator and backup-selection review, exact snapshot size/framing measurement, cross-platform persistence/lifecycle tests, D-068 grace-period races, and RFC-002 area-clock cadence/map closure. Review the RFC-004 §12 owner decision register before any D-034/D-070 change; none is adopted.
+11. **D-071 R2 reconciliation:** owner-level choices are resolved in D-072. RFC-004 now incorporates the accepted claim-set, primary-candidate, generic outcome-ledger, cross-session D-039, abandonment, in-flight backup-loss, H+1 promotion, epoch-local sequence, checkpoint identity, digest, and cache-loss rules. The host-only simulator remains a specification and has not been implemented or run. Remaining technical work is listed in the D-072 reconciliation section below; earlier owner-choice rows in RFC-004 §12 are historical and superseded.
 
 ## Collectibles and reward claims
 
@@ -85,7 +85,7 @@ Still unresolved:
 6. Should a campaign export/import file be offered as an additional backup/recovery mechanism?
 7. What exact server-side authorization is needed for selecting a world source, changing session rules, and accepting authoritative world events? The current Anchor room owner controls only client UI visibility; the relay does not enforce owner-only updates.
 8. **Policy resolved by D-070:** use the best verifiable durable checkpoint plus D-039 reconciliation across all eligible compatible WorldStates; preserve PlayerState/U/T and do not select the newest or highest-revision whole save. Exact common-checkpoint verification and stale-mirror recovery remain technical work.
-9. How should simultaneous events be ordered, deduplicated, and reconciled when a relay disconnects or a client misses an event?
+9. D-069/D-072 settle session-wide sequence ordering and stable event identity. Exact idempotent retry, stale-term rejection, durable outcome resolution, and transport behavior remain technical work in RFC-004.
 
 ## Platform/build distribution
 
@@ -98,3 +98,21 @@ Still unresolved:
 
 1. The four-player scenario is a required test case. Is four also the intended maximum player count, or should the architecture remain open to more?
 2. Which devices are available for regular Apple Silicon Mac validation, and who can run those tests?
+
+## D-071 R2 owner dispositions — resolved by D-072 (2026-12-15)
+
+Claude's second independent review has been considered. The owner-level choices it raised are resolved in [D-072](DECISIONS.md#d-072--owner-disposition-of-claudes-second-feasibility-review-and-r2-design-reconciliation); they are no longer open questions: duplicate claimants are retained as a set; A9 includes a primary prepared-candidate record and a generic critical-event ledger; unresolved event evidence carries through ordinary D-039; unprovable events may be explicitly abandoned with durable tombstones and scoped resource reservations; the D-070 in-flight roll-forward and exact H+1 promotion cases are defined; checkpoint comparison is epoch-local; common checkpoint identity excludes cross-device payload-digest equality; `world.claims` is included in the semantic digest; and active relay-cache loss requires a new D-039 epoch without primary refill.
+
+The following remain technical work, not pending owner policy:
+1. Final A9 record encoding, schema versions, compatibility fingerprint, migration/copy rules, and stable claimId catalogue.
+2. Event-specific consequences for abandoning an unprovable mixed action, especially any small-key debit/refund; no generic automatic rule is approved.
+3. Implement and exhaustively run the host-only simulator specified by RFC-004 §§10 and 13, including conditional-liveness assumptions.
+4. Prove TASK-004 Checkpoints 5 and 6: durable split-save writes, verified `.prev`, crash recovery, and platform flush semantics.
+5. Prove the smallest gameplay-hook path (one small-key door plus one chest) before broad event coverage; ordinary category-B rupee/ammo/refill events remain critical meanwhile.
+6. Establish one compatible desktop/iOS Shipwright source line and complete physical iOS lifecycle/reconnect testing before cross-platform protocol work.
+7. Rewrite and test Anchor transport/queue/authority behavior; the existing whole-save team sync, network-worker state access, ignored partial send result, and relay volatility do not satisfy the RFC.
+8. Measure finalized worst-case full snapshots against the provisional 1 MiB cap; the current ~65 KB estimate is not empirical.
+9. Complete RFC-002 room/area clock mapping, scene/room alternate-header behavior, reconnect-grace timing/races, and area-clock cadence.
+10. Production relay hosting, maximum roster/resource limits, and some schema/protocol compatibility details remain open. A self-hosted relay is approved for local development/testing only.
+
+No implementation item above is authorized by D-072. The next candidate task is the deterministic host-only simulator and requires explicit authorization.
