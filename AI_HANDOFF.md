@@ -63,8 +63,9 @@
 - No co-op source/protocol/build/implementation task may begin until the owner has considered the review and explicitly authorized the next step.
 
 
-## D-071 review gate completed — 2026-12-15
+## D-071 review gate completed; D-073 applied — 2026-12-15
 
-- Both independent Claude reports have been received: [Round 1](CLAUDE_FEASIBILITY_REVIEW_REPORT.md) and [Round 2](CLAUDE_FEASIBILITY_REVIEW_REPORT_R2.md).
-- The owner has considered R2 and recorded the accepted dispositions in [D-072](DECISIONS.md#d-072--owner-disposition-of-claudes-second-feasibility-review-and-r2-design-reconciliation). The planning RFCs and handoff were reconciled accordingly.
-- The D-071 review requirement is satisfied for this design checkpoint. It is not authorization to implement. The next candidate is the RFC-004 host-only simulator; it still requires a separate explicit task authorization. Save-writer/recovery, gameplay-hook, relay/network, cross-platform, and runtime work also remain separately gated.
+- All three independent Claude reports have been received: [Round 1](CLAUDE_FEASIBILITY_REVIEW_REPORT.md), [Round 2](CLAUDE_FEASIBILITY_REVIEW_REPORT_R2.md), and [Round 3](CLAUDE_FEASIBILITY_REVIEW_REPORT_R3.md). Round 3 rechecked branch heads but did not reread source code.
+- The owner has considered R3 and recorded the accepted choices in [D-073](DECISIONS.md#d-073--owner-disposition-of-claudes-third-feasibility-review-r3); D-072 remains the R2 policy record. RFC-004 §§10/13 and A9 §6 now include the R3 reconciliation and simulator cases.
+- The owner approves the host-only deterministic simulator plan as the next task. This documentation-only checkpoint does not implement or run it. Start with CURRENT_TASK.md and RFC-004 §§10/13; keep the task host-only and do not modify Shipwright, Anchor, HarkinianPad, save-writer/gameplay code, wire protocol, builds, or runtime behavior.
+- TASK-004 Checkpoints 5/6, gameplay-hook, network/relay, cross-platform and runtime work remain separate later stages and are not authorized by simulator-plan approval.

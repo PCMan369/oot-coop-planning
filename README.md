@@ -2,7 +2,7 @@
 
 This repository is the durable source of truth for owner decisions, technical design, implementation tasks, source references, tests, builds, and handoffs.
 
-**Current phase:** design and preparation. Check `CURRENT_TASK.md` for the live task; do not infer task status from this README.
+**Current phase:** design reconciliation complete; the owner-approved next task is the host-only simulator in RFC-004 §§10/13. Check `CURRENT_TASK.md` for the live task; do not infer task status from this README.
 
 ## Start here — every AI session
 
@@ -21,7 +21,7 @@ Read only:
 | Work type | Read these documents |
 |---|---|
 | Shared-world/session design | `SESSION_STATE_MODEL.md`, `OPEN_QUESTIONS.md`, relevant RFC in `FEATURE_RFCS.md`, `TEST_MATRIX.md` |
-| Canonical event durability and recovery | `RFC-004_SHARED_EVENTS_CHECKPOINTS.md`, `DECISIONS.md`, `SESSION_STATE_MODEL.md` |
+| Canonical event durability and recovery | `RFC-004_SHARED_EVENTS_CHECKPOINTS.md`, `DECISIONS.md`, `SESSION_STATE_MODEL.md`, and the latest linked Claude review report |
 | Independent pre-implementation review | `CLAUDE_FEASIBILITY_REVIEW_PACKET.md` plus every linked source/RFC/evidence document |
 | Save architecture/schema | `SAVE_SYSTEM_AUDIT.md`, approved `RFC-001_SAVE_SCHEMA.md`, and any linked unapproved amendment proposal such as `RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md` |
 | Source/code implementation | `REPO_MAP.md`, relevant audit/RFC, `DECISIONS.md`, `TEST_MATRIX.md`; check source pins live |
@@ -40,7 +40,7 @@ Read only:
 | `OPEN_QUESTIONS.md` | Unresolved owner choices and technical questions only. |
 | `FEATURE_RFCS.md` | Index and status of technical proposals. |
 | `RFC-001_SAVE_SCHEMA.md` | Approved WorldState/PlayerState schema for TASK-002; amendments are recorded separately until approved/applied. |
-| `RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md` | D-072-approved schema direction for permanent claim identities and critical-event recovery metadata; exact encoding/version/migration remain draft and no implementation is authorized. |
+| `RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md` | D-072/D-073-approved schema direction for permanent claim identities, critical-event recovery metadata, bounded tombstones, and deterministic rupee redo; exact encoding/version/migration remain draft and no implementation is authorized. |
 | `ROADMAP.md` | Proposed milestone order; not task authorization. |
 | `REPO_MAP.md` | Repository roles, source pins, important paths, and boundaries; re-verify moving refs. |
 | `SAVE_SYSTEM_AUDIT.md` | Completed TASK-001 save-system evidence and source references. |

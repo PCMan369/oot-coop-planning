@@ -81,15 +81,19 @@ Proposed record:
 {
   "eventId": "participant-id:128-bit-random-nonce",
   "originParticipantId": "32-lowercase-hex",
+  "originEventSequence": 128,
   "sessionEpoch": "opaque-epoch-id",
   "descriptorDigest": "sha256-hex",
   "originPreparedDigest": "sha256-hex",
   "basePlayerRevision": 17,
   "affectedFields": ["progress.rupees"],
   "privateRedo": {
-    "operation": "add",
+    "operation": "credit-fixed",
     "field": "progress.rupees",
-    "value": 20
+    "requestedAmount": 20,
+    "appliedAmount": 9,
+    "walletValueAtPrepare": 90,
+    "walletCapacityAtPrepare": 99
   },
   "status": "PREPARED"
 }
@@ -97,10 +101,11 @@ Proposed record:
 
 Rules:
 
-- This record is written durably on the origin's device before the primary may commit the shared side.
+- This record is written durably on the origin's device before the primary may commit the shared side. Allocate originEventSequence atomically with this PREPARED record; it is monotonic within (campaignId, originParticipantId) and does not reset when sessionEpoch changes.
 - The record is local-only and must never be sent to the primary, backup, relay, or another participant. `privateRedo` is illustrative; exact operation encoding must be bounded, typed, and validated against an allow-list of fields/actions.
 - Reserve only the exact amount/item/resource implicated by the pending transaction. Do not lock an entire numeric field such as all rupees or all keys. Unrelated PlayerState fields and unaffected quantities remain available where the event semantics permit; event-specific handling for an unresolved key debit/refund is not inferred by this generic record.
 - The record is not ordinary player progress, not a W claim, and not a D-039 merge input. PREPARED alone never proves that either side committed.
+- For a rupee credit, PREPARED stores a fixed appliedAmount = min(requestedAmount, max(0, walletCapacityAtPrepare - walletValueAtPrepare)). Replay applies this exact amount once and never recalculates it from the later wallet balance. Reserve headroom for the fixed amount; other credits must respect that reservation, and capacity changes that could invalidate it wait until the event resolves. Overflow beyond the prepared amount is discarded, not queued.
 - On a proven COMMITTED outcome, the origin applies the private redo and canonical WorldState mirror in one local atomic save. On a proven ABORTED outcome, it discards the redo. If no outcome can be proven, it preserves the evidence and reserves only the exact implicated amount/item/resource pending evidence recovery or the D-072 explicit abandonment UX; unrelated amounts and fields remain available.
 - At most one unresolved mixed critical transaction is allowed per participant, bounding private pending storage.
 - The supported save-copy operation must refuse while a local PREPARED transaction is unresolved. After finalization, a normal copy regenerates playerId under A4; permanent campaign claim ownership remains attached to the original claimant and is not rewritten to the copied save.
@@ -119,6 +124,7 @@ The following is the updated conceptual shape (exact final encoding remains tech
       {
         "eventId": "participant-id:128-bit-random-nonce",
         "originParticipantId": "32-lowercase-hex",
+        "originEventSequence": 128,
         "sourceSessionEpoch": "opaque-source-epoch-id",
         "sessionSequence": 123,
         "coordinatorTerm": 4,
@@ -131,6 +137,21 @@ The following is the updated conceptual shape (exact final encoding remains tech
         "outcome": "COMMITTED",
         "durabilityMode": "protected",
         "publication": "accepted"
+      }
+    ],
+    "originTerminalStates": [
+      {
+        "originParticipantId": "32-lowercase-hex",
+        "terminalThroughOriginEventSequence": 127,
+        "outOfOrderTerminalRecords": [
+          {
+            "originEventSequence": 128,
+            "eventId": "participant-id:128-bit-random-nonce",
+            "sourceSessionEpoch": "opaque-epoch-id",
+            "sourceSessionSequence": 123,
+            "outcome": "ABANDONED_UNPROVEN"
+          }
+        ]
       }
     ],
     "pendingMixedOutcomes": [
@@ -146,7 +167,7 @@ Rules:
 
 - It contains transaction identity, digest, sequencing, durability, and publication metadata only. No PlayerState content, private redo, inventory, reward value, key count, or U/T.
 - It is excluded from D-059 semantic WorldState digest because it is operational outcome metadata, not campaign semantics. It is included in the exact full-snapshot payload/checkpoint integrity digest. The permanent `world.claims` owner/event identity is included in the semantic WorldState projection; its epoch, sequence, and resulting digest stay only in this ledger.
-- The generic ledger is persisted with primary and backup snapshots and included in every full snapshot while a critical shared outcome remains unresolved. Asynchronous mirrors may also persist it; they do not become part of the protected commit quorum.
+- The generic ledger and per-origin terminal watermarks/out-of-order terminal records are persisted with primary and backup snapshots and carried through ordinary D-039 recovery. Asynchronous mirrors may also persist them; they do not become part of the protected commit quorum. Terminal summaries contain event identity/status only, never PlayerState values or private redo.
 - Mixed P+W records remain pinned until the origin confirms that its local P+W finalization was atomically saved (`ORIGIN_FINALIZED`). W-only records remain until their terminal outcome and applicable recovery/retention condition is definite. After safe compaction, permanent `world.claims` owner identity remains.
 - D-039 does not merge replication metadata as campaign progress. Recovery may inspect and compare independently verified outcome receipts as evidence for resolving local PREPARED records and claim ownership. Conflicting or missing evidence must fail closed, not be interpreted as commitment.
 - The relay may keep volatile copies for sequencing/idempotency, but it remains non-durable and is not the source of campaign recovery.
@@ -236,11 +257,15 @@ Every ordinary D-039 start/recovery unions eligible unresolved critical-event ev
 
 The private PlayerState redo stays on the originating participant. D-039 may merge the shared WorldState and operational evidence, but it never copies that private delta to another player or treats the coordinator's save as authoritative.
 
-### 6.4 Explicit abandonment of an unprovable PREPARED event
+### 6.4 Explicit abandonment, origin watermarks, and bounded tombstones
 
-After fencing the old epoch and examining all available origin, primary, backup, mirror, current, `.prev`, and eligible D-039 evidence, the affected participant may explicitly abandon an event that remains unprovable. Show the consequence and require an explicit choice. Persist an `ABANDONED_UNPROVEN` tombstone keyed by original event identity/source epoch/sequence and carry it across later sessions. Late stale evidence must not automatically replay the event; contradictory newly found evidence requires explicit reconciliation.
+After fencing the old epoch and examining all available origin, primary, backup, mirror, current, .prev, and eligible D-039 evidence, the affected participant may explicitly abandon an event that remains unprovable. Show the consequence and require an explicit choice. Persist an ABANDONED_UNPROVEN tombstone keyed by original event identity, source epoch/sequence, and the origin's monotonic originEventSequence; carry replay-protection state across later sessions.
 
-While unresolved, reserve only the exact affected amount/item/resource rather than locking the full PlayerState field. Do not invent a generic small-key debit/refund or shared-world rollback rule. Those consequences need event-specific policy; absent such a policy, only the implicated resource remains reserved.
+Each origin sequence is allocated atomically with its durable PREPARED record and scoped to (campaignId, originParticipantId), remaining monotonic across all session epochs for that campaign/participant. Maintain terminalThroughOriginEventSequence, advancing only across a contiguous prefix where every allocated event is terminal (committed, explicitly aborted, or explicitly abandoned). Keep out-of-order terminal/abandonment records above the watermark, with a provisional cap of 256 per origin/campaign.
+
+If an unresolved sequence prevents the prefix from advancing and the out-of-order set reaches the cap, do not discard or expire a tombstone. Backpressure that origin's new critical-event preparation until the gap resolves or the watermark advances. Unrelated participants and local-only play need not stop. D-039 must detect pending evidence that conflicts with a reported watermark rather than letting a larger watermark hide it. A late event at or below a verified watermark is stale and must never auto-replay; contradictory newly discovered evidence requires explicit reconciliation.
+
+While an event is unresolved, reserve only its exact affected amount/item/resource rather than locking the full PlayerState field. Do not invent a generic small-key debit/refund or shared-world rollback rule. Those consequences need event-specific policy; absent such a policy, only the implicated resource remains reserved.
 
 ### 6.5 Versioning and remaining A9 work
 
@@ -249,9 +274,20 @@ The owner-approved direction still requires explicit finalization of:
 - exact serialized record shapes and bounded sizes;
 - stable claimId catalogue and conversion of only individually mapped legacy consumed flags into explicit legacy-import seeds;
 - compatibility fingerprint and fail-closed behavior for readers that do not understand mandatory outcome metadata;
-- deterministic D-039 union/recovery semantics and the event-specific consequences of explicit abandonment;
+- deterministic D-039 union/recovery semantics, origin-sequence/watermark validation, bounded tombstone compaction, and the event-specific consequences of explicit abandonment;
+- fixed prepared-time rupee-credit calculation and reservation behavior, including wallet-capacity changes;
 - migration/copy behavior that preserves local sections and never transfers another participant's pending private transaction.
 
-D-072 resolves the policy questions that previously blocked A9: multiple claimants are retained; legacy provenance remains; the primary candidate slot and generic outcome ledger are required; unresolved records survive ordinary D-039; and unprovable records may be explicitly abandoned with a durable tombstone. These are approved design directions, not implemented save fields.
+D-072 and D-073 resolve the policy questions that previously blocked A9: multiple claimants are retained; legacy provenance remains; the primary candidate slot and generic outcome ledger are required; unresolved records survive ordinary D-039; unprovable records may be explicitly abandoned with bounded tombstone compaction; and rupee redo uses a fixed prepared-time capped amount. These are approved design directions, not implemented save fields.
 
 No SaveManager changes, Shipwright/Anchor/HarkinianPad changes, builds, or protocol implementation are authorized by this amendment proposal.
+
+
+### 6.6 D-073 Round 3 owner-approved corrections
+
+- A revoked backup's previously durable, verified COMMITTED event record remains usable as exact-event recovery/promotion evidence, even though its old assignment cannot ACK or act as a live role. Promotion requires the full captured event/epoch/sequence/descriptor/base/result/term/assignment identity and exact chain proof after the former primary is fenced.
+- The primary must fence/revoke the old backup assignment before primary-only degraded finalization. A crash after fencing but before finalization leaves an unresolved event unless a matching durable backup COMMITTED record or other valid proof exists.
+- A fenced former primary's pendingPrimaryCandidate is evidence only after restart; it cannot resume, finalize, publish, or replay under the old term.
+- The origin-private PREPARED record carries a monotonic per-campaign/per-origin originEventSequence. Replication metadata carries the corresponding terminal-through watermark and bounded out-of-order terminal/tombstone records. The provisional out-of-order cap is 256 per origin/campaign; reaching it without safe compaction blocks new critical prepares from that origin rather than deleting evidence.
+- Rupee-credit private redo persists the fixed capped amount computed at PREPARED time, reserves wallet headroom, and never recomputes the amount on replay.
+- These are owner-approved design directions; exact schema serialization, compatibility/versioning, migration, bounds, and cross-platform tests remain technical work. No save code is authorized by A9.

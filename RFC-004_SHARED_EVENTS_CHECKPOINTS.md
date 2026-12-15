@@ -294,7 +294,7 @@ A critical shared event changes canonical WorldState and may also change one par
 6. **Other-origin finalization.** If the origin is neither primary nor backup, it atomically applies its private P redo and canonical W snapshot in one local save after receiving/proving the committed outcome. Only then may the action be reported complete to that origin. It sends `ORIGIN_FINALIZED`; if offline/missed, its PREPARED record remains local and the outcome remains in later full snapshots.
 7. **Idempotency.** Exact eventId always resolves to the same outcome. A duplicate certificate cannot apply a reward/key delta twice. Only the origin may finalize its private redo.
 
-The commit decision is recoverable from the backup's durable COMMITTED record; publication waits for the primary's matching durable finalization. If the primary fails after backup COMMITTED but before publication, the backup may promote and publish that exact H+1 snapshot under the new term. If the backup acknowledgement is lost, query/retry the same eventId; timeout is not abort. If the backup becomes unavailable after the event began, D-072 permits roll-forward only of the exact already-durable primary candidate after revoking/fencing the old backup-assignment generation.
+The commit decision is recoverable from the backup's durable COMMITTED record; publication waits for the primary's matching durable finalization. If the primary fails after backup COMMITTED but before publication, the backup may promote and publish that exact H+1 snapshot under the new term. If the backup acknowledgement is lost, query/retry the same eventId; timeout is not abort. If the backup becomes unavailable after the event began, D-072 permits roll-forward only of the exact already-durable primary candidate after revoking/fencing the old backup-assignment generation. The order is intentionally **fence first, finalize second**; do not reverse it. A crash after fencing but before the primary's finalization write leaves the primary candidate uncommitted by itself. A matching durable backup COMMITTED record for that exact event can still prove the same event even if the assignment has since been revoked; otherwise the event remains IN_DOUBT and follows D-072 evidence recovery/explicit-abandonment rules.
 
 #### Degraded-mode transaction
 
@@ -444,7 +444,7 @@ Keep these identities distinct:
    - Otherwise, the designated backup or an eligible replacement receives the exact relay snapshot H, validates compatibility/schema/digests, preserves its own P/U/T, durably flushes it, reads it back, and verifies H/digest.
 4. Only after the relevant exact proof is complete may the relay increment coordinatorTerm and install the candidate. A candidate proven at H republishes H under the new term before accepting H+1. A candidate proven at committed H+1 republishes that same H+1 event/snapshot under the new term before accepting H+2. Never regress a committed H+1 to H.
 5. If the cached snapshot is absent/corrupt/incompatible, the accepted watermark is lost: do not promote or refill the old epoch from a primary/client save. Fence/close it, invoke D-070 checkpoint/D-039 recovery, and start a new epoch.
-6. A former primary rejoining later is a follower, resolves local pending event IDs against the latest snapshot/outcome ledger, and preserves P/U/T. A late old-primary/backup ACK cannot satisfy a revoked role generation; independently verified durable records may still be recovery evidence.
+6. A former primary rejoining later is a follower, resolves local pending event IDs against the latest snapshot/outcome ledger, and preserves P/U/T. If its old pendingPrimaryCandidate survives restart, retain it as evidence only: it cannot resume under the fenced term, finalize, publish, or replay the candidate. A late old-primary/backup ACK cannot satisfy a revoked role generation; independently verified durable records may still be recovery evidence.
 
 Do not appoint the room admin, newest timestamp/save revision, or arbitrary player. Do not promote legacy Team.state. The relay cache is a volatile handoff aid, not a database.
 
@@ -648,13 +648,15 @@ The simulator must distinguish volatile and durable state. Crash discards volati
 3. PREPARED alone never proves commitment or grants a personal reward/key delta.
 4. Every new co-op globally consumed claim carries claimantParticipantId + eventId. An approved legacy-import seed is explicitly tagged and carries neither; a bare anonymous consumed bit cannot survive co-op recovery. Distinct claimant/event records for one claimId coexist and D-039 unions them, deduplicating exact identities only.
 5. Origin P delta is applied at most once and only with matching commit proof; P and that origin's W mirror update in one local atomic save.
-6. An ACK timeout alone is UNKNOWN/IN_DOUBT, never ABORTED. The only in-flight backup-loss exception is D-072 roll-forward of the exact already-durable primary candidate after revoking/fencing the old backup assignment; otherwise recover using D-070 without inventing an outcome.
+6. An ACK timeout alone is UNKNOWN/IN_DOUBT, never ABORTED. The only in-flight backup-loss exception is D-072 roll-forward of the exact already-durable primary candidate after revoking/fencing the old backup assignment. Fencing precedes primary-only finalization; if the primary crashes in that window, only an exact durable backup COMMITTED record can prove the event. Otherwise recover using D-070 without inventing an outcome.
 7. The same eventId/descriptor resolves to the same outcome/sequence. Changed descriptor, old term/generation, or stale sequence fails closed.
 8. Relay accepts only the next primary sequence; recipients may apply a newer full snapshot after missing intermediate snapshots.
-9. A backup is promotable only after exact durable proof: either it matches relay H, or it holds the specifically permitted committed H+1 chained from relay H. Validate each local payload digest independently; cross-device promotion identity is semantic checkpoint/event identity, not payload-digest byte equality.
+9. A backup is promotable only after exact durable proof: either it matches relay H, or it holds the specifically permitted committed H+1 chained from relay H. A revoked backup may still supply that exact durable COMMITTED event record if its captured event/term/assignment identity and full chain match; revocation removes old-role authority, not the value of verified durable evidence. Validate each local payload digest independently; cross-device promotion identity is semantic checkpoint/event identity, not payload-digest byte equality.
 10. Loss/corruption of an active relay latest-snapshot cache loses the accepted watermark. Fence/close the old epoch and require D-039 in a new sessionEpoch; no primary, backup, or client may refill the blank active cache from local state.
-11. Every unresolved critical event (W-only or mixed) remains in the generic outcome ledger and carries through ordinary D-039. Mixed P+W outcomes remain until origin finalization or explicit D-072 abandonment; `ABANDONED_UNPROVEN` tombstones survive later sessions. Permanent claim identities remain after temporary outcome compaction.
+11. Every unresolved critical event (W-only or mixed) remains in the generic outcome ledger and carries through ordinary D-039. Mixed P+W outcomes remain until origin finalization or explicit D-072 abandonment. Tombstones use per-origin monotonic event sequences, contiguous terminal watermarks, and a bounded out-of-order set; no tombstone is silently expired, and stale evidence below a verified watermark never auto-replays. Permanent claim identities remain after temporary outcome compaction.
 12. No path copies another participant's PlayerState or U/T.
+13. A former primary whose term was fenced treats a recovered pendingPrimaryCandidate as evidence only. It cannot resume the old role, finalize, publish, or replay it.
+14. A mixed rupee-credit redo uses the fixed capped appliedAmount recorded at PREPARED time. Replay is idempotent and other credits cannot consume the reserved wallet headroom.
 
 ### 10.3 Crash/fault matrix
 
@@ -709,6 +711,15 @@ The simulator must distinguish volatile and durable state. Crash discards volati
 | X2 | Reuse eventId with changed descriptor/origin/epoch | Reject; no application or new sequence. |
 | X3 | U/T or unclassified raw flags appear in a candidate snapshot | Reject unauthorized projection; U/T remain local. |
 | X4 | Save-copy is requested while a local PREPARED transaction is unresolved | Refuse the copy until the outcome is finalized or explicitly abandoned. After terminal resolution, A4 may create a new participant identity without reassigning permanent claim ownership or dropping tombstone history. |
+
+| B7 | Backup assignment is revoked, but the backup has a fully verified COMMITTED record for the exact in-flight event | After fencing the old primary, permit promotion only if eventId, source epoch/sequence, descriptor/base/result digests, captured term/assignment generation, and the complete H-to-H+1 chain match. The old assignment cannot ACK or act; install under a new term. |
+| B8 | A revoked backup presents a stale H snapshot, PREPARED-only candidate, or a COMMITTED record with any identity/digest mismatch | Reject promotion; do not treat the old role as active; use D-070 recovery. |
+| P5 | Primary crashes after fencing the backup but before primary-only finalization is durable | If the backup holds the exact durable COMMITTED record, use it as proof and promote under a new term. Otherwise the candidate remains IN_DOUBT; inspect all evidence and permit explicit abandonment only under D-072. |
+| P6 | A fenced former primary restarts with pendingPrimaryCandidate from its old term | Retain it as evidence only. It cannot resume, finalize, publish, or replay the candidate. Current-term recovery resolves it. |
+| T1 | Origin terminal events form a contiguous prefix including an ABANDONED_UNPROVEN event | Advance terminalThroughOriginEventSequence only through the fully terminal prefix; old events at/below the watermark cannot auto-replay. |
+| T2 | An unresolved sequence blocks watermark advancement while the out-of-order terminal/tombstone set reaches its cap | Keep all records; block new critical-event preparation for that origin until safe compaction or resolution. Never discard a tombstone to stay under the cap. |
+| O6 | Rupee credit is PREPARED near wallet capacity; spends/credits and duplicate finalization occur before replay | Use the fixed capped appliedAmount from PREPARED; reserve its headroom; result is independent of replay order and applies at most once. |
+| C6 | Two epoch histories disagree on a mutable field such as Water Temple water level or age | Do not infer recency from epoch/sequence/timestamps; resolve through the existing D-039 conflict flow and D-060 admin tie-break. |
 
 ### 10.4 Required simulator output
 
@@ -792,30 +803,38 @@ Ordinary D-039 start/recovery, not just special D-070 failover recovery, must co
 - This ledger union is separate from semantic WorldState merge and does not become campaign progress or coordinator authority.
 - Keep the private PlayerState redo private to the origin. A proven COMMITTED receipt enables that origin to atomically apply its local PlayerState delta and WorldState mirror; a PREPARED record alone never proves commit.
 
-### 13.4 Explicit abandonment and conditional liveness
+### 13.4 Explicit abandonment, bounded tombstones, and conditional liveness
 
 A PREPARED record that remains unprovable after D-070/D-039 recovery may be explicitly abandoned by the affected participant, but not silently timed out:
 
-1. Fence the old session/term and inspect all available evidence across origin, primary, backup, mirrors, and valid current/`.prev` chains.
-2. Present a user-visible explanation of the unresolved event and the consequences. Require explicit participant choice to abandon.
-3. Persist a terminal `ABANDONED_UNPROVEN` tombstone with the original event identity/source epoch/sequence; carry it across future sessions. Stale late evidence may not automatically replay it. Contradictory newly recovered evidence requires an explicit reconciliation case.
-4. Reserve only the exact resource/amount implicated by the pending event, not the entire inventory or numeric field. Do not infer generic key debit/refund behavior or reverse a shared-world effect; an event-specific policy is required for those consequences.
+1. Fence the old session/term and inspect all available evidence across origin, primary, backup, mirrors, and valid current/.prev chains.
+2. Present a user-visible explanation of the unresolved event and consequences. Require explicit participant choice to abandon.
+3. Persist a terminal ABANDONED_UNPROVEN record keyed by the original event identity, source epoch/sequence, and the origin's monotonic originEventSequence. Carry the replay-protection state across later sessions.
+4. Each origin event receives a durable originEventSequence scoped to (campaignId, originParticipantId); it is allocated atomically with the origin PREPARED record and never reset across session epochs.
+5. Persist terminalThroughOriginEventSequence per origin. Advance it only over a contiguous prefix in which every allocated event sequence is terminal (committed, explicitly aborted, or explicitly abandoned). Never advance across an unresolved event or a gap.
+6. Retain out-of-order terminal/abandonment records above the watermark, including event identity and terminal outcome. The provisional cap is 256 records per origin/campaign. If a hole prevents safe compaction at the cap, block that origin from preparing new critical events until the prefix advances or the unresolved event is resolved. Never silently delete or expire a tombstone.
+7. D-039 unions watermarks and terminal records but must check for any pending evidence at or below a reported watermark. A conflict is surfaced for explicit reconciliation; a higher watermark must not silently hide an unresolved record. Any late event at or below a verified watermark is stale and must never auto-replay. Newly discovered contradictory evidence requires explicit reconciliation.
+8. Reserve only the exact resource/amount implicated by the pending event, not the entire inventory or numeric field. Do not infer generic key debit/refund behavior or reverse a shared-world effect; event-specific policy is required.
 
-The liveness property is conditional on eventual evidence/device/network recovery or explicit participant abandonment. If neither occurs, the system may retain a scoped unresolved reservation rather than invent an outcome. Safety takes precedence over unconditional liveness.
+The liveness property is conditional on eventual evidence/device/network recovery or explicit participant abandonment. If neither occurs, the system may retain a scoped unresolved reservation rather than invent an outcome. Safety takes precedence over unconditional liveness. The 256-record bound is provisional and must be included in worst-case snapshot sizing and simulator tests.
 
-### 13.5 In-flight backup loss: exact primary roll-forward
+### 13.5 In-flight backup loss: exact primary roll-forward and fencing order
 
 The existing normal rule remains: before a critical event begins, use primary plus a fully caught-up designated backup; if none is eligible, enter visibly degraded primary-only mode rather than waiting indefinitely.
 
-For a backup that becomes unavailable **after** an event has begun, the primary may roll the same event forward in primary-only degraded mode only if its immutable candidate is already durably prepared and verified on the primary. The relay must revoke/fence the old backup-assignment generation. The primary then commits and publishes exactly the same event ID, sequence, descriptor, base digest, candidate snapshot, and result digest. It cannot substitute a new event or a different candidate.
+For a backup that becomes unavailable **after** an event has begun, the primary may roll the same event forward in primary-only degraded mode only if its immutable candidate is already durably prepared and verified on the primary. The relay must revoke/fence the old backup-assignment generation **before** primary-only finalization. The primary then commits and publishes exactly the same event ID, sequence, descriptor, base digest, candidate snapshot, and result digest. It cannot substitute a new event or a different candidate. Do not move the fence after the finalization write.
 
-An acknowledgement arriving later from the revoked backup assignment is not a live backup-role acknowledgement. The underlying independently verifiable durable record may be retained as evidence or another replica, but cannot change the selected outcome or authorize a different candidate. This is a narrow D-070 in-flight exception; it does not permit a primary to invent a candidate after losing its only prepared copy.
+An acknowledgement arriving later from the revoked backup assignment is not a live backup-role acknowledgement. However, revocation does not erase a durable COMMITTED record written and read-back-verified under that assignment before revocation. That exact record may be used as evidence or as a candidate for promotion under §13.6, but only if every event/epoch/sequence/descriptor/base/result/term/captured-assignment identity and chain check matches. It cannot change the selected event, authorize a different candidate, or restore the old role.
 
-### 13.6 Backup committed at H+1 while relay still accepts H
+If the primary crashes after fencing the backup but before its own finalization write is durable, the primary's prepared candidate alone is not commit proof. A matching durable backup COMMITTED record for that exact event can prove the event and permit safe promotion after the old primary is fenced. If no such record or other valid commit proof exists, the event remains IN_DOUBT; perform the exhaustive evidence pass and permit explicit participant abandonment only under §13.4. Do not weaken fencing order to remove this crash window.
 
-A backup may be promoted one canonical event ahead of the relay only when its durable COMMITTED record proves the exact H-to-H+1 chain in the same session epoch: event ID, source/base semantic digest, sequence, candidate/result semantic digest, and applicable term/assignment identity must all match the prepared transaction. Fence the former primary and old coordinator term first.
+### 13.6 Backup committed at H+1 while relay still accepts H, including a revoked assignment
 
-In this exact case, do not overwrite the backup's committed H+1 with relay H. Promote the already-durable H+1 candidate and republish that exact snapshot under the new coordinator term before accepting H+2. Any mismatch or missing durable proof falls back to D-070's verified-checkpoint/D-039 recovery; no best-effort merge is allowed to masquerade as this exact promotion case.
+A backup may be promoted one canonical event ahead of the relay only when its durable COMMITTED record proves the exact H-to-H+1 chain in the same session epoch: event ID, source/base semantic digest, sequence, candidate/result semantic digest, coordinator term, and the backup-assignment generation captured for that event must all match.
+
+The backup's assignment may have been revoked after that durable COMMITTED write (for example, because its acknowledgement was delayed and the primary entered the exact-candidate degraded path). In that case, the old assignment is still invalid for live ACKs or new events, but the already-verified COMMITTED record remains valid evidence for this one exact event. After fencing the former primary and old coordinator term, promote that exact H+1 state under a new term, then republish it before accepting H+2. Do not overwrite the backup's committed H+1 with relay H.
+
+A stale H-only snapshot, PREPARED-only candidate, mismatched event/identity/digest, or missing durable read-back proof is not promotable. Any mismatch or missing proof falls back to D-070's verified-checkpoint/D-039 recovery; no best-effort merge may masquerade as exact promotion.
 
 ### 13.7 Epoch-local ordering and common checkpoint identity
 
@@ -823,6 +842,7 @@ In this exact case, do not overwrite the backup's committed H+1 with relay H. Pr
 - Common checkpoint identity is `(campaignId, sessionEpoch, compatibilityFingerprint, sessionSequence, semanticDigest)`. Require independent durable copies of the same semantic checkpoint identity; do not require byte-identical snapshot-payload hashes across devices.
 - A snapshot-payload digest remains a local integrity/transport check for that exact serialized payload and is not a cross-device semantic equality key.
 - `semanticProjectionV1` must include permanent `world.claims` claimant/event identities. They affect shared campaign meaning and must change the semantic digest.
+- Cross-epoch sequence values do not establish recency for mutable fields such as water level or age. If those fields remain unresolved after D-039's field-specific merge/agreement flow, use the existing D-060 Anchor-admin tie-break. This chooses a conflict value; it does not claim that the selected value is newer.
 
 ### 13.8 Relay cache loss is a new-epoch recovery condition
 
@@ -840,6 +860,12 @@ Add simulator scenarios for all of the following, in addition to the crash bound
 - Unresolved event carried through ordinary D-039; source epoch/sequence preserved; private PlayerState redo never copied.
 - Incomparable cross-epoch sequence values; common checkpoint identity with different local payload digests but the same semantic identity; `world.claims` changes semantic digest; relay active-cache loss cannot be refilled from a healthy primary.
 - Crash, torn-write, dropped/late/duplicated/reordered message, stale term, and stale assignment-generation injection at every new transition.
+- A role-revoked backup with the exact durable COMMITTED record for the selected event remains eligible for that exact promotion after the former primary is fenced; stale ACKs cannot act as live role acknowledgements; mismatched/stale H records are rejected.
+- Crash after backup-assignment fencing but before primary finalization: matching durable backup COMMITTED proof permits exact promotion; otherwise the event remains IN_DOUBT and cannot be synthesized as committed or aborted.
+- Restart of a fenced former primary with pendingPrimaryCandidate: candidate is evidence only and cannot resume/finalize/publish/replay under the old term.
+- Tombstone compaction: contiguous terminal prefix advances the per-origin watermark; unresolved holes prevent advancement; the 256-record out-of-order cap causes backpressure rather than deletion; stale events at/below the watermark never auto-replay; contradictory evidence requires explicit reconciliation.
+- Rupee redo near wallet capacity: prepared-time appliedAmount, reserved headroom, interleaved spend/credit, duplicate replay, and full-wallet zero-credit case all produce deterministic capped results.
+- Cross-epoch water-level/age conflicts remain incomparable by sequence and use the D-060 tie-break; no recency is inferred.
 
 The simulator must check both safety invariants and conditional liveness assumptions. It may not manufacture a commit/abort, personal reward, or claim owner to make a test pass.
 
@@ -853,6 +879,21 @@ D-072 resolves the owner choices formerly left open in §§11–12:
 - The zero-loss promise is conditional on at least one valid durable copy surviving. Protected mode expects primary and backup; degraded mode has only primary.
 - The approximate 65 KB full-snapshot estimate is below the proposed 1 MiB cap but is not measured. Benchmark finalized worst-case fixtures before protocol implementation.
 
-The Claude R2 report did not repeat the round-1 source audit. Its source-related findings retain the evidence and moving-branch caveats documented in the review packet; reverify live pins and obtain a common desktop/iOS source line before cross-platform implementation.
+The Claude R2 and R3 reports did not repeat the round-1 source audit. Their source-related findings retain the evidence and moving-branch caveats documented in the review packet; reverify live pins and obtain a common desktop/iOS source line before cross-platform implementation.
 
-This RFC remains a design draft. The next candidate is the host-only deterministic simulator; it, TASK-004 Checkpoints 5/6, gameplay-hook spikes, protocol/relay work, builds, and platform tests each require explicit authorization before execution.
+The owner-approved D-073 Round 3 dispositions are recorded below. The host-only simulator plan is owner-approved as the next task but is not started by this documentation update. TASK-004 Checkpoints 5/6, gameplay-hook spikes, protocol/relay work, builds, and platform tests remain separate stages.
+
+
+### 13.11 D-073 owner-approved R3 reconciliation — 2026-12-15
+
+This subsection records the owner's decisions after Claude's third feasibility review. It is normative for this draft and supersedes conflicting suggestions in the advisory report.
+
+1. **Revoked backup evidence:** role revocation removes old-generation authority, not the evidentiary value of a durable COMMITTED record already written and verified for the exact event. After fencing the former primary, that backup may be promoted only if the complete event identity and same-epoch H-to-H+1 chain match. It cannot ACK or initiate new events under the revoked role.
+2. **Fence-before-finalize remains mandatory:** do not postpone backup fencing until after primary finalization. A primary crash in the gap leaves its local prepared candidate uncommitted by itself. An exact durable backup COMMITTED record may prove that same event and permit promotion; otherwise the event remains IN_DOUBT and follows the full evidence/explicit-abandonment path.
+3. **Former-primary restart:** a fenced former primary's durable pendingPrimaryCandidate is evidence only. It cannot resume its old term, finalize, publish, or replay the candidate.
+4. **Bounded tombstones:** use per-origin monotonic originEventSequence values scoped to campaign + participant and preserved across epochs; advance terminalThroughOriginEventSequence only across a contiguous terminal prefix. Keep up to 256 out-of-order terminal/abandonment records per origin/campaign. If unresolved holes prevent compaction at the cap, backpressure that origin's new critical events rather than deleting evidence. D-039 checks for records that conflict with a reported watermark; late events at/below a verified watermark never auto-replay and contradictory evidence requires explicit reconciliation. The cap is provisional and part of payload-size measurement.
+5. **Rupee redo:** PREPARED records a fixed capped appliedAmount computed from wallet value/capacity at prepare time. Reserve that headroom, make other credits respect it, defer capacity changes that could invalidate it, and apply the fixed amount at most once. Overflow is not queued.
+6. **Cross-epoch mutable fields:** no campaign-generation or recency rule is added. Unresolved mutable WorldState conflicts continue through D-039 and D-060; the admin choice is not a newer-value guarantee.
+7. **Simulator plan:** the owner approves the RFC-004 §§10/13 host-only deterministic simulator as the next task. This documentation update does not build or run it. Keep the simulator isolated from game/save/network/relay implementation; report safety and conditional liveness before considering later stages.
+
+The R3 source caveat remains: Claude rechecked branch heads but did not reread source code. Source-level work must reverify moving pins before implementation.

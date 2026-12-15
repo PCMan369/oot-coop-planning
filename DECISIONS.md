@@ -910,3 +910,62 @@ The current estimated full-snapshot payload is approximately 65 KB using rough c
 The paper reconciliation is the completed Stage 0 checkpoint. The next candidate task is a deterministic host-only crash-state simulator implementing RFC-004 §10 and this D-072 coverage. It requires separate explicit authorization. After that, the proposed sequence is: prove TASK-004 split-save durable writer/recovery (Checkpoints 5 and 6); run the smallest gameplay-hook spike (one small-key door plus one chest); then develop the network/relay rewrite and two-client fixed-primary prototype; add D-039 claim/merge coverage; and only later add automatic backup promotion, full area-clock coverage, and shared-boss work. The save-writer and gameplay-spike tasks may be parallelized only after each has its own authorization and clear acceptance tests.
 
 No simulator code, save writer, gameplay hook, Anchor protocol, relay implementation, HarkinianPad integration, build, runtime test, merge, or PR is authorized by D-072.
+
+
+## D-073 — Owner disposition of Claude's third feasibility review (R3)
+
+**Status: Confirmed owner decisions; host-only simulator plan approved as the next task**  
+**Date: 2026-12-15**
+
+The owner has considered Claude's Round 3 report ([CLAUDE_FEASIBILITY_REVIEW_REPORT_R3.md](CLAUDE_FEASIBILITY_REVIEW_REPORT_R3.md), added at commit [9b7d420](https://github.com/PCMan369/oot-coop-planning/commit/9b7d42043c75bc595b70259b24cd5b78d7974072)). This record resolves R3-1 through R3-6. Round 3 rechecked branch heads but did not reread source code; prior source-audit evidence retains its recorded revision caveats.
+
+### 1. A revoked backup may be promoted only for its exact durable committed event
+
+- Revoking a backup-assignment generation removes that participant's authority to act as the live backup under the old assignment. It does not erase or invalidate a durable event record already written by that participant.
+- After the former primary and old coordinator term are fenced, a role-revoked backup may be promoted only when its independently verified durable COMMITTED record proves the exact canonical state required for promotion.
+- The record must match the original event's eventId, source epoch, sequence, descriptor digest, base/result semantic digests, coordinator term, and the backup-assignment generation captured for that event. It must either match the relay's accepted state or prove the exact same permitted H-to-H+1 chain. No later accepted event may be missing.
+- A late acknowledgement from the revoked assignment is never a live-role acknowledgement. The matching durable record may be used as evidence and, after exact verification, as the state of a newly installed coordinator/backup role under a new term. It cannot authorize a different event or restore the old assignment.
+- A stale H snapshot, merely PREPARED candidate, mismatched event, or mismatched digest is not promotable; use D-070 recovery instead.
+
+### 2. Keep fencing before primary-only finalization
+
+- Retain the D-072 order: revoke/fence the exact old backup-assignment generation **before** the primary performs its primary-only degraded finalization and publication.
+- Do not move fencing after finalization. Preventing the old backup from continuing to act under a stale role/term takes priority over removing the short crash window.
+- If the primary crashes after fencing but before its finalization write is durable, the event remains unresolved unless available evidence proves the exact commit. A matching durable backup COMMITTED record may prove the same event and permit the promotion in §1. The primary's prepared candidate alone is PREPARED evidence, not commit proof.
+- If no available record proves commitment, inspect all available evidence under D-072. Keep the affected resource reservation and permit participant-selected ABANDONED_UNPROVEN only after the required evidence pass and explicit confirmation. Never infer commit or abort.
+
+### 3. A restarted former primary treats its old candidate as evidence only
+
+- After its former coordinator term has been fenced, a restarted primary must not resume that role or automatically finalize, publish, replay, or otherwise act on its saved pendingPrimaryCandidate.
+- Preserve the candidate as evidence for the current recovery process. Resolve its event identity against the current epoch, relay/replica records, and eligible current/.prev saves.
+- Any promotion or publication must be performed by the currently authorized role under the current term. The former primary rejoins as a follower and preserves its local PlayerState/U/T.
+
+### 4. Bound tombstone storage without forgetting replay protection
+
+- Allocate each origin's critical event a monotonically increasing originEventSequence, scoped to (campaignId, originParticipantId), persisted atomically with its origin PREPARED record and never reset across session epochs.
+- Persist a per-origin terminalThroughOriginEventSequence watermark. Advance it only across a contiguous prefix for which every allocated event sequence is terminal (committed, explicitly aborted, or explicitly abandoned). Never advance across an unresolved sequence or a gap.
+- Keep out-of-order terminal/abandonment records above the watermark, including their original event identity and outcome. Use a provisional maximum of **256** such records per origin/campaign.
+- If the cap is reached and a hole prevents safe compaction, do not delete or expire tombstones. Backpressure that origin's creation of new critical events until the prefix can advance or the unresolved event is resolved. Unrelated participants and local-only play need not be blocked.
+- After a terminal record is compacted below the watermark, any late record at or below that watermark is stale and must never auto-replay. Contradictory newly discovered evidence requires explicit reconciliation. D-039 must inspect for pending evidence that conflicts with a reported watermark; it must not blindly let a higher watermark hide an unresolved record.
+- The 256-record bound is provisional and must be included in worst-case snapshot sizing and simulator tests. No silent tombstone expiry is permitted.
+
+### 5. Rupee redo records a fixed prepared-time credit
+
+- For a rupee credit, compute the actual amount to apply when PREPARED is durably written: appliedAmount = min(requestedAmount, max(0, walletCapacityAtPrepare - walletValueAtPrepare)).
+- Persist the requested amount, fixed appliedAmount, prepared-time wallet value/capacity, and the origin event identity in the private redo. Replay applies that same fixed amount once; it never recalculates the amount against a later wallet value.
+- Reserve headroom for that fixed amount. Other credits must respect the reservation; any wallet-capacity change that could invalidate it must wait until the pending event is resolved. Overflow beyond appliedAmount at PREPARED is discarded, not queued.
+- If the wallet is full at PREPARED, the fixed applied amount is zero. The shared pickup/event still follows its normal WorldState durability/consumption rule.
+- Exact field encoding and the interaction with other typed PlayerState redo operations remain A9 technical work.
+
+### 6. Keep D-060 as the mutable-field tie-break across epochs
+
+- Sequences from different epochs remain incomparable. Do not add an implicit recency ranking or campaign-generation rule in response to R3-6.
+- When D-039 leaves a mutable WorldState field unresolved across epoch histories, use the existing agreement/conflict process and D-060 Anchor-admin tie-break. This is a conflict-resolution choice, not a claim that the selected value is newer or more recent.
+
+### 7. Host-only simulator plan approved as the next task
+
+- The owner approves the deterministic host-only crash-state simulator defined in RFC-004 §§10 and 13 as the next task, after this documentation reconciliation is complete.
+- This D-073 documentation update does not build or run the simulator. The simulator must remain host-only and must not modify Shipwright, Anchor, HarkinianPad, save-writer/gameplay code, wire protocol, or production relay behavior.
+- The simulator must report safety and conditional-liveness results against the RFC matrix before any later implementation stage is considered. TASK-004 Checkpoints 5/6, gameplay hooks, game/network/relay implementation, builds, platform integration, and runtime testing remain separate stages and are not authorized by this decision.
+
+The R3 dispositions are reflected in RFC-004 §13.11 and A9 §6.6. This record supersedes conflicting owner-choice recommendations in the advisory R3 report; the report remains preserved as review evidence.

@@ -389,3 +389,11 @@ The malformed 41-character Shipwright reference in earlier planning notes was a 
 - Reconciled RFC-004 with duplicate-claim set union, A9 primary-candidate and generic critical-outcome metadata, cross-session D-039 evidence carry-over, explicit `ABANDONED_UNPROVEN` tombstones, primary roll-forward after in-flight backup loss, exact H+1 backup promotion, epoch-local sequence ordering, semantic checkpoint identity, `world.claims` digest coverage, and strict relay-cache-loss recovery.
 - Updated A9's owner-approved schema direction, RFC-002 cache-loss alignment, the session model, current-task handoff, open questions, and RFC index.
 - Scope remains planning-only. The host-only simulator is the next candidate task but is not authorized or implemented. No game, relay, save-writer, platform, wire-protocol, build, or runtime work was performed.
+
+
+## 2026-12-15 — Claude D-071 Round 3 considered; D-073 paper reconciliation
+
+- Received [Claude feasibility review Round 3](CLAUDE_FEASIBILITY_REVIEW_REPORT_R3.md), added at commit 9b7d42043c75bc595b70259b24cd5b78d7974072. It reviewed the D-072 planning branch and rechecked source branch heads without rereading source code.
+- Owner dispositions are recorded in D-073: allow exact-event promotion evidence from a role-revoked backup; retain fence-before-primary-finalize ordering; treat a restarted former-primary candidate as evidence only; bound tombstones through per-origin monotonic event sequences, contiguous terminal watermarks, a provisional 256-record out-of-order cap, and backpressure rather than deletion; use fixed prepared-time capped rupee credits; and retain D-060 mutable-field tie-breaking across epochs.
+- Updated RFC-004 §10/§13 and A9 §2.3/§2.4/§6 with the new invariants, schema direction, and simulator scenarios. Updated the current task, handoff, roadmap, project context, README, and RFC index.
+- The owner approved the RFC-004 host-only simulator plan as the next task. This commit is documentation-only: no simulator was built or run and no Shipwright, Anchor, HarkinianPad, save writer, gameplay hook, wire protocol, build, or runtime work occurred.
