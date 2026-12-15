@@ -253,7 +253,7 @@ A participant is eligible to become or remain the designated backup only when al
 
 1. It is a member of the same campaign and live session epoch in the accepted session roster, and its game build, protocol, save schema, mask, quest/seed, and campaign-rule identities match.
 2. Its loaded save has a valid A4 participantId and has completed initial session synchronization.
-3. Its in-memory canonical replica has applied a contiguous stream through the current relay watermark with the same semantic digest, or it can complete a fenced snapshot/tail catch-up.
+3. Its in-memory canonical replica matches the relay's current accepted watermark and semantic digest, or it can receive and validate the relay's complete latest snapshot.
 4. It has successfully completed the platform-appropriate durable snapshot write, required file and directory/metadata flushes, read-back parse, and digest verification. A client-reported capability flag alone is insufficient; the actual platform storage implementation must have passed durability testing.
 5. It is connected and able to process and return replication acknowledgements. A suspended/backgrounded app that cannot process/acknowledge replication is temporarily unavailable as a backup. This does not release its logical-area occupancy under D-068.
 6. It is not currently in a resync, recovery, incompatible-state flow, or unresolved local PREPARED critical transaction that prevents it from safely applying/finalizing its replica.
@@ -499,7 +499,7 @@ These statuses are separate from the durability label, so they can be combined w
 4. **Primary disappears.** Fence the old coordinator term first. Show **Switching coordinator** and gate new canonical shared-world events during the promotion decision. If a candidate proves the relay's exact accepted watermark and durably flushes, promote it under a new term. Resume with **Reduced protection** unless a second durable backup is already established. If no candidate proves the watermark, move to **Recovering shared world**; never continue with an unverified same-epoch writer.
 5. **Recovery begins.** Keep shared gameplay/progression paused. Validate participant saves and their current/.prev chains; select a common two-device checkpoint when one exists; apply only verified mutable state through that checkpoint; and reconcile additional valid monotonic progress using D-039. If no common checkpoint exists, run the full D-039 field-specific merge over all eligible compatible participant WorldStates. Use D-060 only for remaining unresolved mutable WorldState field ties. Do not ask the room admin or any player to choose whose save wins.
 6. **Recovery review and resume.** Present the existing D-023 meaningful-change summary, including any rollback of unverified mutable changes and any safe monotonic progress retained. Each participant independently accepts or declines. Acceptance updates only that participant's WorldState after preserving a recoverable previous WorldState; PlayerState and local U/T stay untouched. Declining leaves that participant's local save unchanged and they do not join the recovered session. Start a new sessionEpoch only after the recovery result and required participant confirmations are established. The new session is **Protected** only after a new durable backup is ready; otherwise it starts in **Reduced protection**.
-7. **Returning old primary or backup.** Show the ordinary reconnect/resynchronization state. The former primary does not reclaim authority; a former backup does not regain its role. Apply a fresh canonical WorldState snapshot/tail before gameplay resumes, preserving that returning participant's PlayerState and U/T.
+7. **Returning old primary or backup.** Show the ordinary reconnect/resynchronization state. The former primary does not reclaim authority; a former backup does not regain its role. Apply the relay's latest complete canonical WorldState snapshot before gameplay resumes, preserving that returning participant's PlayerState and U/T.
 
 #### Per-action save feedback
 
@@ -532,7 +532,7 @@ Re-parsing after rename alone is not power-loss durability proof. The actual sto
 
 ### 8.2 Common verified checkpoint
 
-A common verified checkpoint is the exact same checkpointId and semanticDigest stored by at least two distinct eligible participant devices for the same compatible campaign/epoch. Normally these are the primary and designated backup. Another participant mirror can serve as the second copy if it independently persisted the exact same checkpoint.
+A common verified checkpoint is the exact same checkpoint identity, semanticDigest, and snapshot-payload digest stored by at least two distinct eligible participant devices for the same compatible campaign/epoch. Normally these are the primary and designated backup. Another participant mirror can serve as the second copy if it independently persisted the exact same checkpoint.
 
 A single internally valid save is a valid D-039 merge input, but is not by itself proof that the group shared/committed that mutable state. Never promote it to whole-session authority merely because it has the highest revision or newest timestamp.
 
