@@ -81,7 +81,7 @@ The detector belongs in common Shipwright gameplay code. It must compile as part
 
 The current project target matrix does not establish Linux ARM as a supported co-op target; do not silently add it to the acceptance scope. Consoles remain out of scope.
 
-HarkinianPad's owner-confirmed active build branch is codemagic/anchor-ios-unsigned-ipa at e0d0b63e59340627034c7ae11ae8e840a30bed34. Its sources.lock.json pins PCMan369/Shipwright@ad4168a4e46be9419e51965c6b9ad7ad891310030. The owner-tested desktop source revision is PCMan369/Shipwright@477696e33992be6fd1ae50c1c72e47cd55c8d488. Before implementation, re-check both moving branch/lockfile identities and compare the exact changed functions again.
+HarkinianPad's owner-confirmed active build branch is codemagic/anchor-ios-unsigned-ipa at e0d0b63e59340627034c7ae11ae8e840a30bed34. Its sources.lock.json pins PCMan369/Shipwright@ad4168a4e46be941e51965c6b9ad7ad891310030. The owner-tested desktop source revision is PCMan369/Shipwright@477696e33992be6fd1ae50c1c72e47cd55c8d488. Before implementation, re-check both moving branch/lockfile identities and compare the exact changed functions again.
 
 ### Verified runtime command path
 
@@ -175,7 +175,7 @@ The observer reports what SoH actually did; it does not itself decide which part
 ### Exact source identities reviewed
 
 - HarkinianPad active build branch: codemagic/anchor-ios-unsigned-ipa at e0d0b63e59340627034c7ae11ae8e840a30bed34.
-- Its sources.lock.json pins PCMan369/Shipwright@ad4168a4e46be9419e51965c6b9ad7ad891310030 and chrissotraidis/libultraship@3aef4880ed40ad6f5a080c78b41da2c957cd3cfd.
+- Its sources.lock.json pins PCMan369/Shipwright@ad4168a4e46be941e51965c6b9ad7ad891310030 and chrissotraidis/libultraship@3aef4880ed40ad6f5a080c78b41da2c957cd3cfd.
 - Owner-tested desktop source revision: PCMan369/Shipwright@477696e33992be6fd1ae50c1c72e47cd55c8d488.
 - Compared six relevant networking files between the iOS-pinned branch and the owner-tested desktop revision: Network.cpp, Network.h, Anchor.cpp, HookHandlers.cpp, Packets/RequestTeamState.cpp, and Packets/UpdateClientState.cpp. All six file contents are byte-identical at those two revisions. This supports one shared Anchor implementation; it does not constitute an iOS build or runtime test.
 
@@ -192,7 +192,7 @@ The maintained libultraship pin already contains an iOS lifecycle path:
 Relevant source:
 - SDL lifecycle and frame-readiness handling: https://github.com/chrissotraidis/libultraship/blob/3aef4880ed40ad6f5a080c78b41da2c957cd3cfd/src/fast/backends/gfx_sdl2.cpp#L711-L775
 - WindowIsFrameReady event-pump bridge: https://github.com/chrissotraidis/libultraship/blob/3aef4880ed40ad6f5a080c78b41da2c957cd3cfd/src/libultraship/bridge/windowbridge.cpp#L22-L35
-- SoH graph-loop gate: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/src/code/graph.c#L509-L517
+- SoH graph-loop gate: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/src/code/graph.c#L509-L517
 - HarkinianPad physical lifecycle acceptance gate: https://github.com/PCMan369/harkinianpad/blob/e0d0b63e59340627034c7ae11ae8e840a30bed34/docs/remaining-work.md#L129-L153
 
 The HarkinianPad evidence ledger records a Simulator lifecycle slice: three consecutive 20-second background/foreground cycles returned to the live title sequence on the same process, with simulation/rendering paused and persistent files verified. The current M6b gate still requires repeated active-gameplay lifecycle tests on a physical iPhone/iPad, including background termination/cold relaunch and save/settings integrity. This Simulator evidence does not prove Anchor networking or clock resynchronization on a physical iOS device.
@@ -220,10 +220,10 @@ Reconnect behavior currently works as follows:
 - If the TCP connection is lost and re-established, the handshake/request path runs. If the connection remains open, packets received while the game loop is paused can accumulate in the incoming queue and are processed when frames resume.
 
 Relevant source:
-- Network receive thread and TCP send path: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Network.cpp#L6-L159
-- Anchor connect, queues, and incoming packet handling: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Anchor.cpp#L30-L170
-- Anchor per-frame incoming queue processing: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/HookHandlers.cpp#L87-L112
-- Team-state request and response handling: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Packets/RequestTeamState.cpp#L17-L35
+- Network receive thread and TCP send path: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/soh/Network/Network.cpp#L6-L159
+- Anchor connect, queues, and incoming packet handling: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Anchor.cpp#L30-L170
+- Anchor per-frame incoming queue processing: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/HookHandlers.cpp#L87-L112
+- Team-state request and response handling: https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Packets/RequestTeamState.cpp#L17-L35
 
 ### Existing relay behavior
 
@@ -290,7 +290,7 @@ The grace-period duration and the race-safe ordering of a reconnect arriving at 
 
 **Status:** D-069 and D-070 owner-approved the session-wide sequence and primary/backup recovery policy. The snapshot/relay fence and handoff mechanics below remain technical proposals; the full wire protocol and implementation are not approved.  
 **Date:** 2026-12-14  
-**Inputs:** D-034, D-039, D-059, D-060, D-063, D-068, D-069; Step 2 Anchor/iOS lifecycle source audit above. Rechecked source heads on 2026-12-14: Shipwright anchor-ios-networking ad4168a4e46be9419e51965c6b9ad7ad891310030; owner-tested task-004-split-save 477696e33992be6fd1ae50c1c72e47cd55c8d488; Anchor relay main 55971905898c5716d9e14896034b02d676eeda36.
+**Inputs:** D-034, D-039, D-059, D-060, D-063, D-068, D-069; Step 2 Anchor/iOS lifecycle source audit above. Rechecked source heads on 2026-12-14: Shipwright anchor-ios-networking ad4168a4e46be941e51965c6b9ad7ad891310030; owner-tested task-004-split-save 477696e33992be6fd1ae50c1c72e47cd55c8d488; Anchor relay main 55971905898c5716d9e14896034b02d676eeda36.
 
 ### Goal and non-negotiable boundaries
 
@@ -357,7 +357,7 @@ For a critical shared event, preserve D-034: validate and durably commit the req
 
 The coordinator keeps an outbound pending-publication record for each event ID/sequence until the relay acknowledges acceptance. Retries reuse the same event ID, sequence, and digest; they never allocate a replacement sequence. The relay acknowledges only after it has validated and recorded the event under the per-team lock. A transport send return is not proof of acceptance—the current client ignores SDLNet_TCP_Send's return value—so the protocol must use an application-level relay acknowledgement. The coordinator must resolve pending publications before responding to a snapshot request, and a snapshot may not claim a watermark that includes an event the relay has not accepted.
 
-**Source basis:** [Anchor client event dispatch and queueing](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Anchor.cpp), [Anchor TCP worker](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Network.cpp), and [legacy whole-SaveContext team snapshot](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Packets/UpdateTeamState.cpp). These are the HarkinianPad-pinned Shipwright source files; the active iOS branch and owner-tested desktop source pins were rechecked at their current heads on 2026-12-14.
+**Source basis:** [Anchor client event dispatch and queueing](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Anchor.cpp), [Anchor TCP worker](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/soh/Network/Network.cpp), and [legacy whole-SaveContext team snapshot](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Packets/UpdateTeamState.cpp). These are the HarkinianPad-pinned Shipwright source files; the active iOS branch and owner-tested desktop source pins were rechecked at their current heads on 2026-12-14.
 
 ### Coordinator handoff and fencing
 
@@ -378,7 +378,7 @@ Keep these identities separate:
 **Unexpected coordinator loss proposal**
 
 1. When the relay detects coordinator transport loss, it immediately stops accepting new sequenced publications from that coordinator term. It records the last accepted sequence H and digest and marks the session COORDINATOR_UNAVAILABLE. It does not appoint an arbitrary client or accept competing sequences.
-2. Prefer a connected participant whose applied sequence and semantic digest match H. If a candidate is behind but the relay still has a complete contiguous event tail from that candidate's last applied sequence through H, it may catch up first. A candidate with a gap, stale digest, or no complete tail is ineligible.
+2. Prefer a connected participant whose applied sequence and semantic digest match H. If a candidate is behind, the relay's latest complete canonical WorldState snapshot can replace its older W state. The candidate is ineligible until it validates, durably flushes, and verifies that exact H/digest.
 3. Before promotion, the candidate durably flushes its canonical WorldState mirror through H. The relay then increments coordinatorTerm and grants the role with H as the base; the next accepted event is H+1. Use a stable participant roster order to make candidate preference deterministic when multiple clients are equally eligible.
 4. If the former coordinator reconnects before any handoff succeeds, it must first resynchronize to the relay's accepted H and digest. If another coordinatorTerm has already been granted, the former coordinator cannot reclaim the old term; it rejoins as a follower and obtains a fresh snapshot.
 5. If no connected participant can prove contiguous state through H, do not perform a same-epoch handoff. Wait for the former coordinator to return within the D-068 reconnect window. If the coordinator cannot return and no valid replica exists, close the live epoch for shared mutations and require a fresh D-039 reconciliation from eligible saved WorldStates. Do not promote the relay's legacy Team.state or another participant's arbitrary older save as canonical.
@@ -441,7 +441,7 @@ This requires changes beyond the current Anchor queues, which lack connection-ge
 
 ### Open implementation/design details
 
-This proposal does not decide the reconnect grace-period duration (D-068), durable representation of event idempotency outcomes, exact snapshot chunking/size limits, or cadence/encoding of area-clock updates. D-069's single sequence and D-070's primary/backup plus verified-checkpoint fallback policy are owner-approved. The snapshot publisher and two-layer serialization fence remain technical proposals. Remaining engineering work includes initial coordinator assignment if the D-034 startup flow does not already define it, backup selection/replacement and eligibility, backup lag/catch-up and durable acknowledgement ordering, checkpoint identity/verification and retention, degraded-mode signalling, durable event-ID outcome retention, snapshot chunking/size limits, area-clock update cadence, and D-068 grace-period/race handling. The player-facing choice between indefinite pause and a recovery path is resolved by D-070.
+This proposal does not decide the reconnect grace-period duration (D-068), final durable representation of event idempotency outcomes, the latest-snapshot size/framing cap, or cadence/encoding of area-clock updates. D-069's single sequence and D-070's primary/backup plus verified-checkpoint fallback policy are owner-approved. The snapshot publisher and two-layer serialization fence remain technical proposals. RFC-004's D-071 reconciliation now proposes one volatile latest full WorldState snapshot per relay team rather than a retained event tail or chunked transfer. Remaining engineering work includes initial coordinator assignment if the D-034 startup flow does not already define it, backup selection/replacement and eligibility, durable acknowledgement ordering, checkpoint identity/verification and retention, degraded-mode signalling, mixed-event outcome recovery, worst-case snapshot measurement, area-clock update cadence, and D-068 grace-period/race handling. The player-facing choice between indefinite pause and a recovery path is resolved by D-070.
 
 No Shipwright source, Anchor protocol, HarkinianPad integration, build, or runtime behavior is changed or authorized by this design draft.
 
