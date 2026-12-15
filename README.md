@@ -40,7 +40,7 @@ Read only:
 | `OPEN_QUESTIONS.md` | Unresolved owner choices and technical questions only. |
 | `FEATURE_RFCS.md` | Index and status of technical proposals. |
 | `RFC-001_SAVE_SCHEMA.md` | Approved WorldState/PlayerState schema for TASK-002; amendments are recorded separately until approved/applied. |
-| `RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md` | Unapproved proposal for permanent consumed-claim owner/event identity and mixed-event recovery metadata. |
+| `RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md` | D-072-approved schema direction for permanent claim identities and critical-event recovery metadata; exact encoding/version/migration remain draft and no implementation is authorized. |
 | `ROADMAP.md` | Proposed milestone order; not task authorization. |
 | `REPO_MAP.md` | Repository roles, source pins, important paths, and boundaries; re-verify moving refs. |
 | `SAVE_SYSTEM_AUDIT.md` | Completed TASK-001 save-system evidence and source references. |
