@@ -34,8 +34,8 @@ See `DECISIONS.md` for owner-confirmed rules, `SESSION_STATE_MODEL.md` for the s
 - AI rules and efficient file-reading policy: `AI_HANDOFF.md`.
 - Confirmed requirements: `DECISIONS.md`.
 - Session architecture: `SESSION_STATE_MODEL.md`.
-- Canonical event replication and recovery: `RFC-004_SHARED_EVENTS_CHECKPOINTS.md` (Draft; no implementation authorization).
-- Mandatory independent pre-implementation review: `CLAUDE_FEASIBILITY_REVIEW_PACKET.md` (prepared under D-071; Claude assessment and owner consideration still pending).
+- Canonical event replication and recovery: `RFC-004_SHARED_EVENTS_CHECKPOINTS.md` (D-072-reconciled Draft; simulator and all implementation still unauthorized).
+- Independent feasibility gate: both D-071 Claude reviews have been received and considered; owner choices are recorded in D-072. The next candidate is the host-only simulator in RFC-004 §13, which still requires explicit authorization.
 - Current source pins/roles: `REPO_MAP.md` (re-check live before implementation).
-- Save evidence and current schema proposal: `SAVE_SYSTEM_AUDIT.md`, `RFC-001_SAVE_SCHEMA.md`.
+- Save evidence and current schema direction: `SAVE_SYSTEM_AUDIT.md`, `RFC-001_SAVE_SCHEMA.md`, and the D-072-approved-but-not-implemented A9 amendment.
 - Platform/build, tests, unresolved questions: `BUILD_MATRIX.md`, `BUILD_HISTORY.md`, `TEST_MATRIX.md`, `OPEN_QUESTIONS.md`.
