@@ -35,19 +35,16 @@ Proposed record:
   "claimId": "stable-location-id",
   "origin": "coop-event",
   "claimantParticipantId": "32-lowercase-hex",
-  "eventId": "participant-id:128-bit-random-nonce",
-  "sessionEpoch": "opaque-epoch-id",
-  "sessionSequence": 123,
-  "resultingSemanticDigest": "sha256-hex"
+  "eventId": "participant-id:128-bit-random-nonce"
 }
 ```
 
 Rules:
 
 - `claimId` is a stable ID from a reviewed, versioned location catalogue. Its mapping to the legacy source field/scene/flag is explicit; do not derive it from actor runtime addresses, display names, or a non-unique scene ID alone.
-- A `coop-event` record requires claimantParticipantId, eventId, source epoch/sequence, and the resulting semantic identity. The claimant is the participant whose personal reward belongs to that globally consumed location.
+- A `coop-event` record requires claimantParticipantId and eventId. The claimant is the participant whose personal reward belongs to that globally consumed location and must match the event origin encoded by the eventId. Keep source epoch/sequence and resulting semanticDigest in the separate operational outcome ledger, not in the permanent semantic claim record.
 - `claimId` is unique in one campaign. Exact duplicate records from replicas deduplicate by the full event identity. Same claimId with conflicting co-op event identities is a reconciliation conflict; do not silently choose one, discard either personal reward, or invent an owner. The conflict must block acceptance of a canonical result until resolved under an explicitly reviewed field-specific recovery rule.
-- The record contains no inventory, reward amount, key count, health, or other PlayerState value.
+- The permanent record contains no inventory, reward amount, key count, publication watermark, digest, or private PlayerState delta. Its stable semantic fields are claimId, origin kind, claimantParticipantId, and eventId. This avoids a self-referential semanticDigest and keeps changing session publication metadata out of the permanent claim projection.
 - Existing `world.scenes` category-B bits and `world.gsConsumed` may remain as legacy/runtime compatibility projections, but they must agree with the claim registry for all new co-op events. The registry is the authority for claimant/event recovery. The exact projection/migration logic must be specified before implementation.
 - In individual Skulltula mode, a later participant's token claim remains personal P-only. The first claim's mode-lock side effect is still a mixed event, but it is not represented as a globally consumed location unless the selected mode is shared.
 
@@ -106,6 +103,7 @@ Rules:
 - The record is not ordinary player progress, not a W claim, and not a D-039 merge input. PREPARED alone never proves that either side committed.
 - On a proven COMMITTED outcome, the origin applies the private redo and canonical WorldState mirror in one local atomic save. On a proven ABORTED outcome, it discards the redo. If no outcome can be proven, it preserves the evidence and blocks the affected P fields pending the owner-reviewed recovery UX.
 - At most one unresolved mixed critical transaction is allowed per participant, bounding private pending storage.
+- The supported save-copy operation must refuse while a local PREPARED transaction is unresolved. After finalization, a normal copy regenerates playerId under A4; permanent campaign claim ownership remains attached to the original claimant and is not rewritten to the copied save.
 
 ### 2.4 Replication outcome ledger
 
@@ -141,7 +139,7 @@ Proposed shape:
 Rules:
 
 - It contains transaction identity, digest, sequencing, durability, and publication metadata only. No PlayerState content, private redo, inventory, reward value, key count, or U/T.
-- It is excluded from D-059 semantic WorldState digest because it is operational outcome metadata, not campaign semantics. It is included in the exact full-snapshot payload/checkpoint integrity digest.
+- It is excluded from D-059 semantic WorldState digest because it is operational outcome metadata, not campaign semantics. It is included in the exact full-snapshot payload/checkpoint integrity digest. The permanent `world.claims` owner/event identity is included in the semantic WorldState projection; its epoch, sequence, and resulting digest stay only in this ledger.
 - It is persisted with primary and backup snapshots and included in every full snapshot while an origin outcome remains unresolved. Asynchronous mirrors may also persist it; they do not become part of the protected commit quorum.
 - It remains pinned until the origin confirms that its local P+W finalization was atomically saved (`ORIGIN_FINALIZED`). After acknowledgement it may be compacted from future snapshots. Permanent `world.claims` owner identity remains.
 - D-039 does not merge replication metadata as campaign progress. Recovery may inspect and compare independently verified outcome receipts as evidence for resolving local PREPARED records and claim ownership. Conflicting or missing evidence must fail closed, not be interpreted as commitment.
