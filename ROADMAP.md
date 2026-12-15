@@ -2,6 +2,20 @@
 
 This is an ordering proposal based on the confirmed decisions and current repository audit. It is not authorization to begin every phase without review.
 
+## Current pre-implementation feasibility checkpoint — 2026-12-15
+
+D-071's two independent Claude reviews have been received and considered. D-072 records the owner's accepted R2 dispositions, and RFC-004/A9 now reflect the paper reconciliation. This satisfies the independent review gate for the current design checkpoint; it does **not** authorize implementation.
+
+The next candidate milestone is the deterministic host-only crash-state simulator specified in RFC-004 §§10 and 13. It must prove the expanded safety cases and conditional liveness before any event protocol is implemented. It requires its own explicit authorization and should not modify Shipwright, Anchor, or HarkinianPad.
+
+After simulator results are reviewed, separately authorize and prove:
+1. TASK-004 durable split-save writer and recovery (Checkpoints 5 and 6), including power-loss flush semantics and verified `.prev`.
+2. A minimal gameplay-hook spike (one small-key door plus one chest) to verify every relevant reward/spend is intercepted and the synchronous hook cost is practical.
+3. A fixed-primary two-client development prototype with a self-hosted relay, after choosing one common desktop/iOS source line and completing platform/lifecycle prerequisites.
+4. D-039 claim/merge coverage, then backup promotion/failover, clocks, and boss work in later stages.
+
+Automatic failover may be omitted only from the first development-playable milestone; primary loss then gates shared play pending D-070 recovery. The complete design still targets automatic failover. Do not begin any stage from this roadmap without explicit authorization.
+
 ## Phase 0 — Baseline and reproducible test setup
 
 - Pin and document the exact Shipwright, libultraship, HarkinianPad, and Anchor revisions used by each build.
