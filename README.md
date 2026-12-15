@@ -23,7 +23,7 @@ Read only:
 | Shared-world/session design | `SESSION_STATE_MODEL.md`, `OPEN_QUESTIONS.md`, relevant RFC in `FEATURE_RFCS.md`, `TEST_MATRIX.md` |
 | Canonical event durability and recovery | `RFC-004_SHARED_EVENTS_CHECKPOINTS.md`, `DECISIONS.md`, `SESSION_STATE_MODEL.md` |
 | Independent pre-implementation review | `CLAUDE_FEASIBILITY_REVIEW_PACKET.md` plus every linked source/RFC/evidence document |
-| Save architecture/schema | `SAVE_SYSTEM_AUDIT.md`, active save RFC (currently `RFC-001_SAVE_SCHEMA.md`) |
+| Save architecture/schema | `SAVE_SYSTEM_AUDIT.md`, approved `RFC-001_SAVE_SCHEMA.md`, and any linked unapproved amendment proposal such as `RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md` |
 | Source/code implementation | `REPO_MAP.md`, relevant audit/RFC, `DECISIONS.md`, `TEST_MATRIX.md`; check source pins live |
 | Platform/build work | `BUILD_MATRIX.md`, `REPO_MAP.md`, `BUILD_HISTORY.md`, `TROUBLESHOOTING.md` |
 | Testing or regression work | `TEST_MATRIX.md`, relevant RFC/task report; update build/troubleshooting logs when applicable |
@@ -39,7 +39,8 @@ Read only:
 | `SESSION_STATE_MODEL.md` | Narrative model of world/player ownership and session flow. |
 | `OPEN_QUESTIONS.md` | Unresolved owner choices and technical questions only. |
 | `FEATURE_RFCS.md` | Index and status of technical proposals. |
-| `RFC-001_SAVE_SCHEMA.md` | Detailed WorldState/PlayerState schema proposal for TASK-002. |
+| `RFC-001_SAVE_SCHEMA.md` | Approved WorldState/PlayerState schema for TASK-002; amendments are recorded separately until approved/applied. |
+| `RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md` | Unapproved proposal for permanent consumed-claim owner/event identity and mixed-event recovery metadata. |
 | `ROADMAP.md` | Proposed milestone order; not task authorization. |
 | `REPO_MAP.md` | Repository roles, source pins, important paths, and boundaries; re-verify moving refs. |
 | `SAVE_SYSTEM_AUDIT.md` | Completed TASK-001 save-system evidence and source references. |
