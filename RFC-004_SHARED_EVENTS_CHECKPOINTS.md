@@ -730,3 +730,105 @@ This remains a technical proposal and does not authorize source changes, Anchor 
 | Relay deployment | No paid/always-on campaign database requirement; Anchor is temporary session infrastructure. | Self-host a relay fork for development; production hosting remains open. | **Development option only.** No hosting provider or permanent server selected. | Decide hosting before implementing/testing the modified relay beyond local development. |
 
 D-020 shared-boss requirements remain unchanged. Deferring their implementation is sequencing, not removal of the feature.
+
+## 13. D-072 owner-approved R2 reconciliation — 2026-12-15
+
+This section records the owner's disposition of Claude's second independent feasibility review. It is normative for this draft and **supersedes any contradictory earlier wording** in §§3.1–3.3, 5.1–5.5, 7.1, 8.2–8.5, 10–12. It does not turn this RFC into implemented or fully implementation-ready code/protocol. D-034, D-039, D-059, D-060, D-069, and D-070 remain in force except for the narrow D-072 in-flight backup-loss rule below.
+
+### 13.1 Claim registry is a set of claimant/event identities
+
+The permanent `world.claims` model is not one exclusive record per `claimId`. It is a set of distinct records for a location:
+
+- Exact identity: `(claimId, claimantParticipantId, eventId)`.
+- D-039 unions claim sets and deduplicates exact identities only. Distinct claimant/event records for one location coexist and do not block reconciliation.
+- The consumed-location result is monotonic: any valid co-op claimant record or approved legacy-import seed keeps the location consumed.
+- A legacy-import seed remains explicit provenance with no fabricated claimant or event ID. A co-op claim may be added alongside it; preserve the legacy evidence.
+- Personal rewards remain local to the PlayerState of the event's claimant. Never copy a reward or private delta to another participant, and do not use D-060 to choose a claimant.
+
+This rule resolves the former §3.2 and §8.3 language that treated two event identities for one claim ID as a D-039 blocker.
+
+### 13.2 Durable primary candidate and generic critical-event outcome ledger
+
+A9's schema direction is owner-approved by D-072, with these required additions:
+
+1. `replication.pendingPrimaryCandidate` is a primary-local durable slot for the single in-flight canonical candidate. It stores the immutable event identity, source epoch/sequence, coordinator term and backup-assignment generation, event descriptor digest, base semantic digest, result semantic digest, and either the complete candidate WorldState or an exact bounded durable staging representation from which that same candidate can be reconstructed and verified. It is not copied as a primary-only role record to mirrors.
+2. `replication.pendingCriticalEvents` is the replicated operational outcome ledger for every unresolved critical shared event, including WorldState-only and mixed PlayerState/WorldState events. It includes enough stable identity and verified commit/abort status to resolve retries and recovery: event ID, origin participant, source epoch/sequence, coordinator term/assignment identity, descriptor digest, base/result semantic digests, primary/backup durable status, and terminal/pending outcome.
+3. `pendingMixedOutcomes` may remain as a subset/view for mixed events, but it is not the only ledger and may not omit WorldState-only critical outcomes.
+4. The origin's private PREPARED record contains its private PlayerState redo and remains local. No private PlayerState value/delta appears in WorldState, the candidate snapshot, or the replicated outcome ledger.
+5. Operational outcomes are excluded from the D-059 semantic WorldState digest. Permanent claim identities are semantic and are included.
+
+Only one unresolved critical event per origin is allowed at a time, consistent with §3.2. The canonical sequencer serializes event commit order. Exact record encoding, schema version numbers, compatibility fingerprint changes, bounded descriptor/redo allow-lists, and migrations remain to be finalized in A9 before implementation.
+
+### 13.3 D-039 carries unresolved operational outcomes across sessions
+
+Ordinary D-039 start/recovery, not just special D-070 failover recovery, must collect operational event evidence from every eligible compatible participant's valid current and `.prev` save.
+
+- Union and deduplicate records by stable event identity; preserve source epoch, source sequence, event ID, descriptor/base/result digests, and status.
+- Carry unresolved records forward as operational recovery evidence until the origin durably finalizes or explicitly abandons the event. Do not rewrite the source identity to the new epoch.
+- This ledger union is separate from semantic WorldState merge and does not become campaign progress or coordinator authority.
+- Keep the private PlayerState redo private to the origin. A proven COMMITTED receipt enables that origin to atomically apply its local PlayerState delta and WorldState mirror; a PREPARED record alone never proves commit.
+
+### 13.4 Explicit abandonment and conditional liveness
+
+A PREPARED record that remains unprovable after D-070/D-039 recovery may be explicitly abandoned by the affected participant, but not silently timed out:
+
+1. Fence the old session/term and inspect all available evidence across origin, primary, backup, mirrors, and valid current/`.prev` chains.
+2. Present a user-visible explanation of the unresolved event and the consequences. Require explicit participant choice to abandon.
+3. Persist a terminal `ABANDONED_UNPROVEN` tombstone with the original event identity/source epoch/sequence; carry it across future sessions. Stale late evidence may not automatically replay it. Contradictory newly recovered evidence requires an explicit reconciliation case.
+4. Reserve only the exact resource/amount implicated by the pending event, not the entire inventory or numeric field. Do not infer generic key debit/refund behavior or reverse a shared-world effect; an event-specific policy is required for those consequences.
+
+The liveness property is conditional on eventual evidence/device/network recovery or explicit participant abandonment. If neither occurs, the system may retain a scoped unresolved reservation rather than invent an outcome. Safety takes precedence over unconditional liveness.
+
+### 13.5 In-flight backup loss: exact primary roll-forward
+
+The existing normal rule remains: before a critical event begins, use primary plus a fully caught-up designated backup; if none is eligible, enter visibly degraded primary-only mode rather than waiting indefinitely.
+
+For a backup that becomes unavailable **after** an event has begun, the primary may roll the same event forward in primary-only degraded mode only if its immutable candidate is already durably prepared and verified on the primary. The relay must revoke/fence the old backup-assignment generation. The primary then commits and publishes exactly the same event ID, sequence, descriptor, base digest, candidate snapshot, and result digest. It cannot substitute a new event or a different candidate.
+
+An acknowledgement arriving later from the revoked backup assignment is not a live backup-role acknowledgement. The underlying independently verifiable durable record may be retained as evidence or another replica, but cannot change the selected outcome or authorize a different candidate. This is a narrow D-070 in-flight exception; it does not permit a primary to invent a candidate after losing its only prepared copy.
+
+### 13.6 Backup committed at H+1 while relay still accepts H
+
+A backup may be promoted one canonical event ahead of the relay only when its durable COMMITTED record proves the exact H-to-H+1 chain in the same session epoch: event ID, source/base semantic digest, sequence, candidate/result semantic digest, and applicable term/assignment identity must all match the prepared transaction. Fence the former primary and old coordinator term first.
+
+In this exact case, do not overwrite the backup's committed H+1 with relay H. Promote the already-durable H+1 candidate and republish that exact snapshot under the new coordinator term before accepting H+2. Any mismatch or missing durable proof falls back to D-070's verified-checkpoint/D-039 recovery; no best-effort merge is allowed to masquerade as this exact promotion case.
+
+### 13.7 Epoch-local ordering and common checkpoint identity
+
+- Compare `sessionSequence` only inside the same exact `sessionEpoch`. Sequences from separate epochs are incomparable, including concurrent branches that happen to have similar numeric values. D-039 merges all eligible compatible participant inputs across such histories.
+- Common checkpoint identity is `(campaignId, sessionEpoch, compatibilityFingerprint, sessionSequence, semanticDigest)`. Require independent durable copies of the same semantic checkpoint identity; do not require byte-identical snapshot-payload hashes across devices.
+- A snapshot-payload digest remains a local integrity/transport check for that exact serialized payload and is not a cross-device semantic equality key.
+- `semanticProjectionV1` must include permanent `world.claims` claimant/event identities. They affect shared campaign meaning and must change the semantic digest.
+
+### 13.8 Relay cache loss is a new-epoch recovery condition
+
+For an already active session epoch, a missing or corrupt relay latest-snapshot cache means the relay's accepted watermark is unknown. Fence/close the old epoch and run D-039 recovery in a new epoch. A healthy primary, backup, or mirror may not repopulate a blank relay cache from its own state. This aligns with RFC-002 Step 3 and overrides the earlier §8.5 permission for a healthy primary to capture a replacement snapshot after active-cache loss. A sequence-0 baseline is allowed only after a new D-039 session has been completed and accepted.
+
+### 13.9 Required simulator additions and liveness checks
+
+Add simulator scenarios for all of the following, in addition to the crash boundaries already in §10:
+
+- Two split-group claimants for the same location; exact duplicate replay; legacy-import seed plus co-op claim; D-039 set union.
+- PREPARED event without proof; exhaustive available-evidence pass; explicit abandonment; tombstone surviving new-epoch D-039; late/contradictory evidence; only the implicated resource is reserved.
+- Backup loss after primary prepare; assignment-generation fencing; primary exact-candidate roll-forward; old backup's late acknowledgement.
+- Durable backup H+1 while relay remains at H; exact proof validation; promotion and republish without regressing to H.
+- W-only critical event and mixed event both represented in `pendingCriticalEvents`; primary prepared-candidate durability; all origin roles.
+- Unresolved event carried through ordinary D-039; source epoch/sequence preserved; private PlayerState redo never copied.
+- Incomparable cross-epoch sequence values; common checkpoint identity with different local payload digests but the same semantic identity; `world.claims` changes semantic digest; relay active-cache loss cannot be refilled from a healthy primary.
+- Crash, torn-write, dropped/late/duplicated/reordered message, stale term, and stale assignment-generation injection at every new transition.
+
+The simulator must check both safety invariants and conditional liveness assumptions. It may not manufacture a commit/abort, personal reward, or claim owner to make a test pass.
+
+### 13.10 Resolved owner choices and remaining limits
+
+D-072 resolves the owner choices formerly left open in §§11–12:
+
+- Category-B ordinary rupee/ammo/refill outcomes remain critical; no durability weakening is approved.
+- A fixed-primary first development-playable prototype may omit automatic failover; primary loss gates shared play pending D-070 recovery. Automatic failover remains a later complete-design target.
+- Self-hosted Anchor is approved for local development/testing; production relay hosting remains open, with no paid always-on service requirement.
+- The zero-loss promise is conditional on at least one valid durable copy surviving. Protected mode expects primary and backup; degraded mode has only primary.
+- The approximate 65 KB full-snapshot estimate is below the proposed 1 MiB cap but is not measured. Benchmark finalized worst-case fixtures before protocol implementation.
+
+The Claude R2 report did not repeat the round-1 source audit. Its source-related findings retain the evidence and moving-branch caveats documented in the review packet; reverify live pins and obtain a common desktop/iOS source line before cross-platform implementation.
+
+This RFC remains a design draft. The next candidate is the host-only deterministic simulator; it, TASK-004 Checkpoints 5/6, gameplay-hook spikes, protocol/relay work, builds, and platform tests each require explicit authorization before execution.
