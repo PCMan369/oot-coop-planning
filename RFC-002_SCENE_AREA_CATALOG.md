@@ -565,3 +565,7 @@ No Shipwright source, Anchor protocol, HarkinianPad integration, build, or runti
 6. Verify that every participant who can occupy the same logical area observes compatible effective time settings/rates. Where room settings differ, decide whether the grouping is wrong or a deterministic shared-rate rule is required.
 7. Verify room transitions and later entrants cannot reset an already occupied area's shared `dayTime` through a local room-load command; the accepted D-063 behavior requires adoption of the occupied area's active clock after setup.
 8. Keep every scene/layer/room grouping change versioned in the area catalogue. Do not start implementation from the provisional rows above.
+
+## D-072 alignment — active relay cache loss
+
+D-072 confirms the strict cache-loss rule already stated in the foreground-resynchronization barrier above: if an already-active epoch's relay latest-snapshot cache is missing or corrupt, treat the relay's accepted watermark as lost, fence/close the old epoch, and start a new epoch through D-039. The primary, backup, or any participant mirror must not repopulate the blank relay cache from local state. A sequence-0 baseline may be published only after the new D-039 session has been accepted. This section is a cross-reference to D-072 and does not authorize relay changes.
