@@ -352,3 +352,8 @@ The task is to deliver the report only. After the report is complete:
 4. Wait for explicit owner authorization before starting any co-op implementation task.
 
 **This is the D-071 gate. Passing the review does not authorize implementation.**
+
+
+## Post-review source-pin erratum — 2026-12-14
+
+The source-pin concern in the original review packet was incorrect. HarkinianPad's `sources.lock.json` at `e0d0b63e59340627034c7ae11ae8e840a30bed34` contains the valid 40-character Shipwright commit `ad4168a4e46be941e51965c6b9ad7ad891310030`, and GitHub resolves that commit. The malformed 41-character value appeared in planning-document text, not in the lockfile. Claude's feasibility report correctly identified this. The active RFC-002 and RFC-004 references have been corrected; this note preserves the original packet history while marking the pin finding as resolved.
