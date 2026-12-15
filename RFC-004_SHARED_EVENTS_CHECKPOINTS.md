@@ -634,10 +634,10 @@ This is a **design specification for a future host-only deterministic simulator*
 ### 10.1 Abstract actors and stores
 
 - **Origin O:** prior PlayerState/WorldState, private PREPARED redo record, and local resolved-event marker. The private delta is never visible to Primary, Backup, Relay, or mirrors.
-- **Primary P:** prior canonical WorldState, prepared candidate/outcome, and committed snapshot.
-- **Backup B:** canonical replica plus PREPARED/COMMITTED outcome state. COMMITTED exists only after durable write, flush, read-back, and digest verification.
+- **Primary P:** prior canonical WorldState, the durable primary-local `replication.pendingPrimaryCandidate` slot (including exact candidate payload/staging identity), generic pending critical-event outcomes, and committed snapshot.
+- **Backup B:** canonical replica plus PREPARED/COMMITTED generic critical-event outcome state. COMMITTED exists only after durable write, flush, read-back, and digest verification; a durable H+1 candidate may be one event ahead of relay H.
 - **Relay R:** volatile sessionEpoch/term, accepted H/semanticDigest/payloadDigest, and one latest complete snapshot. Relay restart clears R.
-- **Mirrors M:** each participant's last durably saved full W snapshot and pending-outcome ledger. Mirrors do not join the protected commit quorum.
+- **Mirrors M:** each participant's last durably saved full W snapshot and generic pending-critical-event ledger. Mirrors do not join the protected commit quorum and never receive another participant's private P redo.
 
 The simulator must distinguish volatile and durable state. Crash discards volatile state but retains successfully completed durable writes. Failed/torn writes recover only from the last valid current/.prev chain. Delivery, loss, duplication, delay, and reordering must be independently injectable.
 
@@ -646,14 +646,14 @@ The simulator must distinguish volatile and durable state. Crash discards volati
 1. A mixed event cannot commit without origin PREPARED, primary durable candidate, and backup verified durable COMMITTED (or the explicitly marked D-034 primary-only degraded path).
 2. No critical shared effect is published before required durability.
 3. PREPARED alone never proves commitment or grants a personal reward/key delta.
-4. Every durable globally consumed claim carries claimantParticipantId + eventId; an anonymous consumed bit cannot survive co-op recovery.
+4. Every new co-op globally consumed claim carries claimantParticipantId + eventId. An approved legacy-import seed is explicitly tagged and carries neither; a bare anonymous consumed bit cannot survive co-op recovery. Distinct claimant/event records for one claimId coexist and D-039 unions them, deduplicating exact identities only.
 5. Origin P delta is applied at most once and only with matching commit proof; P and that origin's W mirror update in one local atomic save.
-6. An ACK timeout is UNKNOWN/IN_DOUBT unless authoritative durable outcome is recovered; it is never silently ABORTED.
+6. An ACK timeout alone is UNKNOWN/IN_DOUBT, never ABORTED. The only in-flight backup-loss exception is D-072 roll-forward of the exact already-durable primary candidate after revoking/fencing the old backup assignment; otherwise recover using D-070 without inventing an outcome.
 7. The same eventId/descriptor resolves to the same outcome/sequence. Changed descriptor, old term/generation, or stale sequence fails closed.
 8. Relay accepts only the next primary sequence; recipients may apply a newer full snapshot after missing intermediate snapshots.
-9. A backup is promotable only after durable read-back verification of the exact relay latest sequence and both semantic/payload digests.
-10. Relay restart cannot reconstruct a former watermark from client claims or stale queues; it requires D-039 and a new sessionEpoch.
-11. A mixed outcome remains resolvable until origin finalization; permanent claim identity remains after temporary outcome compaction.
+9. A backup is promotable only after exact durable proof: either it matches relay H, or it holds the specifically permitted committed H+1 chained from relay H. Validate each local payload digest independently; cross-device promotion identity is semantic checkpoint/event identity, not payload-digest byte equality.
+10. Loss/corruption of an active relay latest-snapshot cache loses the accepted watermark. Fence/close the old epoch and require D-039 in a new sessionEpoch; no primary, backup, or client may refill the blank active cache from local state.
+11. Every unresolved critical event (W-only or mixed) remains in the generic outcome ledger and carries through ordinary D-039. Mixed P+W outcomes remain until origin finalization or explicit D-072 abandonment; `ABANDONED_UNPROVEN` tombstones survive later sessions. Permanent claim identities remain after temporary outcome compaction.
 12. No path copies another participant's PlayerState or U/T.
 
 ### 10.3 Crash/fault matrix
@@ -668,7 +668,7 @@ The simulator must distinguish volatile and durable state. Crash discards volati
 | B2 | Backup COMMITTED write fails/torns before durable verification | No BACKUP_COMMITTED ACK; no publication; exact retry is safe. |
 | B3 | Backup COMMITTED succeeds, ACK is lost | Query/retry returns same outcome; no new ID/sequence or double-apply. |
 | B4 | Primary crashes after backup COMMITTED but before primary finalization | Backup can prove exact H+1 event and publish after safe promotion. |
-| B5 | Backup becomes unavailable after COMMITTED write but before ACK arrives | Event is IN_DOUBT; no silent abort/degraded conversion; recover exact outcome or D-070 epoch recovery. |
+| B5 | Backup becomes unavailable after COMMITTED write but before ACK arrives | If primary has the exact durable candidate, revoke/fence backup assignment and roll forward that same event in degraded mode; otherwise remain IN_DOUBT and use exact evidence/D-070 recovery. A late old-generation ACK is not a live backup ACK. |
 | P3 | Primary finalization write fails after backup COMMITTED | Primary does not publish; backup retains outcome and may promote. |
 | R1 | Relay rejects publication before accepting it | Primary retries identical full snapshot; no duplicate event. |
 | R2 | Relay accepts snapshot, then primary crashes before all clients receive it | Backup/relay latest snapshot allow exact resync; no partial apply. |
@@ -677,17 +677,28 @@ The simulator must distinguish volatile and durable state. Crash discards volati
 | O3 | Origin misses broadcast and restarts with PREPARED present | Match COMMITTED outcome in current snapshot/available saves; atomically apply P+W once. |
 | O4 | Origin crashes during local finalization | Recovery yields prior+PREPARED or complete P+W, never partial P-only/W-only. |
 | O5 | Origin finalizes but ACK is lost | Duplicate certificate is a no-op; ledger retained until safe compaction. |
-| M1 | Mirror durably saved committed snapshot/outcome; primary+backup later unavailable | D-039 pre-pass recovers claimant/event identity and matching origin redo. |
-| M2 | No available save has matching commit proof | PREPARED alone is not progress; do not infer personal reward or anonymous consumed claim; preserve unresolved evidence. |
+| M1 | Mirror durably saved committed snapshot/outcome; primary+backup later unavailable | D-039 pre-pass recovers canonical claim/outcome evidence. The origin later matches its own private PREPARED record and atomically finalizes P+W; the mirror never contains the private redo. |
+| M2 | No available save has matching commit proof | PREPARED alone is not progress; do not infer a personal reward or new co-op claim. Carry unresolved evidence; abandonment is permitted only through the D-072 participant-confirmed tombstone procedure. |
 | M3 | Category-B pickup is in a mirror | Merge preserves claimantParticipantId/eventId; only claimant's device finalizes P reward. |
 | M4 | Key spend opens shared door and origin is not primary | Shared door outcome and private key redo bind to same eventId; no key loss/duplicate spend. |
 | M5 | Split groups contain distinct committed claim records for the same claimId, including legacy-import plus co-op-event evidence | Preserve all claimant/event identities and legacy provenance; D-039 unions the set and deduplicates exact identities only; personal rewards remain with their origin participants. |
+
+| P4 | Primary crashes/torn-writes while writing `pendingPrimaryCandidate` | Recover only the last verified primary snapshot; no backup commit/publication unless the complete candidate identity and payload verify. |
+| W1 | W-only critical event has no origin PREPARED record | Primary and backup persist it in `pendingCriticalEvents`; no mixed P redo is fabricated. |
+| M6 | Split groups contain exact duplicate plus distinct claimant records for one location | D-039 set-unions by exact `(claimId, claimantParticipantId, eventId)`; keep distinct records and legacy-import provenance; location remains consumed. |
+| M7 | Unresolved W-only or mixed event exists when ordinary D-039 starts a later session | Union/deduplicate the generic ledger from eligible current/.prev saves; preserve original source epoch/sequence; carry it into new session metadata, separate from semantic W merge. |
+| M8 | PREPARED event remains unprovable after all available evidence is inspected | Fence old epoch; explicit participant abandonment writes `ABANDONED_UNPROVEN`; reserve only implicated resource and carry tombstone into later D-039 sessions; late stale evidence cannot auto-replay. |
+| B6 | Backup has durable COMMITTED H+1 while relay remains at H and primary fails | Verify exact same-epoch event/base/result/sequence/term/assignment chain; fence old primary; promote and republish the identical H+1 state under new term, never overwrite it with H. |
+| F5 | Active relay latest-snapshot cache is missing/corrupt while primary remains healthy | Treat accepted watermark as lost; fence/close epoch and run D-039 in a new epoch; primary may not refill cache. |
+| C3 | Two valid histories have different sessionEpoch values and overlapping/high sequence numbers | Treat sequences as incomparable; D-039 reconciles all eligible compatible saves, never choose globally highest sequence. |
+| C4 | Two devices store same semantic checkpoint identity with distinct local payload digests | Accept as common semantic checkpoint only after each local payload independently verifies; do not require payload-digest equality. |
+| C5 | Permanent `world.claims` claimant/event identity changes while all other projected fields remain constant | Semantic digest changes; operational pending-ledger changes alone do not change semanticDigest but do change exact payload digest. |
 | D1 | No backup installed before new event | Primary-only D-034 write is marked degraded; do not claim two-device protection. |
 | D2 | Backup disappears during event with unknown commit ACK | If primary has a durable verified candidate, fence the old backup-assignment generation and roll forward that exact event in primary-only degraded mode; otherwise remain IN_DOUBT and recover without inventing an outcome. |
-| F1 | Primary fails while backup matches relay latest snapshot | Fence old term, verify candidate durable state, promote once, continue at next sequence. |
-| F2 | Backup behind but relay has complete latest snapshot | Candidate persists exact cached snapshot; promote only after BACKUP_READY. |
+| F1 | Primary fails while backup matches relay H | Fence old term, verify exact durable H, promote, republish H under new term, then accept H+1. |
+| F2 | Backup behind but relay has complete latest snapshot | Candidate persists exact cached snapshot H; promote only after BACKUP_READY for H. If it instead has valid committed H+1 proof, use B6 and do not overwrite it. |
 | F3 | Primary fails and relay has no valid latest snapshot | No same-epoch promotion; D-070 checkpoint/D-039 recovery and new epoch. |
-| F4 | Relay restarts while clients hold old snapshots | Do not reconstruct watermark from clients; perform D-039 recovery. |
+| F4 | Relay restarts while clients hold old snapshots | Fence/close old epoch; do not reconstruct/refill the watermark from primary or clients; perform D-039 recovery in a new epoch. |
 | S1 | Client misses several snapshots | Apply newest valid full snapshot; no event replay required. |
 | S2 | Snapshots arrive out of order | Ignore older; reject same-sequence/different-digest; preserve P/U/T. |
 | S3 | Snapshot oversized or digest/schema invalid | Reject whole snapshot; recipient remains unsynchronized/ineligible. |
@@ -697,7 +708,7 @@ The simulator must distinguish volatile and durable state. Crash discards volati
 | X1 | Old primary/backup reconnects with stale term/generation | Fence stale role; full latest-snapshot resync; preserve P/U/T. |
 | X2 | Reuse eventId with changed descriptor/origin/epoch | Reject; no application or new sequence. |
 | X3 | U/T or unclassified raw flags appear in a candidate snapshot | Reject unauthorized projection; U/T remain local. |
-| X4 | Save-copy is requested while a local PREPARED transaction is unresolved | Refuse the copy until the event resolves; after finalization A4 may create a new participant identity without reassigning permanent claim ownership. |
+| X4 | Save-copy is requested while a local PREPARED transaction is unresolved | Refuse the copy until the outcome is finalized or explicitly abandoned. After terminal resolution, A4 may create a new participant identity without reassigning permanent claim ownership or dropping tombstone history. |
 
 ### 10.4 Required simulator output
 
