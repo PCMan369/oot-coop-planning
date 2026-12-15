@@ -1,6 +1,6 @@
 # RFC-004 — Canonical Shared-World Events, Replica Durability, Checkpoints, and Recovery
 
-**Status:** Draft — technical proposal for owner review  
+**Status:** Draft — D-071 reconciliation applied; technical proposal awaiting owner review  
 **Date:** 2026-12-14  
 **Scope:** Define the D-070 primary/backup coordinator mechanics and the verified-checkpoint fallback. This RFC is separate from RFC-002's scene/area catalogue.  
 **Authority:** D-034, D-039, D-059, D-060, D-069, and D-070 remain binding owner-approved constraints. This draft changes none of them and does not authorize implementation.
@@ -25,16 +25,16 @@ Non-negotiable constraints:
 
 The following source identities were rechecked against live branch heads on 2026-12-14:
 
-- Shipwright HarkinianPad source: PCMan369/Shipwright, branch anchor-ios-networking, commit ad4168a4e46be9419e51965c6b9ad7ad891310030.
+- Shipwright HarkinianPad source: PCMan369/Shipwright, branch anchor-ios-networking, commit ad4168a4e46be941e51965c6b9ad7ad891310030.
 - Owner-tested desktop source: PCMan369/Shipwright, branch task-004-split-save, commit 477696e33992be6fd1ae50c1c72e47cd55c8d488.
 - Anchor relay: garrettjoecox/anchor, branch main, commit 55971905898c5716d9e14896034b02d676eeda36.
 
 Relevant source files:
 
-- [Shipwright Anchor.cpp](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Anchor.cpp)
-- [Shipwright Network.cpp](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Network.cpp)
-- [Shipwright UpdateTeamState.cpp](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Packets/UpdateTeamState.cpp)
-- [Shipwright RequestTeamState.cpp](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Packets/RequestTeamState.cpp)
+- [Shipwright Anchor.cpp](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Anchor.cpp)
+- [Shipwright Network.cpp](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/soh/Network/Network.cpp)
+- [Shipwright UpdateTeamState.cpp](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Packets/UpdateTeamState.cpp)
+- [Shipwright RequestTeamState.cpp](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Packets/RequestTeamState.cpp)
 - [Anchor client.go](https://github.com/garrettjoecox/anchor/blob/55971905898c5716d9e14896034b02d676eeda36/client.go)
 - [Anchor team.go](https://github.com/garrettjoecox/anchor/blob/55971905898c5716d9e14896034b02d676eeda36/team.go)
 - [Anchor room.go](https://github.com/garrettjoecox/anchor/blob/55971905898c5716d9e14896034b02d676eeda36/room.go)
@@ -50,8 +50,8 @@ The current Anchor transport does not provide the failure detector required by D
 - Relay room inactivity cleanup is five minutes. That is room garbage collection, not coordinator failure detection, and must never be reused for role-election timing.
 
 Source references at the audited pins:
-- [Shipwright Network.cpp](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Network.cpp)
-- [Shipwright Anchor.cpp](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be9419e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Anchor.cpp)
+- [Shipwright Network.cpp](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/soh/Network/Network.cpp)
+- [Shipwright Anchor.cpp](https://github.com/PCMan369/Shipwright/blob/ad4168a4e46be941e51965c6b9ad7ad891310030/soh/soh/Network/Anchor/Anchor.cpp)
 - [Anchor server.go](https://github.com/garrettjoecox/anchor/blob/55971905898c5716d9e14896034b02d676eeda36/server.go)
 - [Anchor client.go](https://github.com/garrettjoecox/anchor/blob/55971905898c5716d9e14896034b02d676eeda36/client.go)
 
@@ -64,9 +64,9 @@ Verified constraints in the current source:
 3. The relay replaces Team.state and clears its team queue on UPDATE_TEAM_STATE. Team.queue is in memory, capped at 512 packets, and drops oldest entries on overflow. The client TCP write queue is also bounded (256 queued packets) and disconnects a client when full. The relay's maximum inbound packet is 8 MiB.
 4. Rooms, teams, cached state, and queues are in memory. A relay restart loses them; inactive rooms are cleaned up after five minutes.
 5. The current relay has no sessionEpoch/sessionSequence/coordinatorTerm enforcement or durable-backup acknowledgement protocol. Current generic team packet handling is not a canonical single-writer authorization boundary. New control handlers must derive sender identity from the authenticated server-side Client connection and team membership, not trust a JSON clientId field supplied by the packet.
-6. The existing relay queue is not a recovery log and must not be treated as one.
+6. The existing relay queue is not a recovery log and must not be treated as one. The proposed latest-snapshot cache is also volatile; after relay restart, D-039 recovery is required.
 
-Conclusion: implement a small relay control plane for identity, ordering, sender fencing, backup acknowledgements, and bounded live catch-up. Keep all campaign state and durable checkpoints on participant devices. Do not repurpose Team.state as the D-070 replica.
+Conclusion: implement a small relay control plane for identity, ordering, sender fencing, and backup acknowledgements. Replace event-tail retention and chunked catch-up with one bounded, volatile latest-canonical-WorldState snapshot per team. Participant devices remain the durable source; the relay cache is not a database. Do not repurpose the legacy whole-SaveContext Team.state as the D-070 replica.
  
 ### Stable participant identity evidence
 
@@ -187,56 +187,36 @@ The digest is an equality/integrity fingerprint, not sender authentication, a si
 Every event carries the previous accepted sequence/digest and resulting sequence/digest. The coordinator, backup, and relay reject a wrong epoch, wrong base sequence, non-contiguous sequence, or digest mismatch rather than applying around a gap.
 
 
-### 3.2 Event identity and bounded outcome retention
+### 3.2 Event identity, claim ownership, and bounded outcome retention
 
-Every critical shared event has a stable eventId created once by its origin and retained unchanged across retries and reconnects. The proposed representation remains participant identity plus a random 128-bit nonce; do not use a TCP connection ID or timestamp as event identity. The primary assigns the sessionSequence. The origin retries the same eventId and request descriptor; the primary/backup outcome records bind that ID to the assigned epoch, sequence, digest, and terminal result.
+Every critical shared event has a stable `eventId` created once by its origin and retained unchanged across retries/reconnects. Use origin participant ID plus a random 128-bit nonce, never a TCP connection ID or timestamp. The primary assigns the D-069 `sessionSequence`. Retries keep the same eventId and immutable event descriptor.
 
-The durable outcome record contains only eventId, origin participant ID, sessionEpoch, sessionSequence (when allocated), terminal outcome, resulting semanticDigest, and the minimal descriptor digest/ack metadata needed for idempotency and recovery. It never contains personal inventory, a PlayerState delta, or local U/T data.
+**Every globally consumed unique location must identify its claimant.** New co-op WorldState must not represent a category-B consumed location as a bare boolean/bit. Its canonical claim record contains a stable location/claim ID, `claimantParticipantId`, `eventId`, source `sessionEpoch`/`sessionSequence`, and commit identity. This identity is permanent for that claim and remains after temporary outcome records are compacted. It does not contain the claimant's inventory, reward amount, or private PlayerState delta.
 
-#### Exact records that must remain pinned
+**Pending mixed-outcome ledger.** Every complete canonical snapshot also carries bounded operational outcome records for mixed-critical events whose origin has not confirmed local finalization. Each record contains eventId, origin participant ID, source epoch/sequence, event descriptor digest, origin PREPARED digest, primary/backup commit identity, resulting semanticDigest, and terminal state. It contains no private PlayerState value/delta or U/T data. The ledger is excluded from D-059 semanticDigest but included in the exact snapshot-payload/checkpoint integrity identity.
 
-- Keep an unresolved in-flight critical event's exact outcome/ack state until its commit/abort and relay-publication status is definite.
-- Keep a terminal outcome for an origin until that origin explicitly acknowledges receipt/finalization. For a mixed event, its existing local-finalization acknowledgement serves this purpose. For a W-only critical event, introduce an `EVENT_OUTCOME_RECEIVED` acknowledgement after the origin has durably or safely recorded the result needed to stop retrying. A late or disconnected origin can query by the same eventId after reconnect.
-- A participant may have at most **one unresolved critical shared event outcome** at a time. Do not accept a second critical shared request from that same origin until its previous terminal outcome is acknowledged. Other participants are not blocked by this per-origin retention gate. This keeps old offline origins from generating an unlimited list of unresolved result records.
-- Preserve pinned outcomes across coordinator handoff and recovery. The primary and backup both keep the compact unresolved record; after a safe epoch recovery, retain any participant's still-pending local transaction resolution until that origin receives a definite outcome. If the exact outcome cannot be proved under the D-070 recovery rules, do not invent a commit; keep the local prepared transaction unresolved and use the established D-039 recovery semantics.
+The primary and backup retain each record until the origin's `ORIGIN_FINALIZED` acknowledgement. Complete snapshots delivered to mirrors carry the still-pending ledger, allowing any participant that later durably saves such a snapshot to help resolve an origin that missed the broadcast. Mirrors remain asynchronous; their acknowledgements do not join the protected commit quorum. For non-location mixed actions such as key spend/shared-door changes, this ledger provides the event identity that a permanent pickup claim cannot.
 
-#### Compaction after origin receipt
+#### Retention and idempotency
 
-Once the origin acknowledges a terminal outcome, the primary and backup may remove the full record from the pinned set. Keep a bounded recent-outcome cache of the **latest 256 terminal critical outcomes or the most recent 120 seconds, whichever expires first**, subject to a separate byte cap chosen during implementation measurement. This cache supports duplicate responses and diagnostics; it is not the durable campaign history.
+- Keep the exact state/ack record until commit/abort and publication status are definite.
+- Keep a mixed outcome in the replicated ledger until the origin durably applies its own P delta and canonical W mirror in one local atomic save, then acknowledges `ORIGIN_FINALIZED`.
+- A participant may have at most one unresolved mixed/critical shared outcome at a time. A different participant's event is not blocked by that per-origin limit, although the canonical sequencer still serializes commit order.
+- Preserve unresolved outcome records across handoff, snapshots, and D-070 recovery. A private PREPARED record is never merged as progress and never proves that the shared event committed.
+- A duplicate exact eventId returns its original outcome. Reusing it with another origin, epoch, or descriptor digest fails closed. Stale sequence/term/generation records cannot be replayed as new events.
+- Keep a bounded recent-outcome cache for diagnostics/retries (initial proposal: 256 outcomes or 120 seconds, whichever expires first, subject to a byte cap). It is not permanent campaign history.
 
-After an outcome leaves the recent cache:
+### 3.3 Relay latest-snapshot cache and replacement semantics
 
-- The relay/primary still enforce sessionEpoch, coordinatorTerm, connectionGeneration, backupAssignmentGeneration, and the monotonic accepted sessionSequence watermark.
-- A request carrying an already-accepted old sequence is rejected as stale and can never be applied again. A caller that no longer has an exact outcome must resync/query the current canonical watermark rather than retrying an old operation as a new event.
-- The primary never trusts a client-supplied sessionSequence; only the primary allocates it. The origin's retry keeps the same eventId and immutable descriptor. A duplicate still present in the pinned/recent table returns its stored outcome; a duplicate outside that table cannot bypass sequence/watermark validation.
-- Reusing a retained eventId with different origin, epoch, or descriptor digest is a protocol error and fails closed.
+The proposed relay holds **one complete current canonical WorldState snapshot per team** in volatile memory, alongside session identity, accepted sequence, semanticDigest, and snapshot-payload digest. It stores no event tail, replay log, per-recipient tail buffer, or permanent campaign data. The snapshot contains canonical WorldState, active occupied-area clocks, D-059 provenance, permanent claimant/event identities, and pending mixed-outcome metadata. It never contains any participant's PlayerState or local U/T.
 
-This policy retains potentially unresolved per-origin records, but caps them at one per accepted participant. Thus unresolved-outcome storage is O(session roster size), rather than O(all historical events). The maximum participant/roster size is not yet decided, so the implementation's hard global memory cap must be paired with an explicit session participant limit before implementation.
+The primary publishes a complete replacement snapshot for each accepted canonical update. The relay accepts it only when the sender is the current primary, session/compatibility and term are valid, baseSequence/baseDigest match the relay's latest accepted watermark, the new sessionSequence is exactly H+1, and the entire payload/schema/semantic digest validates. The relay atomically replaces its latest snapshot and watermark under the per-team control lock, then fans out that complete snapshot.
 
-### 3.3 Relay event-tail retention and overflow
+A client may miss intermediate snapshots: a newer complete snapshot is a full replacement and can be applied directly after validation. Clients discard older snapshots, reject same-sequence/different-digest data, and never merge partial snapshots. The relay coalesces obsolete queued snapshots for a slow recipient in favor of the newest complete state.
 
-The relay's event tail is a volatile, bounded catch-up aid only. It stores accepted canonical shared-state events and the sequence/digest metadata needed to prove contiguity. It is not durable storage, a checkpoint, or a substitute for participant replicas.
+A backup behind the relay can receive the latest full snapshot and become ready only after durable write, read-back, and exact sequence/digest verification. On primary loss, a candidate may receive that same relay snapshot and durably flush it before promotion. If the cache is absent/corrupt/unverifiable, same-epoch promotion is refused and D-070 checkpoint/D-039 recovery begins. Relay restart/room loss clears the cache; the relay is not durable storage.
 
-**Proposed initial per-team retention limits for measurement:**
-
-- At most **512 accepted canonical events**.
-- At most **4 MiB total encoded event payload bytes**.
-- At most **120 seconds of age**, measured by the relay's monotonic clock.
-- Each incoming packet remains subject to the relay's existing **8 MiB** maximum packet size. If an accepted event is larger than the tail's aggregate 4 MiB budget, it may still be relayed if it passes the normal event/packet contract, but it cannot be retained in the tail; the retained tail floor advances beyond it, so any replica that needs that event must use a fresh full snapshot while a primary is available.
-
-These are conservative starting caps, not values proven by traffic measurements. The 512 count references the existing legacy team queue's count (which currently drops oldest events and is **not safe** for this protocol); 4 MiB is below the existing 8 MiB single-packet limit; 120 seconds gives several D-034 30-second flush intervals and the proposed D-070 role-failure window. Measure real event-size/rate distributions, roster maximum, and memory on the relay before freezing them. Track both event count and encoded bytes; either bound or age can expire the oldest prefix.
-
-#### Contiguity and eviction rules
-
-1. Keep a per-team `tailFloorSequence` and `tailFloorDigest` identifying the state immediately before the first retained event, plus `tailLastSequence`/`tailLastDigest`. Every retained event must form one contiguous, verified digest chain from floor+1 through last. Do not infer continuity from array length or timestamps.
-2. When a limit is reached, evict only a complete oldest prefix and advance the floor sequence/digest atomically with that eviction. Never silently drop a middle event or retain an apparent contiguous suffix without publishing the new floor.
-3. If the oldest event is pinned by an active resync, first abort that resync explicitly with `RESYNC_GAP/RESTART_REQUIRED`, release its pin, and then evict as required. No client may apply a partial snapshot/tail and resume shared gameplay.
-4. A resync begins its recipient buffer before the primary is asked for a snapshot. Let the immutable snapshot have watermark W. Completion is valid only if every event W+1 through K is present, contiguous, digest-linked, and followed by an explicit completion marker K. If the transfer buffer overflows or ages out, discard/abort that transfer and request a **fresh snapshot at a newer watermark**; never skip missing events or claim completion.
-5. A candidate seeking same-epoch promotion after primary loss may use the tail only if its applied/durable baseline through S plus every event S+1..H is available and validates exactly against the relay's last accepted H/digest. If any required event is older than the floor, absent, oversized/not retained, or separated by a gap, refuse same-epoch promotion and follow D-070's verified-checkpoint/D-039 recovery fallback.
-6. A participant reconnecting while a primary is healthy can always request a new full snapshot; it need not fit within the historical tail. If the primary is unavailable and no replica plus complete tail proves the accepted watermark, do not attempt same-epoch recovery.
-7. Relay restart/room loss clears the in-memory tail and its watermarks; do not reconstruct them from a client-supplied value. The next session must follow D-039 recovery. A live session cannot treat tail existence as evidence that any data was durably saved.
-
-Tail limits must also be enforced across concurrent recipient resync buffers. Prefer shared references to retained event entries rather than copying each payload for each recipient. If a per-team aggregate memory budget or an active transfer limit is reached, abort/restart the affected resync with explicit gap status; do not allow memory growth to depend on the number of reconnecting clients. The hard global cap depends on the maximum session roster, which remains unresolved.
+This replaces the previous 512-event/4-MiB/120-second tail proposal and removes tail floors, prefix eviction, tail-gap recovery, and tail-overflow logic.
 
 ## 4. Role selection and eligibility
 
@@ -285,21 +265,15 @@ The ID is a stable pseudonymous save identity, not proof of a human identity or 
 
 ### 4.3 Deterministic selection and replacement
 
-Use these rules:
-
-1. Form the candidate set from the accepted live-session roster, excluding the primary and any participant currently ineligible under §4.2.
-2. Sort candidates by the raw 128-bit participantId value in ascending bytewise order (equivalent to ascending canonical lowercase hex). This is a deterministic tie-break only; the random ID has no rank, progress, trust, device-quality, or admin meaning.
-3. Try candidates in that order. A candidate that is behind can receive a canonical full snapshot at watermark W and the contiguous post-W event tail through K using RFC-002's fenced resync path. It becomes backup only after it applies the state, durably saves/verifies through K, and returns a matching readiness acknowledgement.
-4. The relay installs the candidate only under its per-team control lock and only if the current coordinatorTerm, backup assignment generation, relay accepted watermark K, and semantic digest still match. If the stream advanced during catch-up, extend the complete contiguous tail or restart snapshot/catch-up; never install a stale candidate. If catch-up or durable verification fails, mark that candidate temporarily ineligible for this appointment attempt and try the next candidate.
-5. Keep a healthy active backup. Do not preempt it merely because a lower-ID participant reconnects, a new participant joins, or the roster changes. This prevents role churn. Reconsider candidates only when the current backup becomes unavailable/ineligible or during an explicit safe handoff.
-6. If the current backup disconnects, cannot apply the stream, fails durable verification, or becomes incompatible, the relay atomically revokes its assignment and advances backupAssignmentGeneration. Acknowledgements carrying the old generation are rejected. The primary enters visibly indicated D-070 degraded-durability mode while no replacement is installed and continues under D-034's primary-only rule.
-7. Select the next currently eligible candidate in the same stable ID order. The candidate must complete a fresh canonical snapshot/tail catch-up and durable readiness check. Only after the relay atomically installs that candidate with the current generation and exact high-water/digest match does protected primary+backup acknowledgement resume.
-8. A returning former backup rejoins as an ordinary synchronized participant. It never reclaims its previous assignment automatically and cannot preempt a healthy replacement. It may be considered for a future assignment only after completing full resynchronization and a new durable readiness check.
-9. If no candidate qualifies, remain in degraded mode. Do not pause gameplay solely to fill the backup role. If the primary fails during this interval, D-070's safe-replica promotion/checkpoint recovery rules still apply; do not promote a candidate that cannot prove the relay's exact accepted state and durably flush it before promotion.
-
-Every backup readiness/acknowledgement includes both the current backupAssignmentGeneration and participantId. Every promotion or role change is fenced by the current coordinatorTerm and sequence/digest watermark. A delayed acknowledgement from a replaced backup cannot restore an obsolete assignment.
-
-Selection is deterministic without relying on join timestamps, player names, Anchor client IDs, room-admin status, save revision, or platform/device preference. One active backup is retained until it becomes unavailable; all other eligible members remain asynchronous mirrors.
+1. Form the candidate set from the accepted live-session roster, excluding the primary and participants ineligible under §4.2.
+2. Sort by raw 128-bit participantId ascending; the ID has no trust, progress, device-quality, or admin meaning.
+3. A candidate behind the relay watermark receives the relay's one complete latest canonical snapshot. Because it is a full replacement, no historical event tail or event replay is required.
+4. The candidate validates and atomically applies only WorldState/replication metadata while preserving its own PlayerState/U/T, durably writes it, reads it back, and verifies the exact epoch/sequence/semanticDigest/payloadDigest.
+5. The relay installs the candidate only under the per-team lock and only if coordinatorTerm, backupAssignmentGeneration, accepted watermark, and full snapshot identity still match. If a newer snapshot arrives during catch-up, send that newer complete snapshot and require readiness for it.
+6. Keep a healthy backup; do not preempt it because a lower-ID participant reconnects or the roster changes.
+7. If the current backup becomes unavailable, revoke its generation. If no critical event is in an ambiguous backup-commit state, the primary may enter D-070 Reduced protection while a replacement catches up. An unknown in-flight commit acknowledgement is IN_DOUBT and must be resolved before degraded-mode writes proceed.
+8. A returning former backup receives the latest complete snapshot and passes a fresh durable readiness check; it never reclaims or preempts automatically.
+9. If no candidate qualifies, remain in degraded mode. Do not pause ordinary gameplay solely to fill the backup role. Primary failure still requires D-070 safe promotion or checkpoint/D-039 recovery.
 
 ## 5. Replication and acknowledgement order
 
@@ -307,69 +281,66 @@ All canonical shared changes pass through one game-thread sequencer. A critical 
 
 ### 5.1 Critical shared event
 
-A critical shared event changes canonical WorldState and may also change one participant's PlayerState. If it changes both, the player whose personal data changes is the **event origin**. The origin is a transaction participant because their own save must durably preserve the personal side; this does not make them the canonical WorldState coordinator. A WorldState-only critical event has no personal PlayerState prepare step.
+A critical shared event changes canonical WorldState and may also change one participant's PlayerState. If both change, the participant whose P changes is the **event origin**. The origin's private data never leaves its device.
 
-Recommended flow:
+#### Normal protected-mode transaction
 
-1. The origin validates the local PlayerState preconditions and creates one stable eventId. If the event has a PlayerState effect, the origin durably writes a private `PREPARED` transaction record to its own full atomic save snapshot before the primary may commit the shared effect. The active PlayerState is not changed yet. The record contains the local redo delta/candidate, base PlayerState revision or field values, eventId, sessionEpoch, and a digest binding it to the shared event descriptor. It never leaves that device.
-2. The origin sends the primary an idempotent `ORIGIN_PREPARED` notice containing only event identity, origin participant ID, and the prepared-record digest. It does not send its PlayerState, inventory, keys, or private delta. The primary may return a receipt acknowledgement; loss of that reply does not undo or disprove the origin's durable prepare. If there is no PlayerState effect, this origin-prepare step is omitted.
-3. The primary validates the shared-world transition, reserves the next tentative D-069 sequence, and durably writes a full atomic local snapshot containing the candidate canonical WorldState and a pending event record. It does not publish or expose the candidate as committed yet.
-4. The primary sends the backup only the canonical WorldState change/snapshot, eventId, origin ID, origin-prepared digest (if any), epoch, tentative sequence, base/resulting digest, and compatibility identity. The backup verifies the contiguous base, writes the complete canonical WorldState replica and matching pending event outcome atomically, and acknowledges durable preparation. It never receives the origin's PlayerState data.
-5. The primary durably records its commit intent, then the backup durably records the matching committed state/outcome and returns an acknowledgement matching eventId, epoch, coordinatorTerm, sequence, base/resulting digest, backup assignment generation, and backup identity. The primary finalizes its own canonical WorldState snapshot and records the commit certificate. In normal mode, the event is committed only after the primary and designated backup both have durable matching records; the origin's durable PREPARED record is also required when PlayerState is affected.
-6. Only after that commit condition is met does the primary publish the event through the relay. The relay validates authenticated sender, epoch, term, contiguous sequence, and digest chain under the team control lock, then updates its accepted watermark and fans out the event. Relay acceptance is the ordered publication point, not the durability source.
-7. The commit certificate identifies the origin's prepared transaction but contains no PlayerState content. The origin applies the private PlayerState delta and updates its own WorldState mirror in one local atomic save write, then marks the transaction resolved. The finalization uses a canonical WorldState snapshot at least through the event's sequence; on reconnect it can use a later current snapshot. If the origin is offline, its durable PREPARED record remains recoverable and it finalizes on reconnect/startup after querying the authoritative outcome. The primary and backup retain the compact outcome record until the origin confirms local finalization, subject to bounded retention rules in §3.2/§11.
+1. **Origin PREPARED (mixed events only).** The origin validates private preconditions, creates a stable eventId, and durably writes a private redo record in its full atomic save before the primary can commit the shared effect. The affected P fields remain unchanged/hidden until finalization. The record binds eventId, origin participant ID, sessionEpoch, descriptor digest, base values/revision, and the private redo delta. A W-only event omits this step.
+2. **Primary PREPARED.** The primary validates the shared transition, confirms the origin's PREPARED receipt when required, allocates the next D-069 sequence, and durably writes a full atomic save containing the complete candidate WorldState and pending event record. It does not expose or publish the candidate yet.
+3. **Backup COMMITTED.** The backup verifies the primary's exact prepared event, base sequence/digest, epoch/term, origin/prepare digest, and backup assignment generation. It durably writes the complete candidate WorldState and matching COMMITTED outcome, then reads back and verifies it. If the backup is also the origin, its own P redo is applied atomically with its W replica in that same write. It returns `BACKUP_COMMITTED` only after durable verification. This is the durable backup commit record.
+4. **Primary finalization.** After receiving a valid `BACKUP_COMMITTED`, the primary atomically promotes the prepared candidate to its active WorldState and stores the matching outcome. If the primary is also the origin, its P redo and canonical W update occur in the same local atomic save. If this write fails, the primary does not publish; the already-committed backup can take over through D-070.
+5. **Relay publication.** Only after the primary has durably finalized its matching WorldState does it submit the complete snapshot. The relay validates sender/term/sequence/base digest and payload integrity, updates its volatile latest-snapshot cache, and fans out the complete replacement. Relay acceptance is the publication point, not the source of durability.
+6. **Other-origin finalization.** If the origin is neither primary nor backup, it atomically applies its private P redo and canonical W snapshot in one local save after receiving/proving the committed outcome. Only then may the action be reported complete to that origin. It sends `ORIGIN_FINALIZED`; if offline/missed, its PREPARED record remains local and the outcome remains in later full snapshots.
+7. **Idempotency.** Exact eventId always resolves to the same outcome. A duplicate certificate cannot apply a reward/key delta twice. Only the origin may finalize its private redo.
 
-The designated backup's durable matching record is the D-070 replica acknowledgement. The event origin's PREPARED acknowledgement is not an all-participant mirror quorum: it is the one local durability prerequisite for the PlayerState section that only that participant owns. No other participant must acknowledge. The origin's later finalization acknowledgement is for cleanup/retention only and does not block commit or broadcast.
+The commit decision is recoverable from the backup's durable COMMITTED record; publication waits for the primary's matching durable finalization. If the primary fails after backup COMMITTED but before publication, the backup may promote and publish that exact H+1 snapshot under the new term. If the backup acknowledgement is lost, query/retry the same eventId; timeout is not abort and not permission to enter degraded mode.
 
-If the backup is unavailable and D-070 degraded mode is entered, the origin's local PREPARED record is still required for a mixed event; the primary's durable write under the original D-034 primary-only rule is then sufficient for the shared side. The event is marked as degraded-durability in its commit outcome. Pure WorldState events have no origin-PlayerState prepare.
+#### Degraded-mode transaction
 
-### 5.1.1 Mixed WorldState + PlayerState events when the origin is not the primary
+When no eligible backup was installed **before** the event began, D-070 permits primary-only D-034 durability. The origin still PREPAREs a mixed event. The primary durably writes the full candidate WorldState/outcome (and its own P redo in the same atomic save if the primary is the origin) before publication. Mark the result degraded; do not claim two-device protection.
 
-This resolves the D-034 ambiguity without copying personal state or changing D-034/D-070.
+If the backup becomes unavailable during an in-flight protected transaction and its commit may have succeeded, the event is IN_DOUBT. Do not silently convert it to a primary-only commit until the outcome is resolved or the old epoch is fenced and D-070 recovery has adjudicated the available evidence.
 
-- **Origin is the primary:** the primary stages the local PlayerState delta and candidate WorldState in its own atomic snapshot. After the backup's matching durable commit acknowledgement, it atomically promotes both sections together in the primary's local save before publication. This is the ordinary D-034 local transaction.
-- **Origin is the designated backup:** the backup stages its own PlayerState delta privately. When it commits the replicated WorldState event, it atomically promotes its own PlayerState delta together with its own WorldState replica before sending its durable acknowledgement. It never sends its PlayerState to the primary.
-- **Origin is another participant:** before shared commit, that participant durably stages the PlayerState change locally and returns `ORIGIN_PREPARED`. The primary and backup commit only the canonical shared part. The resulting commit certificate allows the origin to atomically apply its PlayerState delta and a canonical WorldState snapshot in one full local save write. The origin's data never leaves its device.
+#### Origin-role cases
 
-The prepared record is a bounded, in-flight transaction record inside the existing full-snapshot save format, not an append-only journal. Only fields affected by the pending PlayerState delta are reserved against conflicting local writes; unrelated personal changes can continue and must be preserved when the delta is finalized. If an affected field changed unexpectedly, fail closed and resolve the transaction before applying another mutation to that field.
+- **Origin is primary:** after the backup's durable commit acknowledgement, primary finalization atomically applies the private P delta and canonical W candidate.
+- **Origin is backup:** the backup's commit write atomically applies its own P delta and W replica; it never sends P to the primary.
+- **Origin is another participant:** only that participant stores the private PREPARED redo; primary/backup persist the canonical W effect and non-private event identity; the origin later applies its P delta after matching commit proof.
 
-The primary validates the shared-world consequence and sequence. The origin validates preconditions that depend on its private PlayerState (for example, that it owns the key being spent). The origin sends only the event descriptor and a durable-prepare receipt, not the value or contents of its personal state. This is the existing trusted-client gameplay model, not a new anti-cheat or cryptographic proof system.
+#### Crash, disconnect, and recovery behavior
 
-### 5.1.2 Crash, disconnect, and recovery behavior for mixed events
+- Crash before origin PREPARED: no mixed shared effect may proceed.
+- Crash after origin PREPARED but before primary PREPARED: no shared commit exists; retain the local record until explicit abort/recovery resolution.
+- Crash after primary PREPARED but before backup COMMITTED: no publication is allowed. An explicit durable NOT_COMMITTED result permits abort; timeout is IN_DOUBT.
+- Backup COMMITTED succeeds but ACK is lost: retry/query the same eventId. If the primary fails, backup can publish the exact committed snapshot after safe promotion.
+- Primary fails after backup COMMITTED but before primary finalization/publication: backup promotes only after fencing and proving the relay's last accepted watermark, then publishes the same event/sequence under the new term.
+- Primary finalization or relay publication retries use the same event/snapshot identity. Exact duplicate is idempotent; conflicting payload at that sequence fails closed.
+- Origin misses broadcast or crashes during local finalization: startup/reconnect queries by eventId and searches current snapshot/available participant saves. Matching COMMITTED proof causes an idempotent local P+W atomic apply; explicit ABORTED proof discards the redo. Affected P fields remain unavailable while unresolved.
+- D-070 recovery searches all available eligible participant saves for matching committed outcome records before D-039 merge. A consumed location is accepted only with claimantParticipantId/eventId; an anonymous consumed bit is never retained. PREPARED alone is never proof. If no proof is available, do not apply the private redo or infer a committed W claim; preserve the unresolved local evidence for later proof or explicit recovery resolution.
+- If every durable copy of a commit is destroyed/unavailable and no mirror saved it, the relay cannot reconstruct it. D-070 depends on at least one valid durable record surviving; do not promise protection against simultaneous destruction of every durable copy.
 
-- **Origin fails before PREPARED is durable:** no origin receipt exists; the primary must not commit the shared effect. The event is rejected/aborted and its tentative sequence is not consumed.
-- **Origin fails after PREPARED but before the shared commit:** the primary may still complete the event because the personal delta is already durable and recoverable. If the event is later aborted, the origin discards the pending delta when it receives/proves the abort outcome. If the origin is disconnected, no extra online acknowledgement is required.
-- **Primary/backup fail before a valid commit certificate exists:** the event is not considered committed. A pending origin transaction is not merged as progress by D-039; it is discarded after recovery proves there is no committed outcome.
-- **Backup has durably committed but its acknowledgement or relay publication is lost:** the backup retains the exact event outcome. After safe promotion, it publishes the same eventId and sessionSequence under the new coordinatorTerm. The origin later queries that outcome and finalizes its own PlayerState.
-- **Origin misses the commit broadcast or app crashes during local finalization:** on startup/return, the client must resolve every pending local transaction before exposing the affected PlayerState fields to gameplay. A COMMITTED certificate causes an idempotent local atomic apply; an ABORTED/proven-uncommitted outcome discards the prepared delta. A duplicate certificate cannot apply a reward or key change twice.
-- **Origin finalizes but its finalization acknowledgement is lost:** the origin's local resolved marker makes replay idempotent. It resends the finalization acknowledgement when it reconnects; this acknowledgement only permits outcome-record compaction.
-- **Outcome cannot be proven after coordinator/replica loss:** do not infer commitment from the presence of a private prepared delta. Apply D-070 checkpoint recovery and D-039. Only a proven committed outcome or independently valid D-039 monotonic progress may be retained.
-
-This protocol preserves D-034's rule that the personal and shared effects are one logical critical transaction: neither side is reported as committed until the required origin-local prepare and shared durability conditions have succeeded, and a durable commit certificate makes the prepared personal change redoable after a crash. The originating participant's final local write places its own PlayerState change and current WorldState mirror in one atomic snapshot. No PlayerState is copied to the coordinator or backup, and no all-participant acknowledgement quorum is added.
-
-A primary device that is permanently lost cannot have its PlayerState reconstructed by the backup; the backup intentionally never stores another participant's personal state. D-070 protects shared campaign state, not against permanent destruction of a participant's only personal-save device.
+The private redo is a bounded in-flight record inside the full-snapshot save format, not an append-only journal. Reserve only affected P fields; unrelated personal changes may continue and must be preserved during finalization. If an affected field changes unexpectedly, fail closed and resolve the pending transaction before applying another mutation to that field.
 
 ### 5.2 Retry and ambiguous acknowledgement
 
-- Retry the exact same eventId, epoch, term, provisional sequence, previous digest, resulting digest, backupAssignmentGeneration, and payload. Never make a fresh eventId or sequence merely because an acknowledgement was lost.
-- Retry/query schedule and hard timeout are proposed in §5.5. An acknowledgement timeout is an **unknown outcome**, not proof that the remote write failed. Query or replay the same idempotent operation before changing roles or deciding an outcome.
-- The backup persists the outcome before acknowledging. A duplicate exact retry returns the same durable acknowledgement; it does not apply the event again.
-- Do not start a later critical shared event until the current event has a definite committed/aborted outcome or the backup has been fenced and the event has been safely resolved under D-034 degraded mode.
-- A delayed acknowledgement from a revoked backup assignment or old connection generation is stale and cannot satisfy the current event. The relay rejects it under the per-team control lock.
-- If the backup is declared unavailable, a replacement is seeded from the primary's current complete canonical snapshot and outcome records. A returning old backup is fenced from its former backup assignment and must resynchronize before it can become a backup again.
-- If replication failed before the backup stored the event, the event is not dual-durable and must not be published as a normal protected critical event. Degraded mode may use the original D-034 primary-only rule only after the relay has revoked the old backup assignment; do not silently pretend it received a backup acknowledgement.
-- If the origin does not receive a receipt for its PREPARED notice by its hard delivery timeout, its delivery outcome is unknown. It keeps the local PREPARED record and retries/queries the same eventId; it does not apply or erase the personal delta. The primary may proceed only if it actually received and validated that notice. A later reconnect resolves the exact event outcome; only a definite commit certificate or explicit abort outcome can finalize or clear the local record.
+- Retry the exact eventId, epoch, coordinatorTerm, tentative sequence, base/result digest, backupAssignmentGeneration, and descriptor. Never allocate a new identity because an acknowledgement was lost.
+- The backup persists COMMITTED before acknowledging. An exact duplicate returns the same durable receipt and cannot apply the W effect twice.
+- A missing `BACKUP_COMMITTED` ACK is **IN_DOUBT**, not abort. Query/retry the same eventId. Do not start a later critical event or enter degraded mode until the outcome is proven or D-070 recovery fences the old epoch and resolves available evidence.
+- An explicit durable `NOT_COMMITTED` result permits abort. A timeout, socket loss, or missing response is not an explicit abort.
+- Stale acknowledgements from revoked assignment/connection generations cannot satisfy the current event.
+- If no event is in an ambiguous commit state and the backup is unavailable, revoke it and continue under D-070 degraded mode while a replacement receives the latest snapshot.
+- If origin PREPARED notice delivery is unknown, the origin retains its private record and retries/queries the same eventId. The primary may proceed only if it actually received and validated the prepare receipt.
 
 ### 5.3 Noncritical WorldState changes
 
-Noncritical WorldState-only changes retain D-034's batching and flush rules:
+Noncritical WorldState-only changes retain D-034's batching/flush rules:
 
-- The primary assigns the D-069 sequence and submits the canonical change to the relay in order.
-- The backup applies the same ordered stream in memory as it arrives. It durably flushes no later than 30 seconds and on D-034's earlier flush triggers: scene exit, explicit save, app backgrounding, or clean shutdown.
-- Track separate applied and durable watermarks on the backup. It may be the normal designated backup while its durable watermark follows the permitted batch policy, but it is not promotable until it has caught up through the relay's last accepted watermark and durably flushed that exact state.
-- The relay's bounded in-memory tail may help a still-connected candidate catch up. If the required contiguous tail is unavailable/overflowed, that candidate is not eligible for promotion.
+- The primary coalesces eligible changes, assigns D-069 sequence values to accepted canonical snapshots, and publishes complete replacement snapshots in order.
+- The backup applies snapshots in memory and durably flushes no later than 30 seconds and on D-034's earlier triggers: scene exit, explicit save, app backgrounding, or clean shutdown.
+- Track applied and durable watermarks separately. A backup is not promotable until it has durably written/read-back verified the exact latest relay snapshot identity.
+- When behind, the backup receives one latest complete snapshot; no event replay/tail is needed. Before a later critical event commits, primary and backup durable snapshots include prior accepted W-batchable state through the preceding D-069 sequence.
 
-High-frequency player position/presence packets remain outside sessionSequence. Area-clock updates that are canonical shared state remain inside D-069 ordering, but their publication cadence/coalescing still needs a separate RFC-002 decision.
+High-frequency player position/presence remains outside sessionSequence. Canonical area-clock updates remain in D-069 order, with coalescing cadence specified by RFC-002.
 
 ### 5.4 Proposed event criticality classification
 
@@ -406,7 +377,7 @@ The timers below are **initial engineering defaults for measurement and testing*
 
 | Mechanism | Initial proposal | Action at expiry |
 |---|---|---|
-| Critical remote durability acknowledgement | 5-second soft deadline; exact retry at 5 seconds; exact retry/status query at 10 seconds; 15-second hard deadline for that acknowledgement stage | Resolve by idempotent query if possible. If a backup stage remains unknown at 15 seconds, revoke its assignment and enter degraded mode. If the origin's PREPARED notice delivery remains unknown, retain the private pending record; the primary can proceed only if the notice was actually received and validated. |
+| Critical remote durability acknowledgement | 5-second soft deadline; exact retry at 5 seconds; exact retry/status query at 10 seconds; 15-second hard deadline for that acknowledgement stage | Resolve by idempotent query if possible. If backup commit status remains unknown at 15 seconds, mark the event IN_DOUBT and gate later critical events; do not silently abort or downgrade it to degraded mode. If origin PREPARED notice delivery remains unknown, retain the private pending record; the primary can proceed only if the notice was actually received and validated. |
 | Coordinator/backup application liveness | Relay sends one nonce-based PING every 10 seconds; require matching PONG from the game-thread packet processor; three consecutive unanswered challenges (30 seconds) marks the role unavailable | Atomically fence the coordinator term or revoke the backup assignment. Coordinator loss invokes D-070 safe promotion/checkpoint recovery; backup loss invokes replacement/degraded mode. |
 | Broken transport | TCP EOF, read error, failed/expired write, or send-queue overflow | Treat the connection as unavailable immediately; do not wait for application PING expiry. Fence the relevant connection generation/role before accepting a replacement. |
 | Noncritical shared-state durability | D-034 maximum 30 seconds, with earlier flush triggers | Flush dirty canonical state and update durable watermark; if the backup cannot meet this bound, mark it ineligible and enter degraded mode. |
@@ -442,17 +413,16 @@ The 5/10/15-second per-stage deadlines and 10/30-second liveness settings are pr
 
 ### 6.1 Replacement while primary remains healthy
 
-1. Mark the current backup unavailable when its connection is lost, it fails durable verification, or it no longer matches the required session identity. Keep area occupancy behavior independent under D-068.
-2. Select the next eligible candidate in deterministic roster order.
-3. Transfer a full canonical snapshot at watermark W using the RFC-002 snapshot fence, then deliver a contiguous event tail through current watermark K.
-4. The candidate applies the snapshot/tail, atomically writes and verifies its own complete WorldState replica through K, and returns BACKUP_READY(K, digest).
-5. The relay atomically installs the new backup participant only if the coordinator term and current relay watermark still match K/digest. Only then does the client display protected/normal durability mode and require its acknowledgement for subsequent critical shared events.
-
-If no candidate qualifies, show all participants the **Reduced protection** state defined in §7.4. The primary continues to durably save critical shared progress before broadcast under D-034. Do not freeze ordinary gameplay solely because a backup is unavailable.
+1. Revoke an unavailable backup and advance backupAssignmentGeneration. Keep D-068 area occupancy separate.
+2. If a critical event has an ambiguous backup commit outcome, resolve that event before normal degraded-mode processing.
+3. Select the next eligible candidate in deterministic order.
+4. Send the candidate one complete current WorldState snapshot at the relay's latest watermark. The candidate validates, atomically applies only W/replication metadata, durably writes, reads back, and verifies the exact identity.
+5. Install the candidate only if the current term, assignment generation, watermark, semanticDigest, and payload digest still match under the relay lock.
+6. Only then resume protected primary+backup acknowledgement. If no candidate qualifies, remain in Reduced protection and continue D-034 primary-only durability without freezing ordinary gameplay.
 
 ### 6.2 Returning previous backup
 
-A former backup never resumes its old replica role automatically. It must resynchronize to the current canonical epoch, sequence, and digest, receive a full snapshot/tail if needed, durably flush, and be explicitly re-designated. Its old backup term/assignment cannot authorize acknowledgements.
+A former backup receives the relay's latest complete canonical snapshot, preserves its own P/U/T, durably writes and verifies the exact state, and may be explicitly re-designated under a new backup assignment generation. It never reclaims its old role automatically. No event-tail replay is used.
 
 ## 7. Coordinator failover and fencing
 
@@ -466,26 +436,27 @@ Keep these identities distinct:
 
 ### 7.1 Unexpected primary loss
 
-1. A TCP failure is immediate; otherwise the relay uses §5.5's three missed 10-second game-thread PING/PONG challenges (30 seconds). Under one per-team control lock, it stops accepting messages from the old coordinatorTerm, records last accepted watermark H plus semantic digest, and marks the coordinator unavailable. This authority timeout is separate from D-068's area-occupancy reconnect grace period.
-2. Only the designated backup or a fully synchronized replacement candidate may seek promotion. It proves campaign/session compatibility, contiguous event application, durable state, and the relay's H/digest.
-3. If it is behind, the relay may provide a complete contiguous in-memory tail from its last known applied sequence through H. The candidate applies the tail, durably flushes, and re-verifies the final digest. If any sequence/digest is missing or the relay tail overflowed, promotion is refused.
-4. If the candidate contains one dual-durable critical event at H+1 that was acknowledged by the backup but not yet published by the failed primary, the candidate may submit that exact committed event under the new term. The relay accepts it only if it chains directly from H and the stored event identity/digest match. This closes the backup-ack/relay-publication crash window.
-5. The relay atomically increments coordinatorTerm, installs the candidate as primary, clears the old primary role, and only then accepts new publications. The candidate starts ordinary new events at the next contiguous sequence.
-6. The former primary, if it returns, is rejected under its stale term. It rejoins as a follower, resolves any local pending event IDs against canonical outcomes, receives fresh WorldState/area-clock state, and preserves its own PlayerState and local U/T.
+1. A TCP failure is immediate; otherwise use §5.5's game-thread PING/PONG failure detector. Under one per-team lock, fence the old coordinatorTerm and stop accepting its publications.
+2. Record relay latest accepted watermark H, semanticDigest, snapshot-payload digest, and complete latest canonical snapshot. The cache is volatile, not a durable checkpoint.
+3. The designated backup or an eligible replacement receives that exact snapshot, validates compatibility/schema/digests, preserves its own P/U/T, durably flushes it, reads it back, and verifies H/digest.
+4. Only after exact durable proof may the relay increment coordinatorTerm and install the candidate. The promoted primary republishes the same snapshot identity under the new term before accepting H+1.
+5. If the cached snapshot is absent/corrupt/incompatible, do not promote a stale replica; invoke D-070 checkpoint/D-039 recovery and start a new epoch.
+6. If the backup has a durable COMMITTED H+1 outcome that chains exactly from relay H/digest but the failed primary never published it, the promoted backup may publish that same H+1 snapshot/event once under the new term.
+7. A former primary rejoining later is a follower, resolves local pending event IDs against the latest snapshot/outcome ledger, and preserves P/U/T.
 
-Do not appoint the room admin, the participant with the newest timestamp/highest save revision, or an arbitrary online player. Do not promote legacy Team.state.
+Do not appoint the room admin, newest timestamp/save revision, or arbitrary player. Do not promote legacy Team.state. The relay cache is a volatile handoff aid, not a database.
 
 ### 7.2 Graceful handoff
 
-1. The old primary stops opening new sequenced changes and resolves all in-flight critical events.
-2. It establishes a final watermark H/digest and gives the candidate a full catch-up path.
-3. The candidate applies through H and durably flushes/verifies the canonical WorldState replica.
-4. Under the relay's per-team lock, compare the old coordinator ID/term and H/digest, increment coordinatorTerm, and install the candidate.
-5. Only after the relay confirms the role switch can the new primary publish H+1. The old primary becomes a follower.
+1. The old primary stops opening new sequenced changes and resolves in-flight critical events.
+2. It establishes final watermark H and complete snapshot identity.
+3. The candidate receives the relay's latest full snapshot, validates it, atomically applies W/replication metadata, and durably flushes/read-back verifies the exact H/digest.
+4. Under the relay lock, compare old coordinator ID/term and H/digest, increment coordinatorTerm, and install the candidate.
+5. Only after relay confirmation may the new primary publish H+1. The old primary becomes a follower.
 
 ### 7.3 No eligible replica
 
-If no candidate can prove the last accepted watermark or contiguous recovery path, do not perform same-epoch promotion. Start D-070's fallback: select the best common verified checkpoint if one exists; otherwise perform the full D-039 all-participant field-specific reconciliation. Resolve remaining mutable conflicts under D-060, preserve each participant's PlayerState/U/T, and start a new sessionEpoch.
+If no candidate can prove and durably flush the relay's complete last-accepted snapshot, do not perform same-epoch promotion. Start D-070's fallback: select the best common verified checkpoint if one exists; otherwise perform the full D-039 all-participant field-specific reconciliation. Resolve remaining mutable conflicts under D-060, preserve each participant's PlayerState/U/T, and start a new sessionEpoch.
 
 ### 7.4 Player-visible durability and recovery UX (proposal)
 
@@ -567,179 +538,193 @@ A single internally valid save is a valid D-039 merge input, but is not by itsel
 
 ### 8.3 Deterministic selection
 
-1. Validate all available participant WorldState snapshots and their current/.prev chains independently.
-2. Group valid records by exact checkpointId/digest and distinct participant identity.
-3. Select the group with the greatest sessionSequence that has at least two independent matching copies and compatible campaign/schema/quest identities.
-4. If tied at the same sequence, require the same digest; different digests are not one checkpoint and must be handled as a D-039 mutable conflict.
-5. Use that checkpoint as the verified baseline for mutable shared state. From other eligible saves, salvage additional valid monotonic progress through D-039 field-specific rules. Do not accept unverified later mutable changes as authoritative. A critical event marked pending, backup-unacknowledged, or otherwise not committed under the active protected/degraded mode must not be treated as committed merely because its tentative state was written to one device. Resolve its durable outcome record first; absent proof of commitment, roll it back to the last verified state unless D-039 independently establishes valid progress through its field-specific rules.
-6. If no two-device common checkpoint exists, do not choose a sole snapshot as canonical. Run D-039 across all eligible compatible WorldStates and use D-060 for unresolved mutable conflicts.
+1. Validate all available participant WorldState snapshots, current/.prev chains, and pending mixed-outcome receipts independently.
+2. Group valid checkpoints by exact checkpoint identity/payload digest and distinct participant identity, with compatible campaign/schema/quest identities.
+3. Select the common checkpoint with the greatest sessionSequence that has at least two independent matching copies.
+4. A tie at the same sequence must have the same semantic and snapshot-payload identity; different payloads are not one checkpoint and are handled under D-039/D-060.
+5. Before merging shared claim/progression fields, reconcile pending mixed outcomes across all available saves. A category-B consumed-location claim must retain claimantParticipantId and eventId; never merge an anonymous consumed bit. Match each origin's local PREPARED record to a verified committed outcome where one exists. PREPARED alone is not proof.
+6. Use the common checkpoint as the verified baseline for mutable W. Salvage additional valid monotonic progress only through D-039 field-specific rules, including only claims whose ownership/outcome identity validates.
+7. If no two-device checkpoint exists, do not select one whole save. Run D-039 across all eligible compatible WorldStates and use D-060 only for unresolved mutable field ties. Pending local transactions without proof remain unresolved; their recovery/abandonment UX requires owner review.
 
 No mtime, newest-save rule, highest participant revision, room-admin preference, or whole-save winner is involved.
 
 ### 8.4 Retention and write format
 
-- Continue D-034's full atomic snapshot + verified .prev design; this RFC does not introduce an event journal.
-- Keep the current complete replica and one verified previous snapshot. The checkpoint identity/digest is stored in each snapshot. A new common checkpoint supersedes the previous one only after both copies pass verification.
-- Preserve unresolved event-outcome records across snapshot replacement. Once the origin has resolved an outcome and stale packets are rejected by epoch/sequence/connection generation, old event IDs can be compacted.
-- A relay event tail is volatile catch-up assistance, not a durable checkpoint. Relay restart/room deletion destroys it and requires fresh D-039 recovery.
+- Continue D-034's full atomic snapshot plus verified .prev design; this RFC does not introduce an append-only event journal.
+- Keep the current complete replica and one verified previous snapshot. Each carries checkpoint identity, semanticDigest, snapshot-payload digest, and pending mixed-outcome metadata.
+- Preserve pending outcome records across snapshot replacement until the origin's local finalization is acknowledged. Permanent claimant/event identity remains in canonical W for the life of the claim.
+- Relay latest snapshot is volatile catch-up assistance, not a durable checkpoint. Relay restart/room loss destroys it and requires D-039 recovery.
 
+### 8.5 Proposed single-message full-snapshot replication and resynchronization
 
-### 8.5 Proposed bounded snapshot transfer and chunk protocol
+A resync carries one complete canonical WorldState snapshot, never PlayerState or local U/T. It includes campaign/session compatibility, sessionEpoch, sessionSequence, semanticDigest, D-059 provenance, active occupied-area clocks, permanent claim identities, and still-pending mixed-outcome metadata. The recipient preserves its own PlayerState and U/T.
 
-A resync transfers only the canonical shared WorldState snapshot and the metadata needed to validate/apply it: campaign/session compatibility identity, sessionEpoch, snapshot watermark W, semanticDigest, active occupied-area clocks, and required shared provenance/event-outcome metadata. It never transfers any participant's PlayerState, inventory, personal claims, or local U/T data. The recipient must preserve its own personal/local components.
+#### Snapshot envelope and validation
 
-#### Initial transfer limits
+1. The primary captures an immutable complete snapshot on the game-thread sequencer at one D-069 sequence. The envelope binds campaignId, sessionEpoch, compatibility fingerprint, coordinatorTerm, sequence, base sequence/digest, semanticDigest, snapshot-payload digest, schema/mask versions, and applicable backup assignment generation.
+2. The canonical payload is a versioned canonical UTF-8 representation. snapshotPayloadDigest covers exact payload bytes, including replication metadata and pending outcome receipts. The separate semanticDigest covers only the D-059 semantic WorldState projection.
+3. Reject unsupported schema/mask/build/quest identity, malformed or duplicate fields, over-limit payloads, invalid claimant/event records, invalid pending-outcome records, and any payload/semantic digest mismatch.
+4. Stage and validate the complete snapshot before visible mutation. Then atomically replace only WorldState/replication metadata on the game thread, preserving the recipient's PlayerState/U/T.
+5. A snapshot older than the current applied sequence is stale. A same-sequence/different-digest snapshot fails closed. A newer complete snapshot may replace the current W even if intermediate snapshots were missed; it is a full replacement, not a delta.
+6. Primary publications must chain from relay's exact current base sequence/digest and advance by one. Recipient mirrors do not need every intermediate snapshot if a newer complete snapshot arrives.
 
-The following are starting limits for measurement, not frozen requirements:
+#### Provisional size and framing
 
-| Limit | Proposal | Reason |
-|---|---:|---|
-| Maximum canonical uncompressed snapshot payload | **4 MiB** | Generous starting cap for WorldState plus clocks/provenance; aligned with the relay's proposed 4 MiB tail-byte budget. Actual maximum must be measured using worst-case valid campaign fixtures. |
-| Raw chunk payload | **64 KiB** | Keeps each base64 JSON chunk near 88 KiB before small metadata overhead, far below Anchor's existing 8 MiB packet limit. |
-| Maximum chunks per snapshot | **64** | Derived from 4 MiB / 64 KiB. |
-| Unacknowledged chunk window | **4 chunks per transfer** | Bounds in-flight raw data to 256 KiB per transfer and limits pressure on the relay's 256-entry send queue. |
-| Concurrent active transfers | **2 per team**, at most **1 inbound transfer per participant** | Allows a backup replacement plus one ordinary reconnect/resync without allowing simultaneous join storms to multiply memory without bound. |
-| Relay in-flight chunk payload | **512 KiB per team maximum** | 2 transfers × 4 chunks × 64 KiB; excludes small fixed metadata. The relay references shared event-tail entries rather than copying their payloads per transfer. |
-| Transfer no-progress deadline | **30 seconds** | A transfer that has not advanced after retries is explicitly aborted. |
-| Absolute transfer deadline | **120 seconds** | Prevents a client from holding a slot indefinitely by trickling data; a fresh transfer is required after expiry. |
+Current world fixtures are approximately 3.5–5.8 KiB before final area clocks, semantic milestones, permanent claim identities, and pending-outcome metadata. This makes chunking premature, but is not the final maximum.
 
-No compression is proposed for v1. It complicates content hashing and cross-platform behavior while a WorldState snapshot should be relatively small. If measurements show a valid snapshot exceeds 4 MiB, stop and review the schema/limit before raising the cap; never truncate, omit fields, or split semantic meaning to fit. A snapshot over the accepted hard cap fails with an explicit **SNAPSHOT_TOO_LARGE** result and cannot become a backup.
+- **V1 proposal:** one application-level framed snapshot message with a provisional 1 MiB canonical-payload ceiling. Final JSON/framing overhead must remain comfortably below Anchor's audited 8 MiB inbound packet limit and bounded send queues.
+- No chunk count, sliding window, per-chunk ACK, transfer tail, per-recipient tail buffer, or compression is proposed for v1.
+- Before implementation, measure maximum payload using finalized schemas, all supported claims, maximum roster-sized pending outcomes, and worst-case provenance. If a valid snapshot exceeds the provisional cap, stop and review; do not truncate or add chunking without a new design review.
+- Keep at most one in-flight latest-snapshot send per participant. Coalesce obsolete queued snapshots in favor of the newest complete state. Control, critical ACK, and liveness traffic have priority.
+- A failed/oversized transfer leaves the recipient unsynchronized and ineligible for backup/promotion; never fall back to partial application.
 
-#### Transfer envelope and chunk validation
+#### Acknowledgement meanings
 
-1. The primary captures one immutable canonical snapshot at sequence W on the game-thread sequencer. Its transfer envelope includes transferId, campaignId, sessionEpoch, compatibilityFingerprint, W, semanticDigest, exact total uncompressed byte length, chunk size/count, and a versioned snapshot-payload digest. The transferId is unique and bound to the recipient participantId and current connectionGeneration.
-2. The canonical uncompressed snapshotPayload is a versioned JCS byte stream containing the complete WorldState snapshot and required session/checkpoint metadata, but excluding transport-only transferId/chunk fields. **snapshotPayloadDigest** is SHA-256 over those exact payload bytes with a snapshot-transfer domain prefix. The separately recomputed semanticDigest covers only the semantic WorldState projection as specified in §3.1. Both must validate; one does not substitute for the other.
-3. Each chunk identifies transferId, zero-based chunk index, byte offset, exact raw length, and a digest of the raw chunk bytes. Payload encoding is base64 in the JSON packet. The receiver rejects a wrong offset, unexpected length, out-of-range index, over-limit total size, invalid base64, or a chunk digest mismatch.
-4. The receiver acknowledges a chunk only after its exact bytes have been accepted into the bounded temporary staging area. A duplicate with the same transferId/index/digest is idempotently acknowledged; the same index with different bytes aborts the transfer and fails closed.
-5. Keep at most four unacknowledged chunks per transfer. Acknowledgement reports the highest contiguous received index and a selective bitmap for the rest of the four-chunk window. The sender transmits further chunks only as the window opens; it must not enqueue all 64 chunks into the existing Anchor outgoing queue or relay client send queue.
-6. Retry the identical chunk (same transferId/index/offset/bytes/digest) at 5 and 10 seconds. At 15 seconds without its acknowledgement, abort that transfer. A 30-second no-progress or 120-second absolute deadline also aborts. This is a transfer failure, not proof that the player or coordinator is dead; retry with a fresh snapshot/transferId when the primary is available. It does not change the §5.5 role-failure detector.
-7. The completed staging file must match total length and snapshotPayloadDigest, parse under the exact supported schema/compatibility set, and recompute to the announced semanticDigest at W. Missing/duplicate JSON fields, invalid metadata, or unsupported schema fail closed.
+- **SNAPSHOT_RECEIVED(sequence, digest):** complete bytes received; payload digest/schema validation passed. Not proof of application or durability.
+- **RESYNC_APPLIED(sequence, digest):** complete snapshot atomically applied in memory, preserving local P/U/T. Not proof of durable save and does not make the recipient a backup.
+- **BACKUP_READY(sequence, semanticDigest, snapshotPayloadDigest, backupAssignmentGeneration):** exact snapshot durably written, platform flushes completed, file read back/parsed, and both identities verified. Only this permits backup installation.
+- **RELAY_ACCEPTED(sequence, digest):** relay accepted the primary's next complete snapshot, replaced its volatile latest cache, and began fan-out. This is publication/ordering, not durability.
 
-#### Snapshot plus live-tail atomicity
+#### Resync and promotion without event tails
 
-- The relay arms recipient-specific tail capture before the primary captures the immutable snapshot at W. Events after W continue to be retained and streamed in strict sequence/digest order.
-- The receiver stages the snapshot and the W+1..K event tail without exposing intermediate state to gameplay. It validates the complete contiguous chain and explicit completion marker K, constructs the resulting WorldState through K, and only then performs one game-thread state swap/local atomic mirror update that preserves the recipient's PlayerState and U/T.
-- A **SNAPSHOT_RECEIVED** acknowledgement means bytes are staged and snapshotPayloadDigest is valid. It does **not** mean resync is complete.
-- A **RESYNC_APPLIED(K,digest)** acknowledgement means the full snapshot plus every contiguous event through K was validated and atomically applied in memory. This does not make the recipient a backup.
-- A **BACKUP_READY(K,digest,backupAssignmentGeneration)** acknowledgement is sent only after the candidate additionally durably writes/flushes the local WorldState replica, reads it back, and verifies the exact checkpoint identity/digest. Only this stronger acknowledgement permits backup installation.
-- If the tail needed to reach K exceeds the bounded retained tail, the recipient buffer cap, or the 120-second transfer window, abort the whole staged operation, discard the temporary snapshot, and restart with a new snapshot at a newer watermark W. Never apply snapshot W and then continue with a partial tail while presenting the client as synchronized.
-- If the primary fails and no complete snapshot/tail transfer can prove the relay's accepted watermark, do not promote the candidate; use D-070 checkpoint/D-039 recovery.
+A reconnecting participant requests the relay's latest snapshot. If the relay cache is absent but the primary is healthy, the primary may capture a new current snapshot under the game-thread fence. If the relay restarted and no accepted snapshot exists, do not invent a baseline: run D-039 recovery and establish a new sessionEpoch.
 
-#### Transfer scheduling and memory bounds
+For backup replacement or primary loss, the relay supplies its exact latest snapshot at H. The candidate durably verifies that state and sends BACKUP_READY; the relay installs/promotes only if epoch, term, H, semanticDigest, payload digest, and assignment generation still match under the team lock. No snapshot-plus-tail barrier exists.
 
-- At most two resync/snapshot transfers run per team. Each participant can have only one active inbound transfer for the current connectionGeneration.
-- If all slots are occupied, return **RESYNC_BUSY** with a bounded retry-after hint; do not place a snapshot payload or unbounded pending request in a relay queue. Client retry uses bounded backoff (initial 2 seconds, then 4, then 8 seconds maximum) and revalidates the epoch/connection generation before retry.
-- A backup-replacement/candidate-readiness transfer has priority over an ordinary follower resync when a slot becomes available. Do not interrupt an already-valid transfer solely for priority. Ordinary resync requests are admitted fairly in arrival order after role-critical work.
-- Abort and release transfer state immediately on recipient disconnect, stale connectionGeneration, epoch/term change, recipient rejection, digest/size error, deadline, or tail-gap. A reconnect always receives a new transferId and starts a fresh fence.
-- Relay keeps only the bounded in-flight chunk window and references to the already-bounded shared tail; it does not buffer a second full snapshot copy per recipient. On recipients, stage the snapshot in a temporary file/stream with a strict 4 MiB cap plus the separately bounded event-tail staging area. Delete the temporary stage on every abort path. The current local save remains untouched until the full snapshot/tail is validated.
-- Keep control, critical-event, and liveness traffic ahead of snapshot chunks. Snapshot chunks are low priority and may be paused/aborted under send-queue pressure; they must never consume the queue needed for coordinator fencing, critical ACKs, PING/PONG, or resync abort messages.
+The relay retains one latest complete canonical snapshot per team plus bounded control metadata. It stores no PlayerState, permanent campaign history, or durable database. The snapshot is lost on relay restart; D-070 fallback remains mandatory when it cannot prove current accepted state.
 
-#### Existing transport prerequisite
+#### Transport requirements after D-071 review
 
-At the audited Shipwright source pin, Network::SendDataToRemote() calls SDLNet_TCP_Send() once and ignores the returned byte count. TCP may require multiple writes; packet size below the relay limit does not prove the entire JSON frame was sent. Before relying on this chunk protocol, the transport must implement and test complete-frame send semantics (loop over partial writes or an equivalent bounded send-all mechanism), surface errors/queue age, and preserve null-frame boundaries. The receive side currently reads in 512-byte pieces and assembles null-terminated JSON frames; it can accumulate a larger frame, but this does not fix partial outgoing writes. No such transport fix is made by this RFC.
+The previous draft overstated manual SDLNet send-all as an established prerequisite. Claude reports SDL_net 2.2.0 and 2.4.0 loop internally until requested bytes are sent or an error occurs; the Windows copy remains unchecked. Verify exact platform dependency versions before specifying a manual send-all loop.
 
+The actual requirements remain: inspect/handle send return and errors; avoid unbounded blocking; bound queues and queue age; coalesce obsolete snapshots; preserve frame boundaries; tag queued messages with connection/epoch/term generations; and never treat a successful socket write as a durable acknowledgement.
 
 ## 9. Minimal relay control plane
 
-The relay should store only volatile per-team control metadata and bounded live catch-up/transfer data described in §3.2–§3.3 and §8.5:
+The relay stores only volatile per-team control metadata and one bounded latest canonical WorldState snapshot:
 
 - campaign/session compatibility identity and sessionEpoch;
 - sessionCoordinatorId, backupParticipantId, coordinatorTerm, backup assignment generation;
-- last accepted sessionSequence and semantic digest;
-- tail floor/last sequence and digest, encoded byte count, oldest retained age, and an explicit contiguous/overflow status;
-- per-client resync state and references to the bounded contiguous event tail;
-- in-flight critical event identity/ack/publication state and per-origin pinned unresolved outcome records needed to finish or replay an ambiguous publication;
-- a bounded recent terminal-outcome cache;
-- aggregate per-team limits for active resync/catch-up buffers.
+- last accepted sessionSequence and semanticDigest;
+- exact snapshot-payload digest and the complete latest canonical WorldState snapshot;
+- in-flight critical-event identity, backup commit acknowledgement/publication state, and bounded per-origin pending-outcome metadata;
+- per-client connectionGeneration, applied/durable watermarks, resync status, and bounded send-queue state.
 
-It must not store canonical WorldState, PlayerState, inventory, reward claims, or permanent campaign history. Durable unresolved outcome records remain on the primary and backup participant devices; the relay's copies are temporary coordination aids.
+It must not store PlayerState, inventory, personal reward values, local U/T, permanent campaign history, or a durable campaign database. Participant saves remain the durable source; the relay's latest snapshot is volatile and disappears on restart/room loss.
 
 Required enforcement:
 
-- derive sender participant ID from the accepted TCP Client object and team membership; do not trust a clientId field inside a JSON packet for authority;
-- accept normal canonical publications only from the current primary and exact coordinatorTerm;
-- accept backup acknowledgements only from the designated backup and current backup assignment generation;
-- check epoch, contiguous sequence, previous digest, resulting digest, and duplicate event IDs;
-- update high-water metadata and append/fan out the accepted event atomically under the per-team lock;
-- begin a resync recipient buffer before asking the coordinator for a snapshot; atomically send snapshot W, contiguous events W+1..K, completion K, then live K+1+;
-- make all buffer overflow and disconnect conditions explicit. A client with a gap must receive a new full snapshot, never silent event skipping.
+- derive sender participant ID from the accepted server-side TCP Client and team membership, never trust a packet's clientId for authority;
+- accept canonical snapshot publications only from the current primary and exact coordinatorTerm;
+- accept backup commit/readiness ACKs only from the designated backup and current assignment generation;
+- verify epoch, base sequence/digest, next sequence, semanticDigest, payload digest, and duplicate event identity;
+- atomically replace latest snapshot and accepted watermark under the per-team lock before fan-out;
+- treat exact duplicate publication as idempotent; reject same-sequence/different-payload and stale term/generation messages;
+- coalesce superseded queued snapshots and send newest full state to reconnecting/slow participants;
+- on primary loss, fence old term first; promote only after a candidate durably verifies exact relay latest snapshot. If cache is absent/unverifiable, invoke D-070 fallback.
 
-The wire packet names in this RFC are conceptual only. The current Anchor protocol does not implement these operations.
+The wire packet names remain conceptual. Current Anchor does not implement these operations.
 
-## 10. Required failure and recovery tests
+## 10. Required deterministic crash-state simulator and acceptance tests
 
-Before implementation can be considered safe, the test plan must cover at least:
+This is a **design specification for a future host-only deterministic simulator**, not simulator code and not authorization to implement the protocol. The simulator models durable writes, message delivery, ACK loss, crashes, relay restart, and recovery independently. It enumerates every durable-write and message boundary rather than testing only happy paths.
 
-1. Normal critical event: primary and backup contain matching durable sequence/digest before relay broadcast; no other participant acknowledgement is required.
-2. Lost backup acknowledgement: exact retry returns the same event outcome and never applies the event twice.
-3. Primary loss before backup persistence: backup remains at H; uncommitted event is not broadcast or promoted.
-4. Primary loss after backup persistence/ack but before relay publication: backup promotes and publishes the exact same eventId/sequence once under the new term.
-5. Primary loss after relay acceptance but before one client receives the packet: reconnecting client resyncs to the accepted watermark without a gap.
-6. Backup loss: a replacement catches up by fenced snapshot/tail, flushes, and only then becomes active; until then everyone sees degraded mode.
-7. Relay tail overflow or sequence gap: candidate is refused promotion and D-070 checkpoint fallback begins.
-8. Former primary reconnects after promotion: stale term is rejected; its local PlayerState/U/T remain unchanged through resync.
-9. Wrong epoch, quest fingerprint, schema, event ID reuse with different digest, or corrupted snapshot: fail closed.
-10. Power loss during primary or backup snapshot replacement: recover only from verified current/.prev files, with both components of any local PlayerState+WorldState transaction treated atomically.
-11. Checkpoint fallback: exact two-device checkpoint selected by identity/digest, not timestamp/revision; later monotonic progress is merged via D-039.
-12. No common checkpoint: full D-039 field-specific reconciliation and D-060 mutable conflict handling; no whole-save source selection.
-13. Relay restart or room expiry: no attempt to reconstruct from relay cache; fresh D-039 epoch.
-14. Degraded mode: primary-only D-034 durability is visible; a returning backup is fully reseeded before protected mode resumes.
-15. Four-player operation: one primary, one backup, and remaining participants as asynchronous mirrors; no all-player commit quorum.
-16. Recovery with a locally persisted but unacknowledged critical event: prove the event outcome or restore the prior verified local transaction; do not infer commitment from the existence of a pending save write.
-17. A category-A personal reward is durably committed on its owner's device before success is reported, without waiting for a backup when it has no shared effect.
-18. A category-B globally consumed pickup with a personal award and a key spend/shared-door change use the mixed-critical origin-prepare plus primary/backup commit; no reward or shared effect appears complete before the required durability conditions.
-19. Clock and other W-batchable updates receive contiguous D-069 sequences, obey the 30-second/earlier-trigger flush bound, and are included through the preceding sequence in the next critical durable snapshot.
-20. A verified shared milestone is dual-durable before publication; a separate participant reward claim remains local P-critical and can be claimed later.
-21. U/T fields and unverified raw flags are not synchronized or promoted by the event-classification mechanism.
-22. A lost backup acknowledgement is retried with the same eventId/sequence/digest; a delayed old-generation acknowledgement is rejected after assignment revocation.
-23. A lost origin PREPARED receipt leaves delivery unknown: the origin keeps its private pending record, retries/queries by eventId, and only applies/clears it after an authoritative commit/abort outcome.
-24. Three missed game-thread PONG challenges fence the coordinator/backup role; a socket write succeeding without a PONG does not count as liveness.
-25. A disconnected/backgrounded participant retains D-068 area occupancy while coordinator/backup role liveness is handled independently.
-26. A backup with healthy PONGs but failed/late durable writes becomes ineligible; liveness never substitutes for durable acknowledgement.
-27. Tail count, byte, and age limits independently evict only complete prefixes and advance tailFloorSequence/tailFloorDigest atomically.
-28. An event exceeding the aggregate tail byte budget is relayed only under the packet contract, marks the older tail range unavailable, and cannot be used to promote a replica missing that event.
-29. A resync buffer overflow/expiry aborts with explicit RESYNC_GAP, discards staged partial state, and restarts from a fresh snapshot; no client resumes on a partial tail.
-30. A primary failure with candidate baseline below tailFloorSequence refuses same-epoch promotion and enters D-070 checkpoint/D-039 fallback.
-31. Concurrent resync attempts cannot exceed the two-transfer per-team/one-inbound-per-recipient limits; an affected transfer is explicitly refused/aborted/restarted rather than growing memory without bound.
-32. Relay restart clears volatile tail state; no client-provided tail/watermark can reconstruct a safe promotion proof.
-33. An origin with an unacknowledged terminal outcome cannot submit a second critical shared event; other origins may continue.
-34. A W-only outcome remains pinned until EVENT_OUTCOME_RECEIVED; a mixed outcome remains pinned until local finalization is acknowledged, including across reconnect/handoff.
-35. Once the origin acknowledges an outcome, exact record compacts; a stale replay at/below accepted sessionSequence cannot apply again.
-36. Reuse of an eventId with a changed descriptor while its exact record is retained fails closed; an outcome older than the recent cache requires canonical resync and is never replayed as a new assigned sequence.
-37. Snapshot chunk count/size/offset/index/digest validation rejects malformed, oversized, reordered-conflicting, or mixed-transfer chunks.
-38. Four-chunk window retransmits identical chunks after lost ACKs without filling the relay's 256-entry send queue.
-39. Snapshot plus W+1..K tail remains staged and unapplied until full payload digest, semantic digest, contiguous tail, and completion K all validate.
-40. Primary failure or tail overflow during transfer discards the stage and refuses same-epoch promotion unless a safe replica proves the final watermark.
-41. Two concurrent transfers stay within the relay's 512 KiB in-flight chunk budget; a third receives RESYNC_BUSY and bounded retry backoff.
-42. Recipient disconnect, stale connectionGeneration, epoch/term change, and every timeout release transfer/window state and delete temporary staging; retries use a fresh transferId.
-43. Backup candidate sends BACKUP_READY only after local durable write, read-back, and exact watermark/digest verification; SNAPSHOT_RECEIVED or RESYNC_APPLIED alone cannot install it.
-44. Partial SDLNet_TCP_Send writes are detected and completed or treated as send failure; a chunk is never assumed delivered from one send call.
+### 10.1 Abstract actors and stores
 
-45. Backup loss is visibly reported to all participants as **Reduced protection**; ordinary gameplay continues, the old backup generation is fenced, and critical WorldState events still require the primary's durable write before broadcast.
-46. When no replacement qualifies, the session remains in **Reduced protection** rather than freezing or waiting indefinitely; asynchronous participant mirrors are not misrepresented as a verified backup.
-47. Replacement catch-up displays **Restoring protection** while protection is reduced; the UI returns to **Protected** and shows one restoration notice only after exact-current `BACKUP_READY` durable write/read-back verification.
-48. On primary loss, shared-world event admission is gated during term fencing and promotion. A safely promoted former backup resumes as primary but the UI remains **Reduced protection** until a new designated backup is durably ready.
-49. If no replica proves the relay watermark, all participants see **Recovering shared world**; gameplay remains gated, no stale same-epoch writer is accepted, and no whole-save/source-selection popup is offered.
-50. Recovery selects a valid common checkpoint when available, salvages only valid monotonic progress through D-039, or uses full field-specific D-039 merge when no common checkpoint exists; D-060 handles only unresolved mutable W ties.
-51. Recovery's D-023 review shows meaningful recovered/rolled-back WorldState changes; acceptance preserves each participant's PlayerState/U/T and previous WorldState backup, while declining leaves that participant's local save untouched and outside the session.
-52. A critical action with an unknown acknowledgement shows **Checking save status…**, blocks duplicate triggering, and is resolved by the same eventId; it is never falsely reported as committed or aborted. A failed primary durable write means the action is not committed or broadcast.
-53. A returning primary/backup or disconnected participant does not reclaim its former role automatically; it receives fresh canonical resynchronization before shared gameplay, and network status remains distinct from durability status and D-068 occupancy.
- 
+- **Origin O:** prior PlayerState/WorldState, private PREPARED redo record, and local resolved-event marker. The private delta is never visible to Primary, Backup, Relay, or mirrors.
+- **Primary P:** prior canonical WorldState, prepared candidate/outcome, and committed snapshot.
+- **Backup B:** canonical replica plus PREPARED/COMMITTED outcome state. COMMITTED exists only after durable write, flush, read-back, and digest verification.
+- **Relay R:** volatile sessionEpoch/term, accepted H/semanticDigest/payloadDigest, and one latest complete snapshot. Relay restart clears R.
+- **Mirrors M:** each participant's last durably saved full W snapshot and pending-outcome ledger. Mirrors do not join the protected commit quorum.
+
+The simulator must distinguish volatile and durable state. Crash discards volatile state but retains successfully completed durable writes. Failed/torn writes recover only from the last valid current/.prev chain. Delivery, loss, duplication, delay, and reordering must be independently injectable.
+
+### 10.2 Safety invariants
+
+1. A mixed event cannot commit without origin PREPARED, primary durable candidate, and backup verified durable COMMITTED (or the explicitly marked D-034 primary-only degraded path).
+2. No critical shared effect is published before required durability.
+3. PREPARED alone never proves commitment or grants a personal reward/key delta.
+4. Every durable globally consumed claim carries claimantParticipantId + eventId; an anonymous consumed bit cannot survive co-op recovery.
+5. Origin P delta is applied at most once and only with matching commit proof; P and that origin's W mirror update in one local atomic save.
+6. An ACK timeout is UNKNOWN/IN_DOUBT unless authoritative durable outcome is recovered; it is never silently ABORTED.
+7. The same eventId/descriptor resolves to the same outcome/sequence. Changed descriptor, old term/generation, or stale sequence fails closed.
+8. Relay accepts only the next primary sequence; recipients may apply a newer full snapshot after missing intermediate snapshots.
+9. A backup is promotable only after durable read-back verification of the exact relay latest sequence and both semantic/payload digests.
+10. Relay restart cannot reconstruct a former watermark from client claims or stale queues; it requires D-039 and a new sessionEpoch.
+11. A mixed outcome remains resolvable until origin finalization; permanent claim identity remains after temporary outcome compaction.
+12. No path copies another participant's PlayerState or U/T.
+
+### 10.3 Crash/fault matrix
+
+| Case | Injected boundary/fault | Required result |
+|---|---|---|
+| O1 | Origin crashes before PREPARED completes | No mixed shared commit; no P delta. |
+| O2 | PREPARED succeeds but notice/receipt is lost | Origin keeps record and retries same eventId; primary proceeds only if it received a valid prepare. |
+| P1 | Primary candidate write fails/torns | No backup commit or publication; recover prior valid primary save. |
+| P2 | Primary crashes after candidate write but before backup receives it | No COMMITTED outcome; event remains uncommitted/unknown until resolved. |
+| B1 | Backup rejects candidate/base digest | No commit; primary cannot publish. |
+| B2 | Backup COMMITTED write fails/torns before durable verification | No BACKUP_COMMITTED ACK; no publication; exact retry is safe. |
+| B3 | Backup COMMITTED succeeds, ACK is lost | Query/retry returns same outcome; no new ID/sequence or double-apply. |
+| B4 | Primary crashes after backup COMMITTED but before primary finalization | Backup can prove exact H+1 event and publish after safe promotion. |
+| B5 | Backup becomes unavailable after COMMITTED write but before ACK arrives | Event is IN_DOUBT; no silent abort/degraded conversion; recover exact outcome or D-070 epoch recovery. |
+| P3 | Primary finalization write fails after backup COMMITTED | Primary does not publish; backup retains outcome and may promote. |
+| R1 | Relay rejects publication before accepting it | Primary retries identical full snapshot; no duplicate event. |
+| R2 | Relay accepts snapshot, then primary crashes before all clients receive it | Backup/relay latest snapshot allow exact resync; no partial apply. |
+| R3 | Relay accepts duplicate exact snapshot | Idempotent response. |
+| R4 | Same sequence/different digest or stale term arrives | Reject/fail closed. |
+| O3 | Origin misses broadcast and restarts with PREPARED present | Match COMMITTED outcome in current snapshot/available saves; atomically apply P+W once. |
+| O4 | Origin crashes during local finalization | Recovery yields prior+PREPARED or complete P+W, never partial P-only/W-only. |
+| O5 | Origin finalizes but ACK is lost | Duplicate certificate is a no-op; ledger retained until safe compaction. |
+| M1 | Mirror durably saved committed snapshot/outcome; primary+backup later unavailable | D-039 pre-pass recovers claimant/event identity and matching origin redo. |
+| M2 | No available save has matching commit proof | PREPARED alone is not progress; do not infer personal reward or anonymous consumed claim; preserve unresolved evidence. |
+| M3 | Category-B pickup is in a mirror | Merge preserves claimantParticipantId/eventId; only claimant's device finalizes P reward. |
+| M4 | Key spend opens shared door and origin is not primary | Shared door outcome and private key redo bind to same eventId; no key loss/duplicate spend. |
+| D1 | No backup installed before new event | Primary-only D-034 write is marked degraded; do not claim two-device protection. |
+| D2 | Backup disappears during event with unknown commit ACK | Event remains IN_DOUBT; later critical events wait; degraded mode begins only after outcome resolution/fencing. |
+| F1 | Primary fails while backup matches relay latest snapshot | Fence old term, verify candidate durable state, promote once, continue at next sequence. |
+| F2 | Backup behind but relay has complete latest snapshot | Candidate persists exact cached snapshot; promote only after BACKUP_READY. |
+| F3 | Primary fails and relay has no valid latest snapshot | No same-epoch promotion; D-070 checkpoint/D-039 recovery and new epoch. |
+| F4 | Relay restarts while clients hold old snapshots | Do not reconstruct watermark from clients; perform D-039 recovery. |
+| S1 | Client misses several snapshots | Apply newest valid full snapshot; no event replay required. |
+| S2 | Snapshots arrive out of order | Ignore older; reject same-sequence/different-digest; preserve P/U/T. |
+| S3 | Snapshot oversized or digest/schema invalid | Reject whole snapshot; recipient remains unsynchronized/ineligible. |
+| S4 | Slow recipient has obsolete snapshots queued | Coalesce stale snapshots; bound queues; preserve control/critical/liveness traffic. |
+| C1 | W-batchable clocks/mechanisms precede a critical event | D-069 order preserved; critical snapshot includes all prior accepted W through preceding sequence. |
+| C2 | Backup applied but has not durably flushed latest noncritical snapshot | Backup is not promotable until durable watermark/digests match relay latest. |
+| X1 | Old primary/backup reconnects with stale term/generation | Fence stale role; full latest-snapshot resync; preserve P/U/T. |
+| X2 | Reuse eventId with changed descriptor/origin/epoch | Reject; no application or new sequence. |
+| X3 | U/T or unclassified raw flags appear in a candidate snapshot | Reject unauthorized projection; U/T remain local. |
+
+### 10.4 Required simulator output
+
+For every run, record durable contents of O/P/B/R/M, active roles, accepted sequence/digests, event outcome, and permitted player-facing status. Emit a minimal counterexample trace for any invariant violation. Test each crash point after every durable write and before/after every protocol send/ACK, then combine critical pairs such as lost ACK + primary crash, backup crash + relay restart, and origin loss + recovery.
+
+A successful simulator run does not prove filesystem power-loss durability, gameplay hook correctness, platform lifecycle behavior, or cross-platform networking. Those require separate tests.
+
 ## 11. Remaining design questions
 
-This draft resolves the main shape but intentionally leaves these details open for focused review:
+1. Finalize permanent claimant/event identity for globally consumed locations and the pending mixed-outcome ledger. This requires a reviewed RFC-001 schema/mask amendment before implementation; no private PlayerState data enters W.
+2. Confirm the proposed initial coordinator rule in §4.1 and the participantId/backup selection model in §4.2–§4.3.
+3. Finalize the semantic WorldState projection and separate snapshot-payload integrity digest after RFC-001/RFC-002 settle area clocks and milestones; select a common SHA-256 provider after dependency audit.
+4. Confirm the latest-snapshot relay cache and provisional 1 MiB one-message cap using finalized worst-case fixtures. No event-tail/chunk protocol remains in this draft.
+5. Resolve player-facing handling of a local PREPARED transaction that remains unprovable after D-070 recovery. Safe behavior is to preserve evidence, avoid applying the private delta or an anonymous W claim, and keep affected P fields unavailable until proof or an explicit recovery resolution exists.
+6. Complete D-068 reconnect grace-period duration/race handling and RFC-002's area-clock cadence/scene-room catalogue.
+7. Decide whether ordinary category-B rupee/ammo/refill rewards remain mixed-critical under D-034 or receive a weaker durability class. Current treatment remains mixed-critical; no weakening is adopted.
+8. Decide whether a first playable/release may omit automatic failover. Current D-070 target still includes backup/promotion; no release-scope exception is adopted.
+9. Confirm the development/production relay hosting model. A self-hosted fork is a practical development option, not an approved production requirement.
+10. Keep shared-boss synchronization as a separate later design/feasibility task; this RFC does not change D-020.
 
-1. **Proposed resolution in §4.1:** the participant that initiates and successfully completes the final D-039 merge becomes initial primary, with epoch baseline sequence 0 and coordinator term 1. This is a technical default for owner review, not a change to D-039/D-060 authority.
-2. **Resolved in §4.2–§4.3:** use A4's existing per-save player.playerId as participantId; sort eligible candidates by ascending 128-bit ID. No join-order field or new persistent ID is needed. Preserve a healthy active backup; use backupAssignmentGeneration to fence replacements.
-3. **Proposed in §3.1:** use RFC 8785 JCS over an explicit WorldState semantic projection, then SHA-256 with domain/version separation. The semantic field set and full WorldState golden vectors remain open until RFC-001/RFC-002 finish the area-clock/milestone/schema definitions; SHA-256 provider selection also awaits a common-dependency audit.
-4. **Proposed resolution in §5.4:** five paths distinguish local P-critical claims, W-critical milestones/claims, mixed-critical transactions, W-batchable shared state, and local/transient/unsynchronized state. Exact action-to-field verification remains open; see §5.4 for age/teleport, boss mid-encounter, and door/switch review boundaries.
-5. **Proposed in §5.5:** critical durable-ack soft/retry/hard deadlines of 5/10/15 seconds; application PING every 10 seconds with three missed game-thread PONGs (30 seconds) for role failure detection; TCP errors are immediate. These are initial engineering defaults requiring platform measurements, not approved guarantees. D-068 area-occupancy grace remains separate and unresolved.
-6. **Proposed in §3.3:** start with 512 events / 4 MiB encoded bytes / 120 seconds per team, contiguous-prefix eviction, and explicit resync restart / promotion refusal on gaps. Measure real event traffic, relay memory, concurrent resync behavior, and the maximum roster before freezing limits.
-7. **Proposed in §8.5:** 4 MiB maximum canonical snapshot, 64 KiB raw chunks, 4-chunk window, 2 active transfers/team, 30-second no-progress and 120-second absolute deadline. Measure worst-case WorldState snapshots and tune the cap/window; fix/verify SDLNet partial-write handling before relying on transfer.
-8. **Proposed in §3.2:** pin exact outcomes only while in-flight or until the origin acknowledges receipt/finalization (one unresolved critical shared outcome per participant); keep a recent 256-outcome / 120-second cache. The maximum roster size and total hard memory cap must be reconciled before implementation.
-9. **Proposed resolution in §7.4:** player-facing Protected / Reduced protection / Restoring protection states, coordinator-switch and no-safe-replica recovery status, per-action unknown-save feedback, and the D-023 review flow. Owner review remains open; no new decision is implied.
-10. Complete D-068 grace-period duration and race-safe reconnect/expiry handling in RFC-002.
-11. Complete RFC-002 area-clock update cadence/coalescing and the full scene/room/alternate-header catalogue.
-12. **Resolved in §5.1.1–§5.1.2:** cross-device mixed events use an event-origin local PREPARED record plus the primary/backup shared commit certificate. The origin's personal data remains local; its prepare receipt is event-specific, not a general mirror quorum. D-034/D-070 are unchanged.
+This remains a technical proposal and does not authorize source changes, Anchor protocol changes, builds, merges, PRs, or implementation.
 
-This draft is not a wire-protocol specification and does not authorize source changes, Anchor protocol changes, builds, merges, or PRs. The next review should challenge the ordering/failure cases and settle the remaining identity, timeout, and storage details before any implementation task is defined.
+## 12. D-071 owner decision register — proposals not adopted
+
+| Area | Current approved requirement | Review option | Current RFC treatment | Owner action needed |
+|---|---|---|---|---|
+| D-034 / low-value category-B pickups | Critical claims/rewards are durable before success; category-B locations are globally consumed while rewards are personal. | Treat ordinary rupees/ammo/refills as lower-criticality or batchable to reduce write latency. | **Not adopted.** They remain mixed-critical. | Decide whether duplicate collection or a bounded loss window is acceptable. Any change needs a D-034/D-031 amendment and new tests. |
+| D-070 / first playable | Normal protected mode has a designated durable backup and safe promotion; otherwise use D-070 recovery. | Omit automatic failover in the first playable. | **Not adopted.** D-070 remains the target. A fixed-primary development test can be staged, but is not authorization to ship a reduced feature set. | Explicitly approve a first-playable exception and specify its recovery behavior before release planning. |
+| D-070 / degraded mode | If no backup is eligible, primary-only D-034 durability may continue with visible Reduced protection. | State plainly that this is primary-only protection. | **Already covered.** No amendment needed; UI must not imply a second durable copy. | No new decision unless the promise itself is meant to change. |
+| D-034 / zero-loss boundary | Acknowledged critical events receive the required durable writes; D-070 requires primary+backup in normal mode. | Clarify whether “zero loss” includes simultaneous permanent loss of both devices and every saved mirror. | **No guarantee extension proposed.** The relay is volatile and cannot reconstruct a commit if every durable copy is destroyed. | Confirm the player-facing promise is conditional on at least one valid durable copy surviving. |
+| RFC-001 schema | Approved split WorldState/PlayerState boundary. | Add claimant/event identity and pending mixed-outcome receipts to shared replication/save metadata. | **Proposed schema amendment, not approved.** No private P fields enter W. | Review schema, migration, and compatibility impact before implementation. |
+| Relay deployment | No paid/always-on campaign database requirement; Anchor is temporary session infrastructure. | Self-host a relay fork for development; production hosting remains open. | **Development option only.** No hosting provider or permanent server selected. | Decide hosting before implementing/testing the modified relay beyond local development. |
+
+D-020 shared-boss requirements remain unchanged. Deferring their implementation is sequencing, not removal of the feature.
