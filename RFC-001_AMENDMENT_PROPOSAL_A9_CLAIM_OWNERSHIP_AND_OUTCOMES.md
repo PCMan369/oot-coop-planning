@@ -166,7 +166,7 @@ This is a schema change, not an ownership-bit reclassification by itself; theref
 5. A shared consumed claim without claimant/event identity is valid only as an explicitly tagged legacy-import seed. A new co-op claim without identity is invalid.
 6. Two different claim records for the same claimId—including a legacy-import/co-op-event mismatch—block D-039 acceptance until a specific recovery rule is approved. Do not assume D-060 applies or modify any participant's PlayerState to force agreement.
 7. If two independently committed records conflict for the same unique claimId, do not silently discard one owner or pretend both events were a single event. Preserve both proofs and block canonical session acceptance until an explicitly reviewed recovery resolution is applied. D-060's authority is limited to a specific shared field and does not authorize changing either participant's PlayerState.
-7. If no surviving durable record proves the outcome, the system cannot recreate it from the volatile relay. Preserve unresolved local evidence and use D-070/D-039 recovery without inventing a result.
+8. If no surviving durable record proves the outcome, the system cannot recreate it from the volatile relay. Preserve unresolved local evidence and use D-070/D-039 recovery without inventing a result.
 
 ## 5. Owner decisions and unresolved schema questions
 
