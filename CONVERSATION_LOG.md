@@ -382,3 +382,10 @@ D-039 was added to DECISIONS.md. D-002 is marked superseded. D-010, D-011, and D
 ## D-071 source-pin correction — 2026-12-14
 
 The malformed 41-character Shipwright reference in earlier planning notes was a transcription error. HarkinianPad's actual `sources.lock.json` at `e0d0b63e59340627034c7ae11ae8e840a30bed34` pins the valid commit `ad4168a4e46be941e51965c6b9ad7ad891310030`, which resolves on GitHub. The Torch pin is also valid. Current references were corrected in RFC-002 and RFC-004; the Claude packet carries a labelled post-review erratum.
+
+## 2026-12-15 — Claude R2 review considered; D-072 applied
+
+- Added D-072 to record the owner's dispositions of Claude's second independent feasibility review. The review remains advisory and does not override the established owner requirements.
+- Reconciled RFC-004 with duplicate-claim set union, A9 primary-candidate and generic critical-outcome metadata, cross-session D-039 evidence carry-over, explicit `ABANDONED_UNPROVEN` tombstones, primary roll-forward after in-flight backup loss, exact H+1 backup promotion, epoch-local sequence ordering, semantic checkpoint identity, `world.claims` digest coverage, and strict relay-cache-loss recovery.
+- Updated A9's owner-approved schema direction, RFC-002 cache-loss alignment, the session model, current-task handoff, open questions, and RFC index.
+- Scope remains planning-only. The host-only simulator is the next candidate task but is not authorized or implemented. No game, relay, save-writer, platform, wire-protocol, build, or runtime work was performed.
