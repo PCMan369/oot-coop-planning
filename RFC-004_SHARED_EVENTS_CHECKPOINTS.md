@@ -679,6 +679,7 @@ The simulator must distinguish volatile and durable state. Crash discards volati
 | M2 | No available save has matching commit proof | PREPARED alone is not progress; do not infer personal reward or anonymous consumed claim; preserve unresolved evidence. |
 | M3 | Category-B pickup is in a mirror | Merge preserves claimantParticipantId/eventId; only claimant's device finalizes P reward. |
 | M4 | Key spend opens shared door and origin is not primary | Shared door outcome and private key redo bind to same eventId; no key loss/duplicate spend. |
+| M5 | Two participant saves contain different committed eventIds for the same unique claimId, or legacy-import and co-op-event records conflict | Preserve both proofs; reject automatic D-039 canonical acceptance; require an explicit claim-specific recovery policy; never rewrite either PlayerState. |
 | D1 | No backup installed before new event | Primary-only D-034 write is marked degraded; do not claim two-device protection. |
 | D2 | Backup disappears during event with unknown commit ACK | Event remains IN_DOUBT; later critical events wait; degraded mode begins only after outcome resolution/fencing. |
 | F1 | Primary fails while backup matches relay latest snapshot | Fence old term, verify candidate durable state, promote once, continue at next sequence. |
@@ -694,6 +695,7 @@ The simulator must distinguish volatile and durable state. Crash discards volati
 | X1 | Old primary/backup reconnects with stale term/generation | Fence stale role; full latest-snapshot resync; preserve P/U/T. |
 | X2 | Reuse eventId with changed descriptor/origin/epoch | Reject; no application or new sequence. |
 | X3 | U/T or unclassified raw flags appear in a candidate snapshot | Reject unauthorized projection; U/T remain local. |
+| X4 | Save-copy is requested while a local PREPARED transaction is unresolved | Refuse the copy until the event resolves; after finalization A4 may create a new participant identity without reassigning permanent claim ownership. |
 
 ### 10.4 Required simulator output
 
