@@ -1,12 +1,12 @@
-## Latest checkpoint — TASK-004 Checkpoints 5/6 planning refresh (2026-12-15)
+## Latest checkpoint — TASK-004 Checkpoint 5 authorized (2026-12-15)
 
 - **Read-only review baseline:** planning repo `main` was `2771f4ac5db8f7122bc95b0a0320b3ba8600ee9a`; Shipwright `task-004-split-save` remains at the accepted Checkpoint 4 head `477696e33992be6fd1ae50c1c72e47cd55c8d488`.
 - **Plan revision 5:** refreshed [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md) to record Checkpoint 4 Steps 1–7 acceptance, the correct implementation base, D-039 schema boundaries, an atomic save-request admission barrier, and NOT_COMMITTED / COMMITTED / INDETERMINATE commit outcomes.
 - **Runtime gate:** Checkpoint 5 may be implemented and host-tested after separate authorization, but ordinary split-save writes remain disabled in normal runtime until Checkpoint 6 has separately been authorized, completed and accepted. Migration remains developer-only and default OFF under D-036.
 - **Checkpoint 6 additions:** `.prev`/`.pre-split.bak` recovery validation, platform-specific file and directory sync evidence, failure-after-replacement handling, and copy/erase concurrency and sidecar tests are explicit acceptance requirements.
 - **D-039 boundary:** the accepted mapper still carries the historical scalar clock schema; area clocks, A9 claim identities, and operational replication-ledger encoding remain unfinished. TASK-004 does not implement the D-039 merge engine or claim the existing split schema is D-039-ready.
-- **Authorization:** this was a paper-only planning update. No new D-### owner decision was created. Checkpoint 5 implementation and Checkpoint 6 implementation remain separate approval gates; neither has started.
-- **Next exact action:** wait for explicit owner authorization of Checkpoint 5. Do not begin C++/source edits, builds, runtime tests, migration, or Checkpoint 6 automatically.
+- **Authorization:** the owner explicitly authorized Checkpoint 5 implementation on 2026-12-15. No new D-### owner decision was created. Checkpoint 5 implementation has not yet been committed; Checkpoint 6 remains a separate, unauthorized gate.
+- **Next exact action:** implement Checkpoint 5 on Shipwright `task-004-split-save` from exact accepted head `477696e33992be6fd1ae50c1c72e47cd55c8d488`. Keep normal runtime split writes disabled and migration OFF by default; do not begin Checkpoint 6.
 
 ## Previous checkpoint — simulator and D-039 paper contract (2026-12-15)
 
@@ -35,7 +35,7 @@ This is the live task and handoff source. Follow it instead of relying on chat h
 - **Planning repository:** https://github.com/PCMan369/oot-coop-planning · `main`.
 - **Accepted implementation baseline:** `PCMan369/Shipwright` · branch `task-004-split-save` · commit `477696e33992be6fd1ae50c1c72e47cd55c8d488` (accepted Checkpoint 4 head, reverified 2026-12-15). The original source/audit ancestor is `ad4168a4e46be941e51965c6b9ad7ad891310030`; do not restart the next checkpoint from that ancestor.
 
-**Current boundary:** Checkpoint 4 Steps 1–7 are accepted at Shipwright `task-004-split-save` @ `477696e33992be6fd1ae50c1c72e47cd55c8d488`; owner build/runtime evidence and its test limits are in [TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md](TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md). Copy/delete/Reset/Return-to-Spawn remain untested. The planning-only revision-5 refresh clarifies Checkpoint 5/6 requirements, but **Checkpoint 5 and Checkpoint 6 implementation are still separately unauthorized**. Ordinary split writes remain disabled in normal runtime until Checkpoint 6 is accepted; migration remains developer-only/default OFF. D-039's merge engine is later and blocked on the open schema/source prerequisites in [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md). No Shipwright merge or PR has been authorized.
+**Current boundary:** Checkpoint 4 Steps 1–7 are accepted at Shipwright `task-004-split-save` @ `477696e33992be6fd1ae50c1c72e47cd55c8d488`; owner build/runtime evidence and its test limits are in [TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md](TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md). Copy/delete/Reset/Return-to-Spawn remain untested. The planning-only revision-5 refresh clarifies Checkpoint 5/6 requirements, but Checkpoint 5 implementation is now authorized; Checkpoint 6 remains separately unauthorized. Ordinary split writes remain disabled in normal runtime until Checkpoint 6 is accepted; migration remains developer-only/default OFF. D-039's merge engine is later and blocked on the open schema/source prerequisites in [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md). No Shipwright merge or PR has been authorized.
 
 ## RFC-002 owner review — 2026-12-13
 
