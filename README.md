@@ -21,6 +21,7 @@ Read only:
 | Work type | Read these documents |
 |---|---|
 | Shared-world/session design | `SESSION_STATE_MODEL.md`, `OPEN_QUESTIONS.md`, relevant RFC in `FEATURE_RFCS.md`, `TEST_MATRIX.md` |
+| D-039 merge planning | `D039_MERGE_CONTRACT.md`, `RFC-002_WORLDSTATE_MERGE.md`, `DECISIONS.md`, `RFC-001_SAVE_SCHEMA.md`, A9 proposal |
 | Host-only deterministic crash-state simulator | `SIMULATOR_REPORT.md`, `tools/crashsim/README.md`, `RFC-004_SHARED_EVENTS_CHECKPOINTS.md` |
 | Canonical event durability and recovery | `RFC-004_SHARED_EVENTS_CHECKPOINTS.md`, `DECISIONS.md`, `SESSION_STATE_MODEL.md`, and the latest linked Claude review report |
 | Independent pre-implementation review | `CLAUDE_FEASIBILITY_REVIEW_PACKET.md` plus every linked source/RFC/evidence document |
@@ -52,6 +53,7 @@ Read only:
 | `TROUBLESHOOTING.md` | Reproducible problems, evidence, and workarounds. |
 | `CONVERSATION_LOG.md` | Concise chronology; `DECISIONS.md` remains authoritative for requirements. |
 | `SIMULATOR_REPORT.md` | Host-only RFC-004 simulator results, safety/conditional-liveness interpretation, and explicit limits. |
+| `D039_MERGE_CONTRACT.md` | Paper-only field-specific D-039 merge contract, operational evidence handling, and remaining prerequisites. |
 | `AI_HANDOFF.md` | AI working rules, scoped reading, and account handoff protocol. |
 
 ## Project goal
