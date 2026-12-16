@@ -10,6 +10,14 @@ This file contains unresolved owner decisions and technical questions. Confirmed
 4. How should older vanilla/Anchor saves migrate into the separated format without losing, duplicating, or incorrectly classifying progress?
 5. Which health upgrades, heart pieces/containers, bottles, equipment, trade items, songs and other quest rewards are personal or shared? *(The owner-approved A/B/C/U categories and boundaries are now in D-031 and RFC-001 §1.4. Trade-chain bottles and other U-class rewards remain unsynchronized until separately classified.)*
 
+## D-039 paper-only merge-contract checkpoint — 2026-12-15
+
+The field-specific merge contract is consolidated in [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md). This closes the policy-consolidation step for already-approved rules; it does **not** finish RFC-002 or authorize a merge engine.
+
+Settled for the known v1 fields: exact set union for approved monotonic discoveries; explicit category-B/shared-mode claim semantics; exact-identity union for permanent shared claims; named semantic completion IDs only; mutually exclusive Water Temple state; campaign-wide age conflicts; occupied-area clock conflicts; personal A rewards and all PlayerState remain local; U/T and unclassified flags remain local; unresolved critical-event evidence is carried separately from semantic progress; D-058/D-060 consent and mutable-conflict rules; D-059 revision/provenance/digest rules.
+
+Still open before a production merge engine: stable claimId catalogue and A9 encoding/migration; complete per-dungeon/per-puzzle semantic milestone IDs; full scene/room-instance area and time-behavior mapping plus `world.areaClocks` schema/resume; `totalDays` schema/mask placement; other mutable mechanism source audits; exact compatibility/canonical-digest/provenance encoding and operational-ledger bounds; and TASK-004 Checkpoints 5/6 plus platform durability/recovery evidence before merged state can be written.
+
 ## Session WorldState merge and joining
 
 D-039 and D-053–D-065 establish the player-facing policies. RFC-002 remains **Needs review**; the owner has accepted the occupied-area clock lifecycle and semantic dungeon milestone direction. The complete scene catalogue and several evidence/schema details remain open before any implementation authorization:
