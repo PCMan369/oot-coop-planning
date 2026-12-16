@@ -74,7 +74,9 @@
 ## Latest implementation checkpoint — RFC-004 host-only simulator complete (2026-12-15)
 
 - The owner authorized the host-only deterministic simulator. It is implemented in `tools/crashsim/` and tested against all 56 named RFC-004 §10.3 scenario IDs.
-- Verified locally: 56/56 scenario cases pass, 18/18 simulator-specific unit tests pass, and `py_compile` passes. The pre-existing save-validator test suite was not run in this task.
+- Initial verification: 56/56 scenario cases pass, 18/18 simulator-specific unit tests pass, and `py_compile` passes. The pre-existing save-validator test suite was not run in this task.
+- **Owner-run CachyOS confirmation (2026-12-15):** at planning-repo main commit `912d093f4a80be6dee3123dd3f7aa78374341a1f`, the owner independently ran the scenario runner and unit-test command; output confirmed 56/56 and 18/18 passing.
 - Run: `python3 tools/run_crash_simulator.py`; unit tests: `python3 -m unittest tools.tests.test_crash_simulator -v`; JSON results: `python3 tools/run_crash_simulator.py --json /tmp/crash-simulator-results.json`.
 - Read [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md) for exact scope, conditions, test results, and limits. The model is in-memory; it does not prove filesystem/power-loss durability, real networking, game hooks, platform lifecycle, production canonicalization, or empirical worst-case payload size. Unmodeled D-039 field conflicts fail closed.
 - No Shipwright, Anchor, HarkinianPad, SaveManager, gameplay, wire protocol, production relay, build, or runtime changes. TASK-004 Checkpoints 5/6 and all later stages remain separately unauthorized; do not infer approval from simulator completion.
+- **Handoff gate:** before a new implementation task is started, reconcile the sequencing of TASK-004 Checkpoints 5/6 with the separate D-039 all-participant WorldState merge planning noted in the Checkpoint 4 owner-verification record.
