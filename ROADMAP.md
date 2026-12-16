@@ -4,7 +4,7 @@ This is an ordering proposal based on the confirmed decisions and current reposi
 
 ## Latest validation checkpoint — host-only deterministic simulator complete (2026-12-15)
 
-The owner-approved host-only RFC-004 §§10/13 simulator is implemented. All 56 named §10.3 scenarios pass, along with 18 simulator-specific unit tests and Python compilation. Read [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md) for the exact modeled behavior, test results, safety/conditional-liveness interpretation, and limitations.
+The owner-approved host-only RFC-004 §§10/13 simulator is implemented. All 56 named §10.3 scenarios pass, along with 18 simulator-specific unit tests and Python compilation. The owner independently reran the scenario matrix and unit tests on CachyOS after updating to planning-repo main commit `912d093`; both passed (56/56 and 18/18). Read [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md) for the exact modeled behavior, test results, safety/conditional-liveness interpretation, and limitations.
 
 This is a successful **design-model** checkpoint, not production readiness. The simulator uses in-memory durable slots and a deterministic message scheduler; it does not prove filesystem/power-loss durability, real networking, gameplay integration, platform lifecycle, production canonicalization, or finalized worst-case snapshot sizing. D-039 conflicts outside its implemented field subset fail closed. Claude Round 3 did not repeat the original source audit, so live source pins must be reverified before later source work.
 
