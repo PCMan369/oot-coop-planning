@@ -91,12 +91,12 @@
 - **Previous handoff gate — completed:** the sequencing of TASK-004 Checkpoints 5/6 has been reconciled with the D-039 merge contract. See the latest planning checkpoint below.
 
 
-## Latest planning checkpoint — TASK-004 Checkpoints 5/6 plan refresh (2026-12-15)
+## Latest planning checkpoint — TASK-004 Checkpoint 5 authorized (2026-12-15)
 
 - The paper-only revision-5 refresh is recorded in [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md) and summarized in [CURRENT_TASK.md](CURRENT_TASK.md). No new D-### owner decision was created.
 - The accepted Shipwright working baseline is `task-004-split-save` @ `477696e33992be6fd1ae50c1c72e47cd55c8d488`. Do not restart from the original `ad4168a4e46be941e51965c6b9ad7ad891310030` ancestor.
-- Checkpoint 5 and Checkpoint 6 are separate authorization gates. Neither is currently authorized. After explicit C5 authorization, implement only its declared split-writer/migration/copy-erase scope; ordinary runtime split writes remain gated until C6 is completed and accepted. Migration stays default OFF.
+- The owner explicitly authorized Checkpoint 5 implementation on 2026-12-15. Implement only its declared split-writer/migration/copy-erase scope from the exact accepted Checkpoint 4 branch head. Ordinary runtime split writes remain gated until C6 is separately authorized, completed and accepted. Migration stays developer-only/default OFF. Checkpoint 6 remains unauthorized.
 - Preserve the current schema/mask only. The legacy scalar clock mapper is not the later `world.areaClocks` schema; A9 permanent claim identities and operational replication-ledger encoding remain unimplemented. Do not add D-039 merge behavior or infer future schema fields in TASK-004.
 - Enforce linearizable save-request admission against synchronous commit/copy/erase; typed commit results must distinguish NOT_COMMITTED, COMMITTED, and INDETERMINATE. Never treat a post-replacement sync failure as "nothing written," and never let INDETERMINATE satisfy a future persist-before-broadcast requirement.
 - Checkpoint 6 must establish verified current → `.prev` → `.pre-split.bak` recovery for demonstrated corruption only, test platform file/directory durability, and test copy/erase races, destination preservation on failure, sidecar cleanup, and prevention of stale-save resurrection.
-- **Next exact action:** stop and await explicit owner authorization for Checkpoint 5. Do not implement, build, activate split writes, migrate saves, or begin Checkpoint 6 without its separate approval.
+- **Next exact action:** begin Checkpoint 5 implementation on `PCMan369/Shipwright` branch `task-004-split-save` at `477696e33992be6fd1ae50c1c72e47cd55c8d488`. Do not activate normal runtime split writes or default-enable migration. Do not begin Checkpoint 6 without its separate approval.
