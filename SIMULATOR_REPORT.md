@@ -23,6 +23,12 @@ python3 -m unittest tools.tests.test_crash_simulator -v
 
 The runner reports each RFC case and prints actor state plus a deterministic trace on failure. JSON output includes actor/store state, event outcome, player-facing status, conditional-liveness assessment, trace, and invariant results.
 
+## Owner-run verification — 2026-12-15
+
+After the packaging correction, the owner fast-forwarded the CachyOS checkout to planning-repository main commit `912d093f4a80be6dee3123dd3f7aa78374341a1f` and ran both documented commands. The terminal output confirmed **56/56 RFC scenario cases passed** and **18/18 simulator-specific unit tests passed**. This independently verifies the source-bundle reconstruction and simulator execution on the owner's CachyOS PC.
+
+This does not extend the model's scope or limitations below, and does not constitute a game build, real-save test, filesystem durability test, or authorization for later stages.
+
 ## Modeled behavior
 
 The model represents Origin, Primary, Backup, Relay, and mirrors separately. It covers durable current/`.prev` records and torn writes, candidate and COMMITTED records, atomic origin finalization, protected versus degraded commit, ACK loss, delayed/duplicated/reordered messages, relay cache loss, safe H/H+1 promotion, former-primary fencing, D-039 new-epoch recovery, permanent claim-set union, per-origin replay watermarks, bounded tombstone backpressure, private resource reservations, and fixed prepared-time rupee credits.
