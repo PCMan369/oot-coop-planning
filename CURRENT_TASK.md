@@ -1,9 +1,10 @@
-## Latest checkpoint — host-only deterministic simulator complete (2026-12-15)
+## Latest checkpoint — D-039 paper-only merge contract complete (2026-12-15)
 
 - **Simulator:** Implemented the isolated RFC-004 §§10/13 host-only model in `tools/crashsim/` with runner `tools/run_crash_simulator.py`. See [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md) for coverage and limitations.
 - **Scenario matrix:** All **56/56** named RFC-004 §10.3 cases pass, including D-072/D-073 additions.
 - **Unit tests:** All **18/18** simulator-specific tests pass; Python compilation passes. The existing save-validator test suite was not run as part of this simulator-only task.
 - **Owner-run CachyOS verification (2026-12-15):** after fast-forwarding the local checkout to planning-repo main commit `912d093f4a80be6dee3123dd3f7aa78374341a1f`, the owner ran `python3 tools/run_crash_simulator.py` and `python3 -m unittest tools.tests.test_crash_simulator -v`. Terminal output confirms **56/56 scenarios and 18/18 unit tests passed** on the owner's CachyOS PC. No simulator import or packaging errors remained.
+- **D-039 contract:** Paper-only consolidation completed in [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md). It records approved field-level union rules, mutable conflicts, P/U/T preservation, operational evidence recovery, and remaining schema/source gates. No new owner decision or implementation authorization was added.
 - **Modeled safeguards:** exact durable commit proof; PREPARED vs COMMITTED distinction; protected/degraded paths; revoked-backup evidence and H/H+1 promotion; former-primary fencing; D-039 evidence/tombstone/replay-watermark recovery; explicit abandonment with participant confirmation and origin-local scoped reservations; fixed prepared-time rupee redo; no private P redo in shared records.
 - **Important limits:** this is an in-memory design model. It does not prove filesystem/power-loss durability, real networking, gameplay hooks, platform lifecycle, production canonicalization, or final worst-case snapshot size. Unmodeled D-039 field conflicts fail closed. Round 3 did not repeat the source audit.
 - **Boundary:** no Shipwright, Anchor, HarkinianPad, SaveManager, gameplay, relay/network, wire-protocol, build, or runtime code was changed. TASK-004 Checkpoints 5/6 and every later implementation stage remain separately gated.
