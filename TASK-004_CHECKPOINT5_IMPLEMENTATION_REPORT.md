@@ -45,3 +45,12 @@ No Anchor, HarkinianPad, libultraship, relay/network, wire protocol, gameplay ho
 ## Deliverables and exact next action
 
 The local patch is intended for the exact baseline above. Apply it from the root of a matching Shipwright checkout with patch -p1. Then compile the touched game sources in the owner's configured CachyOS build environment, run the full codec/classifier host tests with the planning repository tools/golden fixtures, and resolve any compile/test findings before treating Checkpoint 5 as review-ready. Keep ordinary runtime split writes disabled and migration default OFF throughout review.
+
+
+## MacBook source review — 2026-12-16
+
+- A concrete C compilation blocker was found: `SaveManager.h` is included by C translation units including `z_play.c`, `z_sram.c`, and file-select sources, but the draft included `AtomicSaveFile.h` and `SaveWriteGate.h` before the existing `#ifdef __cplusplus`. Those headers include C++-only standard library headers. An incremental correction patch moves both includes inside the C++ guard.
+- The review correction also removes the atomic helper's nested `.pre-split.bak.temp` staging file during sidecar cleanup and keeps assert-based test checks enabled in Release configurations.
+- The incremental correction patch applies cleanly to the C5 draft. The standalone Release-configured Linux tests still pass 2/2 after the correction. This does not compile `SaveManager.cpp` or validate a game build.
+- Additional review item before C5 acceptance: `CommitSnapshotSync` verifies the final file by byte-for-byte read-back through `WriteFileAtomically`, but the plan describes an explicit re-parse and identity check for the synchronous snapshot. Confirm whether byte-identical read-back is accepted as sufficient or add the specified structured verification.
+- Remaining verification blockers are unchanged: `nlohmann_json` and the planning golden fixtures are unavailable in this workspace, so codec/classifier tests and actual SaveManager compilation remain unverified. Checkpoint 6 remains unauthorized.
