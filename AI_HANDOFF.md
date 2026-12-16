@@ -71,6 +71,15 @@
 - TASK-004 Checkpoints 5/6, gameplay-hook, network/relay, cross-platform and runtime work remain separate later stages and are not authorized by simulator-plan approval.
 
 
+## Latest planning checkpoint — D-039 merge contract consolidated (2026-12-15)
+
+- Completed the approved paper-only planning step. [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md) consolidates the existing D-039/D-053–D-073 policies into a field-specific contract.
+- The contract distinguishes automatic union (only approved monotonic W fields and exact shared-claim identities), D-060 mutable conflicts (age, same-area clock, Water Temple level), local preservation (P/U/T), and fail-closed cases (unknown/contradictory state and incomplete compatibility/evidence).
+- It separately defines ordinary D-039 operational-ledger recovery from valid current/.prev records, with original event identity/epoch/sequence preserved; no private PlayerState redo is copied and a PREPARED candidate alone is never a commit.
+- The contract's remaining gates include stable claim IDs/A9 encoding, the semantic dungeon milestone catalogue, full scene/room/time mapping and area-clock schema, totalDays placement, additional mutable-field audits, compatibility/digest/provenance encoding, and durable SaveManager prerequisites.
+- No new owner policy was invented and no game, SaveManager, merge-engine, protocol, build, or runtime code was changed.
+- **Next candidate:** TASK-004 Checkpoints 5/6 remain the first implementation stage in the roadmap, but need separate explicit authorization. D-039 merge-engine work remains later and gated.
+
 ## Latest implementation checkpoint — RFC-004 host-only simulator complete (2026-12-15)
 
 - The owner authorized the host-only deterministic simulator. It is implemented in `tools/crashsim/` and tested against all 56 named RFC-004 §10.3 scenario IDs.
