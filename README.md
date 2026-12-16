@@ -2,7 +2,7 @@
 
 This repository is the durable source of truth for owner decisions, technical design, implementation tasks, source references, tests, builds, and handoffs.
 
-**Current phase:** the host-only RFC-004 §§10/13 simulator is implemented and verified (56/56 scenarios; 18/18 simulator-specific unit tests). See [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md) and `CURRENT_TASK.md`. Later save/gameplay/protocol stages remain separately gated.
+**Current phase:** the host-only RFC-004 §§10/13 simulator is implemented and verified (56/56 scenarios; 18/18 simulator-specific unit tests), including an owner-run CachyOS confirmation. See [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md) and `CURRENT_TASK.md`. Later save/gameplay/protocol stages remain separately gated.
 
 ## Start here — every AI session
 
