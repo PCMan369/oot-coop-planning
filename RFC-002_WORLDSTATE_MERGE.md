@@ -1,6 +1,6 @@
 # RFC-002 — Session-Start WorldState Merge and Joining Confirmation
 
-**Status:** Needs review — owner-approved policies are recorded in D-039 and D-053–D-065; owner feedback has accepted the occupied-area clock lifecycle and semantic dungeon milestone model. The complete scene-to-area/time-behavior map and other technical details remain open. This is not implementation approval.  
+**Status:** Needs review — owner-approved policies are recorded in D-039 and D-053–D-073. The paper-only field merge contract is consolidated in [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md). The complete scene-to-area/time-behavior map, semantic milestone inventory, exact claim/schema encoding, and other technical gates remain open. This is not implementation approval.  
 **Date:** 2026-12-13 · **Source pin:** PCMan369/Shipwright@477696e33992be6fd1ae50c1c72e47cd55c8d488  
 **Scope:** Session start/resume reconciliation for vanilla co-op campaigns  
 **Related:** D-001, D-010–D-013, D-016–D-023, D-030, D-034, D-039, D-053–D-065; RFC-001; SESSION_STATE_MODEL.md
