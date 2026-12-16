@@ -1,7 +1,7 @@
 """RFC-004 host-only simulator package.
 
-The implementation modules are kept in source_bundle.zip to reduce repository
-transfer size; Python can import modules directly from the archive.
+The implementation modules are bundled as source in source_bundle.zip and are
+imported directly from that archive by extending this package path.
 """
 from pathlib import Path
 
