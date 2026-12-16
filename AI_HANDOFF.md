@@ -88,4 +88,15 @@
 - Run: `python3 tools/run_crash_simulator.py`; unit tests: `python3 -m unittest tools.tests.test_crash_simulator -v`; JSON results: `python3 tools/run_crash_simulator.py --json /tmp/crash-simulator-results.json`.
 - Read [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md) for exact scope, conditions, test results, and limits. The model is in-memory; it does not prove filesystem/power-loss durability, real networking, game hooks, platform lifecycle, production canonicalization, or empirical worst-case payload size. Unmodeled D-039 field conflicts fail closed.
 - No Shipwright, Anchor, HarkinianPad, SaveManager, gameplay, wire protocol, production relay, build, or runtime changes. TASK-004 Checkpoints 5/6 and all later stages remain separately unauthorized; do not infer approval from simulator completion.
-- **Handoff gate:** before a new implementation task is started, reconcile the sequencing of TASK-004 Checkpoints 5/6 with the separate D-039 all-participant WorldState merge planning noted in the Checkpoint 4 owner-verification record.
+- **Previous handoff gate — completed:** the sequencing of TASK-004 Checkpoints 5/6 has been reconciled with the D-039 merge contract. See the latest planning checkpoint below.
+
+
+## Latest planning checkpoint — TASK-004 Checkpoints 5/6 plan refresh (2026-12-15)
+
+- The paper-only revision-5 refresh is recorded in [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md) and summarized in [CURRENT_TASK.md](CURRENT_TASK.md). No new D-### owner decision was created.
+- The accepted Shipwright working baseline is `task-004-split-save` @ `477696e33992be6fd1ae50c1c72e47cd55c8d488`. Do not restart from the original `ad4168a4e46be941e51965c6b9ad7ad891310030` ancestor.
+- Checkpoint 5 and Checkpoint 6 are separate authorization gates. Neither is currently authorized. After explicit C5 authorization, implement only its declared split-writer/migration/copy-erase scope; ordinary runtime split writes remain gated until C6 is completed and accepted. Migration stays default OFF.
+- Preserve the current schema/mask only. The legacy scalar clock mapper is not the later `world.areaClocks` schema; A9 permanent claim identities and operational replication-ledger encoding remain unimplemented. Do not add D-039 merge behavior or infer future schema fields in TASK-004.
+- Enforce linearizable save-request admission against synchronous commit/copy/erase; typed commit results must distinguish NOT_COMMITTED, COMMITTED, and INDETERMINATE. Never treat a post-replacement sync failure as "nothing written," and never let INDETERMINATE satisfy a future persist-before-broadcast requirement.
+- Checkpoint 6 must establish verified current → `.prev` → `.pre-split.bak` recovery for demonstrated corruption only, test platform file/directory durability, and test copy/erase races, destination preservation on failure, sidecar cleanup, and prevention of stale-save resurrection.
+- **Next exact action:** stop and await explicit owner authorization for Checkpoint 5. Do not implement, build, activate split writes, migrate saves, or begin Checkpoint 6 without its separate approval.
