@@ -86,3 +86,5 @@ Functions return new objects and never mutate their inputs.
 
 Edit the JSON, bump `maskVersion` (new immutable table) and re-run. A W entry must
 be Traced, Named or Approved; Provisional W is rejected at load.
+
+The completed simulator results and limitations are summarized in [SIMULATOR_REPORT.md](../SIMULATOR_REPORT.md). The 18-test command above is simulator-specific; it is separate from the existing save-validator test suite.

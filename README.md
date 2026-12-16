@@ -2,7 +2,7 @@
 
 This repository is the durable source of truth for owner decisions, technical design, implementation tasks, source references, tests, builds, and handoffs.
 
-**Current phase:** design reconciliation complete; the owner-approved next task is the host-only simulator in RFC-004 §§10/13. Check `CURRENT_TASK.md` for the live task; do not infer task status from this README.
+**Current phase:** the host-only RFC-004 §§10/13 simulator is implemented and verified (56/56 scenarios; 18/18 simulator-specific unit tests). See [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md) and `CURRENT_TASK.md`. Later save/gameplay/protocol stages remain separately gated.
 
 ## Start here — every AI session
 
@@ -21,6 +21,7 @@ Read only:
 | Work type | Read these documents |
 |---|---|
 | Shared-world/session design | `SESSION_STATE_MODEL.md`, `OPEN_QUESTIONS.md`, relevant RFC in `FEATURE_RFCS.md`, `TEST_MATRIX.md` |
+| Host-only deterministic crash-state simulator | `SIMULATOR_REPORT.md`, `tools/crashsim/README.md`, `RFC-004_SHARED_EVENTS_CHECKPOINTS.md` |
 | Canonical event durability and recovery | `RFC-004_SHARED_EVENTS_CHECKPOINTS.md`, `DECISIONS.md`, `SESSION_STATE_MODEL.md`, and the latest linked Claude review report |
 | Independent pre-implementation review | `CLAUDE_FEASIBILITY_REVIEW_PACKET.md` plus every linked source/RFC/evidence document |
 | Save architecture/schema | `SAVE_SYSTEM_AUDIT.md`, approved `RFC-001_SAVE_SCHEMA.md`, and any linked unapproved amendment proposal such as `RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md` |
@@ -50,6 +51,7 @@ Read only:
 | `TEST_MATRIX.md` | Observable acceptance/regression scenarios. |
 | `TROUBLESHOOTING.md` | Reproducible problems, evidence, and workarounds. |
 | `CONVERSATION_LOG.md` | Concise chronology; `DECISIONS.md` remains authoritative for requirements. |
+| `SIMULATOR_REPORT.md` | Host-only RFC-004 simulator results, safety/conditional-liveness interpretation, and explicit limits. |
 | `AI_HANDOFF.md` | AI working rules, scoped reading, and account handoff protocol. |
 
 ## Project goal

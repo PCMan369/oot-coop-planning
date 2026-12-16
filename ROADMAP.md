@@ -2,19 +2,19 @@
 
 This is an ordering proposal based on the confirmed decisions and current repository audit. It is not authorization to begin every phase without review.
 
-## Current pre-implementation feasibility checkpoint — 2026-12-15
+## Latest validation checkpoint — host-only deterministic simulator complete (2026-12-15)
 
-D-071's three independent Claude review rounds have been received and considered. D-072 records the R2 owner dispositions; D-073 records the R3 dispositions. RFC-004 §13 and A9 §6 now contain the paper reconciliation, including the new promotion, crash, tombstone, and deterministic rupee-redo cases. Round 3 rechecked branch heads but did not reread source code, so source pins must still be reverified before source work.
+The owner-approved host-only RFC-004 §§10/13 simulator is implemented. All 56 named §10.3 scenarios pass, along with 18 simulator-specific unit tests and Python compilation. Read [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md) for the exact modeled behavior, test results, safety/conditional-liveness interpretation, and limitations.
 
-The owner has approved the deterministic host-only crash-state simulator specified in RFC-004 §§10 and 13 as the next task. It must prove the expanded safety cases and conditional liveness before any event protocol is implemented. The simulator has not been started by this documentation checkpoint and must not modify Shipwright, Anchor, HarkinianPad, save-writer/gameplay code, wire protocol, builds, or runtime behavior.
+This is a successful **design-model** checkpoint, not production readiness. The simulator uses in-memory durable slots and a deterministic message scheduler; it does not prove filesystem/power-loss durability, real networking, gameplay integration, platform lifecycle, production canonicalization, or finalized worst-case snapshot sizing. D-039 conflicts outside its implemented field subset fail closed. Claude Round 3 did not repeat the original source audit, so live source pins must be reverified before later source work.
 
-After simulator results are reviewed, separately authorize and prove:
-1. TASK-004 durable split-save writer and recovery (Checkpoints 5 and 6), including power-loss flush semantics and verified `.prev`.
-2. A minimal gameplay-hook spike (one small-key door plus one chest) to verify every relevant reward/spend is intercepted and the synchronous hook cost is practical.
-3. A fixed-primary two-client development prototype with a self-hosted relay, after choosing one common desktop/iOS source line and completing platform/lifecycle prerequisites.
-4. D-039 claim/merge coverage, then backup promotion/failover, clocks, and boss work in later stages.
+The next stages still require separate authorization and evidence:
+1. TASK-004 durable split-save writer and recovery (Checkpoints 5 and 6), including real filesystem flush semantics and verified `.prev`.
+2. A minimal gameplay-hook spike (one small-key door plus one chest) to verify all relevant reward/spend paths and synchronous hook cost.
+3. A fixed-primary two-client prototype with self-hosted relay, after choosing a common desktop/iOS source line and completing platform/lifecycle prerequisites.
+4. Remaining D-039 claim/merge implementation, followed by production relay/network, promotion/failover, clocks, and boss work in later stages.
 
-Automatic failover may be omitted only from the first development-playable milestone; primary loss then gates shared play pending D-070 recovery. The complete design still targets automatic failover. The host-only simulator plan is approved as the next task; this reconciliation commit does not start it. Do not begin later stages from this roadmap without separate explicit authorization.
+Automatic failover remains a full-design goal. The first development-playable milestone may omit automatic failover only if primary loss gates shared play pending D-070 recovery. **Simulator completion does not authorize any of these later stages.**
 
 ## Phase 0 — Baseline and reproducible test setup
 
