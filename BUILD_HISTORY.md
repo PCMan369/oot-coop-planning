@@ -108,3 +108,19 @@ Full details and limitations: [TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md](TASK-
 | No co-op release validated yet | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded |
 
 Update this matrix only when evidence exists for the exact compatible source/protocol/save-schema identity.
+
+
+### BH-004 — TASK-004 C5 targeted Linux syntax compilation
+
+- **Execution date:** 2026-12-17 (CachyOS local time; exact minute not captured).
+- **Repository / branch / commit:** `PCMan369/Shipwright`, `task-004-split-save`, `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`.
+- **Source pins:** libultraship `3aef4880ed40ad6f5a080c78b41da2c957cd3cfd`; Torch `2ab12fe9660aec04e02ee89fe81baed304a1a1d6`.
+- **Platform:** CachyOS Linux rolling, x86_64, owner's PC.
+- **Toolchain:** GCC/G++ 16.2.1; CMake 4.5.1; Ninja 1.13.2; Python 3.12.16. Debug configuration generated from the repository's top-level CMake project. The actual per-translation-unit flags were taken from `build-c5-syntax/compile_commands.json`.
+- **Configure command:** `cmake -S . -B build-c5-syntax -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++`.
+- **Compile method:** selected every CMake-database translation unit directly including `SaveManager.h`, plus `SaveManager.cpp` and `AtomicSaveFile.cpp`; replaced object generation with `-fsyntax-only`. No objects or full-game executable were built.
+- **Result:** **PASS — 28/28 translation units, 0 failures**.
+- **Verified:** `SaveManager.cpp`, `AtomicSaveFile.cpp`, all 26 other selected C/C++ translation units including `SaveManager.h`, and the updated C/C++ header compatibility all pass GCC syntax compilation using the real project compile flags.
+- **Not verified:** object generation, linking, full-game build, launch, runtime save/load, copy/erase behavior, platform durability/power-loss behavior, or other OS/architectures.
+- **Logs / artifacts:** owner-provided terminal output in the TASK-004 C5 conversation; no log file artifact saved.
+- **Related report:** `TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md`.
