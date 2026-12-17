@@ -1,7 +1,7 @@
-# TASK-004 Checkpoint 5 — implementation draft report
+# TASK-004 Checkpoint 5 — implementation and review report
 
-**Date:** 2026-12-15  
-**Status:** Local implementation draft prepared; not committed to Shipwright and not accepted.
+**Date:** 2026-12-16  
+**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. The branch is 11 commits ahead of the accepted Checkpoint 4 baseline. No PR or merge exists.
 
 ## Baseline and input package
 
@@ -12,7 +12,7 @@
 
 ## Draft source changes
 
-Nine files are changed in the local working tree:
+Nine files formed the initial published implementation. Two follow-up commits then updated `SaveManager.cpp` and `SaveWriteGateTest.cpp` directly in the repository:
 
 - Added save_codec/SaveWriteGate.h and tests/SaveWriteGateTest.cpp. The gate supplies a linearized admission callback, monotonically increasing sequence tokens, slot generations, and an RAII barrier that closes admission while existing work drains. The test exercises queue-registration versus barrier ordering, generation invalidation, and stale-token behavior.
 - Added save_codec/AtomicSaveFile.h/.cpp and tests/AtomicSaveFileTest.cpp. The helper distinguishes NOT_COMMITTED, COMMITTED and INDETERMINATE. It writes and syncs a temporary file, atomically replaces the target where supported, syncs the parent directory on POSIX, and verifies read-back bytes. Windows uses _commit and MoveFileExW with replace/write-through flags. Switch/Wii U remain on their prior writer; migration and split-copy are disabled/refused there.
@@ -30,7 +30,7 @@ No Anchor, HarkinianPad, libultraship, relay/network, wire protocol, gameplay ho
 - Built the isolated targets with the CMake warning flags enabled (-Wall -Wextra -Wpedantic -Werror).
 - CTest: save_write_gate_test PASS; atomic_save_file_test PASS. Result: 2/2 passed.
 - The atomic-file test also checks that a committed legacy stage remains readable when the subsequent split replacement fails before replacement.
-- Checked the nine changed files for trailing whitespace; none found.
+- The uploaded nine-file patch was applied and all nine final paths were fetched back from GitHub. The initial patch was checked for trailing whitespace before publication.
 - Generated a unified patch and tested it against a fresh extraction of the uploaded baseline. The patch dry-run succeeded; after applying it, all nine changed files matched the local working tree byte-for-byte.
 
 ## Not verified / remaining work
@@ -40,11 +40,11 @@ No Anchor, HarkinianPad, libultraship, relay/network, wire protocol, gameplay ho
 - SaveManager integration cases remain untested here: actual metadata equivalence, fileType refusal gates, sibling/partial-save preservation, migration backup failure handling, split-copy identity/sidecar behavior, erase-versus-queued-save, and runtime save/load behavior.
 - No owner CachyOS or Intel macOS build/runtime test has been run on this draft. No durability or power-loss guarantee is claimed; filesystem behavior still needs platform/device verification.
 - Checkpoint 6 recovery work (.prev recovery, corruption-only fallback/quarantine, platform durability certification and its expanded failure matrix) remains outside this implementation and is not authorized.
-- The implementation has not been committed or pushed to Shipwright. No PR or merge was created.
+- The implementation is now committed to Shipwright branch `task-004-split-save` in 11 WIP commits after baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`. No PR or merge was created.
 
 ## Deliverables and exact next action
 
-The local patch is intended for the exact baseline above. Apply it from the root of a matching Shipwright checkout with patch -p1. Then compile the touched game sources in the owner's configured CachyOS build environment, run the full codec/classifier host tests with the planning repository tools/golden fixtures, and resolve any compile/test findings before treating Checkpoint 5 as review-ready. Keep ordinary runtime split writes disabled and migration default OFF throughout review.
+The published branch is based on the exact accepted baseline above. The owner's local MacBook checkout still contains the uncommitted nine-file draft and predates the direct GitHub follow-up commits; do not blindly pull over those local edits. When returning to a Linux host, use a clean checkout of the feature branch or otherwise reconcile the local worktree deliberately. Then run the current standalone host tests and full codec/classifier tests with `tools/golden`, syntax-compile the changed SaveManager/game sources, and resolve failures before treating Checkpoint 5 as review-ready. Keep ordinary runtime split writes disabled and migration default OFF throughout review.
 
 
 ## MacBook source review — 2026-12-16
@@ -52,5 +52,6 @@ The local patch is intended for the exact baseline above. Apply it from the root
 - A concrete C compilation blocker was found: `SaveManager.h` is included by C translation units including `z_play.c`, `z_sram.c`, and file-select sources, but the draft included `AtomicSaveFile.h` and `SaveWriteGate.h` before the existing `#ifdef __cplusplus`. Those headers include C++-only standard library headers. An incremental correction patch moves both includes inside the C++ guard.
 - The review correction also removes the atomic helper's nested `.pre-split.bak.temp` staging file during sidecar cleanup and keeps assert-based test checks enabled in Release configurations.
 - The incremental correction patch applies cleanly to the C5 draft. The standalone Release-configured Linux tests still pass 2/2 after the correction. This does not compile `SaveManager.cpp` or validate a game build.
-- Additional review item before C5 acceptance: `CommitSnapshotSync` verifies the final file by byte-for-byte read-back through `WriteFileAtomically`, but the plan describes an explicit re-parse and identity check for the synchronous snapshot. Confirm whether byte-identical read-back is accepted as sufficient or add the specified structured verification.
-- Remaining verification blockers are unchanged: `nlohmann_json` and the planning golden fixtures are unavailable in this workspace, so codec/classifier tests and actual SaveManager compilation remain unverified. Checkpoint 6 remains unauthorized.
+- Follow-up commit `823c7e0` adds `WriteVerifiedSaveFileAtomically` to `SaveManager.cpp`. It reopens and reparses the replaced file, compares canonical JSON, requires `ClassifySlot` to return the expected Legacy/Split class, and for split saves compares `world.campaign.id` and `player.playerId`. It is used for threaded writes, synchronous writes, both migration stages, and split-copy replacement. Post-replacement verification failures return `INDETERMINATE`.
+- The copy source-existence check and erase post-removal existence check now use `std::error_code` overloads and log inspection failures instead of allowing those checks to throw unexpectedly. The gate logic itself was not changed: the accepted plan specifies the highest committed sequence as the stale-request fence. Commit `63388ae` adds an explicit lower-sequence regression test for that rule.
+- Earlier standalone Linux gate/atomic tests had passed 2/2 on the prior reviewed draft, but the current branch after `823c7e0` and `63388ae` has not been re-run. `nlohmann_json` and `tools/golden` were unavailable in the earlier workspace; current full codec/classifier tests and actual SaveManager compilation remain unverified. Checkpoint 6 remains unauthorized.
