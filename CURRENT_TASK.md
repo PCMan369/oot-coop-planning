@@ -573,3 +573,12 @@ The owner-approved dispositions are in DECISIONS.md D-072. Planning updates:
 - Implemented the RFC-004 §§10/13 host-only simulator and all 56 named scenarios. Verification: 56/56 scenarios and 18/18 simulator-specific unit tests pass; Python compilation passes.
 - Detailed run commands, safety/conditional-liveness interpretation, and model limits are in [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md).
 - The existing save-validator suite, real saves, actual filesystem durability, gameplay hooks, real network/relay, platform lifecycle, and production integrations were not tested or changed. These remain later separately authorized work.
+
+## 2026-12-16 — TASK-004 Checkpoint 5 implementation in progress
+
+- The owner-authorized C5 implementation has been published directly to `PCMan369/Shipwright` branch `task-004-split-save`. It is 11 commits ahead of the accepted Checkpoint 4 baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`; this is WIP, not accepted. No PR or merge exists.
+- The initial nine-file implementation is recorded in the Checkpoint 5 implementation report. Follow-up commit `823c7e0` adds post-write JSON reparse, expected Legacy/Split classification, canonical comparison and split identity verification for writes/copy, plus filesystem existence-error handling. Follow-up `63388ae` adds a stale-lower-sequence regression test. The accepted highest-committed-sequence gate logic was not changed.
+- Earlier standalone Linux gate/atomic tests passed 2/2 on the prior draft; the latest branch has not yet been rerun. Full codec/classifier golden tests and SaveManager/game compilation remain unverified.
+- Keep ordinary runtime split writes disabled and migration developer-only/default OFF. Checkpoint 6 remains unauthorized. No real saves, Anchor, HarkinianPad, libultraship, relay/protocol, gameplay code, D-039 merge engine, schema, mask table, PR or merge were changed.
+- Next: use a clean current branch checkout on Linux x86_64, run all host tests including `tools/golden`, and syntax-compile changed SaveManager/game sources. The owner's MacBook checkout still has uncommitted draft changes based on the old `477696e` HEAD; do not pull over them blindly.
+- Details and exact commit references: `TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md` and `AI_HANDOFF.md`.
