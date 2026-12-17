@@ -35,16 +35,16 @@ No Anchor, HarkinianPad, libultraship, relay/network, wire protocol, gameplay ho
 
 ## Not verified / remaining work
 
-- SaveManager.cpp and SaveManager.h have not been syntax-compiled or linked into Shipwright. The full-game build was not run.
+- The owner syntax-compiled 28 selected translation units at the current C5 source revision using GCC 16.2.1 and the generated Shipwright compile commands. `SaveManager.cpp`, `AtomicSaveFile.cpp`, and all selected C/C++ translation units directly including `SaveManager.h` passed (BH-004). No object generation, linking, or full-game build was performed.
 - The standalone C++ ownership-codec and slot-classifier CTest golden suites have since passed on the owner's CachyOS host (see the 2026-12-17 test record below). Python golden-vector parity and supplied-save test runs remain unperformed.
 - SaveManager integration cases remain untested here: actual metadata equivalence, fileType refusal gates, sibling/partial-save preservation, migration backup failure handling, split-copy identity/sidecar behavior, erase-versus-queued-save, and runtime save/load behavior.
-- The owner completed a CachyOS Linux standalone host build and all four host tests passed. No full-game build or runtime test has been run. No durability or power-loss guarantee is claimed; filesystem behavior still needs platform/device verification.
+- Owner-run CachyOS checks now include the 4/4 standalone host-test run at `63388ae` and 28/28 targeted syntax compilation at `a5bc9ce`. No C5 full-game build or runtime integration test has been run. No durability or power-loss guarantee is claimed; filesystem behavior still needs platform/device verification.
 - Checkpoint 6 recovery work (.prev recovery, corruption-only fallback/quarantine, platform durability certification and its expanded failure matrix) remains outside this implementation and is not authorized.
 - The implementation is now committed to Shipwright branch `task-004-split-save` in 14 WIP commits after baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`; current tip is `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`. No PR or merge was created.
 
 ## Deliverables and exact next action
 
-The published branch is based on the exact accepted baseline above. The owner's MacBook checkout was safely fast-forwarded to the published branch tip `63388ae`; the pre-sync draft remains preserved in a stash and was not reapplied. The owner then used a separate clean sparse checkout on CachyOS for host verification. The four standalone host tests and full C++ codec/classifier golden tests now pass at `63388ae`. Next, syntax-compile the changed SaveManager/game sources within the approved Linux host-only scope, resolve any failures, and review remaining integration gaps before treating Checkpoint 5 as review-ready. Keep ordinary runtime split writes disabled and migration default OFF throughout review.
+The published branch is based on the exact accepted baseline above. The owner's MacBook checkout was safely fast-forwarded to `63388ae`; the pre-sync draft remains preserved in a stash and was not reapplied. A separate clean sparse checkout on CachyOS passed all four standalone host tests at `63388ae`. The owner then created a full Linux checkout at `a5bc9ce` and syntax-compiled 28 selected translation units using the generated project compile commands; all 28 passed, including `SaveManager.cpp`, `AtomicSaveFile.cpp`, and C/C++ files that include `SaveManager.h`. No object generation or link was performed. Continue reviewing remaining C5 integration cases and source-level behavior before treating Checkpoint 5 as review-ready. Keep ordinary runtime split writes disabled and migration default OFF throughout review.
 
 
 ## MacBook source review — 2026-12-16
@@ -54,7 +54,7 @@ The published branch is based on the exact accepted baseline above. The owner's 
 - The incremental correction patch applies cleanly to the C5 draft. The standalone Release-configured Linux tests still pass 2/2 after the correction. This does not compile `SaveManager.cpp` or validate a game build.
 - Follow-up commit `823c7e0` adds `WriteVerifiedSaveFileAtomically` to `SaveManager.cpp`. It reopens and reparses the replaced file, compares canonical JSON, requires `ClassifySlot` to return the expected Legacy/Split class, and for split saves compares `world.campaign.id` and `player.playerId`. It is used for threaded writes, synchronous writes, both migration stages, and split-copy replacement. Post-replacement verification failures return `INDETERMINATE`.
 - The copy source-existence check and erase post-removal existence check now use `std::error_code` overloads and log inspection failures instead of allowing those checks to throw unexpectedly. The gate logic itself was not changed: the accepted plan specifies the highest committed sequence as the stale-request fence. Commit `63388ae` adds an explicit lower-sequence regression test for that rule.
-- Earlier standalone Linux gate/atomic tests had passed 2/2 on the prior reviewed draft, but the current branch after `823c7e0` and `63388ae` has not been re-run. `nlohmann_json` and `tools/golden` were unavailable in the earlier workspace; current full codec/classifier tests and actual SaveManager compilation remain unverified. Checkpoint 6 remains unauthorized.
+- At the time of this 2026-12-16 review note, the then-current branch had not yet been rerun after `823c7e0` and `63388ae`; the subsequent 2026-12-17 CachyOS 4/4 host-test result and 28/28 syntax-compile result are recorded below. Checkpoint 6 remains unauthorized.
 
 
 ## CachyOS Linux host-test rerun — 2026-12-17
@@ -69,20 +69,22 @@ The published branch is based on the exact accepted baseline above. The owner's 
 - This verifies the standalone Linux host components and the C++ ownership-codec/slot-classifier golden suites at the current C5 branch tip. It does not compile `SaveManager.cpp`, link or run Shipwright, validate runtime save/load integration, or establish platform durability/power-loss guarantees.
 
 
-## Owner-run CachyOS host tests — 2026-12-17
-
-- The owner ran the tests from a separate clean sparse checkout at `~/Projects/TASK-004-C5-host-tests/Shipwright`. The setup script verified exact revision `63388ae9ebfad9a675e8691e772124c80cd6a794`.
-- CMake configured the standalone `save_codec` project in Release mode with the planning repository's `tools/golden` fixture directory. The build completed and all four test targets were present.
-- CTest result: **4/4 passed** (100%, total 16.14 seconds):
-  - `ootsplit_codec_golden` — PASS, 8.78 s
-  - `ootsplit_slot_golden` — PASS, 7.29 s
-  - `save_write_gate_test` — PASS, 0.06 s
-  - `atomic_save_file_test` — PASS, 0.00 s
-- This verifies the standalone Linux host components and the C++ ownership-codec/slot-classifier golden suites at `63388ae`. It does not compile `SaveManager.cpp`, link or run Shipwright, validate runtime save/load integration, or establish platform durability/power-loss guarantees.
-
 ## SaveManager source-review follow-up — 2026-12-17
 
 - Review identified a narrow race in `Save_LoadFile()`: after `PrepareLoad()` released `saveMtx`, the C entry point published a non-OK slot status without the lock. A queued worker could acquire the mutex in that gap, still observe the previous `SAVE_LOAD_OK`, and attempt a write to a file that had just failed parse/classification.
 - Commit `a3f3f7f` moves publication of `valid = false` and the refusal `slotStatus` into `PrepareLoad()` while its existing `saveMtx` lock is held, and removes the unlocked duplicate status writes from `Save_LoadFile()`. The corresponding comments were clarified in `eee6f0f` and `a5bc9ce`.
 - Current branch tip is `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`, 14 commits ahead of the accepted baseline, with the same nine changed source paths. The 4/4 host-test run above predates this game-side-only follow-up; those tests do not compile the changed SaveManager integration.
-- The new source change has not yet been compiled. SaveManager/game syntax compilation, full-game build, runtime integration, and platform durability verification remain outstanding. No PR or merge exists.
+- The new source change has now passed syntax compilation as part of the owner's 28/28 translation-unit check at current branch tip `a5bc9ce`. Object compilation, linking, full-game build, runtime integration, and platform durability verification remain outstanding. No PR or merge exists.
+
+
+## Owner-run CachyOS syntax compilation — 2026-12-17
+
+- The owner created a separate full checkout at `~/Projects/TASK-004-C5-compile/Shipwright`, verified Shipwright branch `task-004-split-save` at exact source SHA `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`, and initialized the pinned submodules: libultraship `3aef4880ed40ad6f5a080c78b41da2c957cd3cfd`, Torch `2ab12fe9660aec04e02ee89fe81baed304a1a1d6`.
+- CMake configured the complete project in Debug mode with Ninja and generated `build-c5-syntax/compile_commands.json`. Configure completed successfully in 64.8 seconds. CMake 4.5.1 and Ninja 1.13.2 were used.
+- The owner ran the selected compiler commands with `-fsyntax-only`, retaining the real compile flags from the generated compile database. Selection included all translation units directly including `SaveManager.h`, plus `SaveManager.cpp` and `AtomicSaveFile.cpp`.
+- Compiler: GCC/G++ 16.2.1 on CachyOS Linux rolling x86_64. Result: **28/28 passed, 0 failed**.
+- Passing sources include `soh/soh/SaveManager.cpp`, `save_codec/AtomicSaveFile.cpp`, all C translation units including `SaveManager.h`, and all selected C++ consumers of that header.
+- This verifies syntax/compile compatibility of the selected current-source translation units, including the 2026-12-17 load-refusal locking fix. It does not verify object generation, linking, a full-game build, launch, runtime save/load/copy/erase behavior, other OS/architectures, or platform durability.
+- Exact method: a Python script read `build-c5-syntax/compile_commands.json`, retained each selected entry's compiler and flags, removed object/dependency-output options, and appended `-fsyntax-only`. No objects or game binary were generated.
+- Toolchain preflight: GCC 16.2.1, Clang 23.1.7 present, CMake 4.5.1, Ninja 1.13.2, Python 3.12.16. Configure selected GCC/G++.
+- Terminal output was supplied by the owner in the TASK-004 C5 conversation; no log file artifact was saved.
