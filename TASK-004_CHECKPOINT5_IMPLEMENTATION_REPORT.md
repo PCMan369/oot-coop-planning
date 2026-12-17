@@ -1,6 +1,6 @@
 # TASK-004 Checkpoint 5 — implementation and review report
 
-**Date:** 2026-12-16  
+**Date:** 2026-12-17  
 **Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. The branch is 11 commits ahead of the accepted Checkpoint 4 baseline. No PR or merge exists.
 
 ## Baseline and input package
@@ -36,15 +36,15 @@ No Anchor, HarkinianPad, libultraship, relay/network, wire protocol, gameplay ho
 ## Not verified / remaining work
 
 - SaveManager.cpp and SaveManager.h have not been syntax-compiled or linked into Shipwright. The full-game build was not run.
-- The full ownership-codec and slot-classifier test suites, Python golden-vector parity, and supplied-save test runs were not performed because nlohmann_json and the golden fixture directory were unavailable.
+- The standalone C++ ownership-codec and slot-classifier CTest golden suites have since passed on the owner's CachyOS host (see the 2026-12-17 test record below). Python golden-vector parity and supplied-save test runs remain unperformed.
 - SaveManager integration cases remain untested here: actual metadata equivalence, fileType refusal gates, sibling/partial-save preservation, migration backup failure handling, split-copy identity/sidecar behavior, erase-versus-queued-save, and runtime save/load behavior.
-- No owner CachyOS or Intel macOS build/runtime test has been run on this draft. No durability or power-loss guarantee is claimed; filesystem behavior still needs platform/device verification.
+- The owner completed a CachyOS Linux standalone host build and all four host tests passed. No full-game build or runtime test has been run. No durability or power-loss guarantee is claimed; filesystem behavior still needs platform/device verification.
 - Checkpoint 6 recovery work (.prev recovery, corruption-only fallback/quarantine, platform durability certification and its expanded failure matrix) remains outside this implementation and is not authorized.
 - The implementation is now committed to Shipwright branch `task-004-split-save` in 11 WIP commits after baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`. No PR or merge was created.
 
 ## Deliverables and exact next action
 
-The published branch is based on the exact accepted baseline above. The owner's local MacBook checkout still contains the uncommitted nine-file draft and predates the direct GitHub follow-up commits; do not blindly pull over those local edits. When returning to a Linux host, use a clean checkout of the feature branch or otherwise reconcile the local worktree deliberately. Then run the current standalone host tests and full codec/classifier tests with `tools/golden`, syntax-compile the changed SaveManager/game sources, and resolve failures before treating Checkpoint 5 as review-ready. Keep ordinary runtime split writes disabled and migration default OFF throughout review.
+The published branch is based on the exact accepted baseline above. The owner's MacBook checkout was safely fast-forwarded to the published branch tip `63388ae`; the pre-sync draft remains preserved in a stash and was not reapplied. The owner then used a separate clean sparse checkout on CachyOS for host verification. The four standalone host tests and full C++ codec/classifier golden tests now pass at `63388ae`. Next, syntax-compile the changed SaveManager/game sources within the approved Linux host-only scope, resolve any failures, and review remaining integration gaps before treating Checkpoint 5 as review-ready. Keep ordinary runtime split writes disabled and migration default OFF throughout review.
 
 
 ## MacBook source review — 2026-12-16
@@ -55,3 +55,15 @@ The published branch is based on the exact accepted baseline above. The owner's 
 - Follow-up commit `823c7e0` adds `WriteVerifiedSaveFileAtomically` to `SaveManager.cpp`. It reopens and reparses the replaced file, compares canonical JSON, requires `ClassifySlot` to return the expected Legacy/Split class, and for split saves compares `world.campaign.id` and `player.playerId`. It is used for threaded writes, synchronous writes, both migration stages, and split-copy replacement. Post-replacement verification failures return `INDETERMINATE`.
 - The copy source-existence check and erase post-removal existence check now use `std::error_code` overloads and log inspection failures instead of allowing those checks to throw unexpectedly. The gate logic itself was not changed: the accepted plan specifies the highest committed sequence as the stale-request fence. Commit `63388ae` adds an explicit lower-sequence regression test for that rule.
 - Earlier standalone Linux gate/atomic tests had passed 2/2 on the prior reviewed draft, but the current branch after `823c7e0` and `63388ae` has not been re-run. `nlohmann_json` and `tools/golden` were unavailable in the earlier workspace; current full codec/classifier tests and actual SaveManager compilation remain unverified. Checkpoint 6 remains unauthorized.
+
+
+## CachyOS Linux host-test rerun — 2026-12-17
+
+- The owner ran the tests from a separate clean sparse checkout at `~/Projects/TASK-004-C5-host-tests/Shipwright`; the script verified the exact branch revision `63388ae9ebfad9a675e8691e772124c80cd6a794`.
+- CMake configured the standalone `save_codec` project in Release mode with the planning repository's `tools/golden` fixture directory. The build completed successfully and all four test targets were present.
+- CTest result: **4/4 passed** (100%, total 16.14 seconds):
+  - `ootsplit_codec_golden` — PASS, 8.78 s
+  - `ootsplit_slot_golden` — PASS, 7.29 s
+  - `save_write_gate_test` — PASS, 0.06 s
+  - `atomic_save_file_test` — PASS, 0.00 s
+- This verifies the standalone Linux host components and the C++ ownership-codec/slot-classifier golden suites at the current C5 branch tip. It does not compile `SaveManager.cpp`, link or run Shipwright, validate runtime save/load integration, or establish platform durability/power-loss guarantees.
