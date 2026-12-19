@@ -1,5 +1,7 @@
 # Existing Repository Map
 
+> **Authority:** Non-authoritative, dated repository orientation and historical source map. Branch heads, pins, paths, and implementation status must be re-verified live before work. This file does not authorize changes or override CURRENT_TASK.md, DECISIONS.md, or primary technical records.
+
 Snapshot date: 2026-11-27. Re-check all branch heads and pins before implementation; these are moving repositories.
 
 ## `PCMan369/Shipwright`
