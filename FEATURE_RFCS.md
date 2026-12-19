@@ -1,5 +1,7 @@
 # Feature RFCs (Request for Comments)
 
+> **Authority:** Authoritative index of RFC titles, lifecycle/status labels, and links—not an independent source of owner policy or implementation authorization. Owner decisions are authoritative in DECISIONS.md; each linked RFC is the technical proposal text. An “Approved” status applies only to the explicitly approved design scope, not automatically to every detail or implementation.
+
 Use this document to track substantial technical/design proposals before implementation. An RFC is a place to investigate trade-offs and request owner approval; writing an RFC does not itself authorize code changes.
 
 ## Status vocabulary
