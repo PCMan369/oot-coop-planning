@@ -1,5 +1,7 @@
 # Project Context — Compact Briefing
 
+> **Authority:** Non-authoritative summary only. This file provides orientation and links to primary records; it must not create, modify, or override owner decisions, task authorization, RFC status, source pins, or test evidence. Resolve conflicts using DECISIONS.md for policy, CURRENT_TASK.md for live task state, and the relevant primary RFC/report/source.
+
 ## Goal
 
 Build shared-world, individual-progression Ocarina of Time co-op on Ship of Harkinian (SoH), using the existing Anchor multiplayer work and HarkinianPad iOS/iPadOS port.
