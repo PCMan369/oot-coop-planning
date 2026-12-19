@@ -1,5 +1,7 @@
 # Confirmed Decisions
 
+> **Authority:** This is the authoritative record of owner-confirmed project decisions (D-###), including their current status and supersession. It does not authorize implementation by itself; implementation still requires the applicable task/checkpoint authorization. Other documents may summarize these decisions but must not redefine them.
+
 Only owner-confirmed requirements belong here. New ideas belong in OPEN_QUESTIONS.md until resolved.
 
 ## D-001 — Separate shared world state from player state
