@@ -1,5 +1,7 @@
 # Session World-State Merge Model
 
+> **Authority:** Non-authoritative conceptual model. This narrative explains the intended session/world-state model but does not independently approve requirements or implementation. Owner-approved policy is authoritative in DECISIONS.md; technical proposals and their status are tracked in FEATURE_RFCS.md and the linked RFCs.
+
 This document captures the owner's session-start workflow and the required separation of persisted shared-world and individual-player data. It is a design model, not an implementation specification.
 
 ## Persistent save model
