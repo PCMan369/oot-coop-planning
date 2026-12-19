@@ -2,7 +2,9 @@
 
 This repository is the durable source of truth for owner decisions, technical design, implementation tasks, source references, tests, builds, and handoffs.
 
-**Current phase:** the host-only RFC-004 §§10/13 simulator is implemented and verified (56/56 scenarios; 18/18 simulator-specific unit tests), including an owner-run CachyOS confirmation. See [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md) and `CURRENT_TASK.md`. Later save/gameplay/protocol stages remain separately gated.
+**Overall project phase:** RFC-004 design and validation, with the host-only §§10/13 deterministic simulator completed and verified (56/56 scenarios; 18/18 simulator-specific unit tests), including owner-run CachyOS confirmation. See [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md). Later co-op implementation stages remain separately gated.
+
+**Current execution task:** TASK-004 Checkpoint 5 — SaveManager split-save integration. Its live status, source revision, verification, blockers, and next action are maintained only in [CURRENT_TASK.md](CURRENT_TASK.md).
 
 ## Start here — every AI session
 
@@ -20,7 +22,7 @@ Follow [START_HERE.md](START_HERE.md) for the short onboarding sequence and reco
 | Canonical event durability and recovery | `RFC-004_SHARED_EVENTS_CHECKPOINTS.md`, `DECISIONS.md`, `SESSION_STATE_MODEL.md`, and the latest linked Claude review report |
 | Independent pre-implementation review | `CLAUDE_FEASIBILITY_REVIEW_PACKET.md` plus every linked source/RFC/evidence document |
 | Save architecture/schema | `SAVE_SYSTEM_AUDIT.md`, approved `RFC-001_SAVE_SCHEMA.md`, and any linked unapproved amendment proposal such as `RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md` |
-| Source/code implementation | `REPO_MAP.md`, relevant audit/RFC, `DECISIONS.md`, `TEST_MATRIX.md`; check source pins live |
+| Source/code implementation | `CURRENT_TASK.md`, applicable approved task plan, `REPO_MAP.md`, relevant audit/RFC, `DECISIONS.md`, `TEST_MATRIX.md`; verify source pins live |
 | Platform/build work | `BUILD_MATRIX.md`, `REPO_MAP.md`, `BUILD_HISTORY.md`, `TROUBLESHOOTING.md` |
 | Testing or regression work | `TEST_MATRIX.md`, relevant RFC/task report; update build/troubleshooting logs when applicable |
 | Historical investigation | `REPO_AUDIT.md`, `CONVERSATION_LOG.md` — only when chronology or old evidence matters |
@@ -29,9 +31,11 @@ Follow [START_HERE.md](START_HERE.md) for the short onboarding sequence and reco
 
 | File | Purpose / source-of-truth role |
 |---|---|
-| `DECISIONS.md` | Only confirmed owner requirements (D-###). |
-| `CURRENT_TASK.md` | The one live task and cross-account checkpoint. |
-| `PROJECT_CONTEXT.md` | Short briefing; links to detail rather than duplicating it. |
+| `DECISIONS.md` | Confirmed owner requirements and policy (D-###). |
+| `CURRENT_TASK.md` | Sole live execution state: active task, checkpoint, evidence, blockers, and next action. |
+| `AI_HANDOFF.md` | AI working rules, change control, scoped reading, and account handoff protocol. |
+| `START_HERE.md` | Onboarding path and document-authority guide. |
+| `PROJECT_CONTEXT.md` | Relatively stable project briefing; links to technical detail rather than tracking live status. |
 | `SESSION_STATE_MODEL.md` | Narrative model of world/player ownership and session flow. |
 | `OPEN_QUESTIONS.md` | Unresolved owner choices and technical questions only. |
 | `FEATURE_RFCS.md` | Index and status of technical proposals. |
@@ -48,7 +52,6 @@ Follow [START_HERE.md](START_HERE.md) for the short onboarding sequence and reco
 | `CONVERSATION_LOG.md` | Concise chronology; `DECISIONS.md` remains authoritative for requirements. |
 | `SIMULATOR_REPORT.md` | Host-only RFC-004 simulator results, safety/conditional-liveness interpretation, and explicit limits. |
 | `D039_MERGE_CONTRACT.md` | Paper-only field-specific D-039 merge contract, operational evidence handling, and remaining prerequisites. |
-| `AI_HANDOFF.md` | AI working rules, scoped reading, and account handoff protocol. |
 
 ## Project goal
 
@@ -57,7 +60,7 @@ Build a cooperative Ocarina of Time experience using Ship of Harkinian and the e
 ## Recordkeeping
 
 - Put owner-approved requirements in `DECISIONS.md`; proposals stay in `OPEN_QUESTIONS.md` or a draft RFC.
-- Preserve accepted decisions as concrete constraints. If one proves infeasible, disproportionately difficult/risky, or has a materially simpler alternative with essentially the same in-game result, stop and ask the owner before changing it; follow the change-control rules in `AI_HANDOFF.md`.
-- Keep `CURRENT_TASK.md` and its report current; checkpoint before switching accounts or reaching usage limits.
+- Preserve accepted decisions as concrete constraints. If one proves infeasible or disproportionately risky, stop and ask the owner before changing it; follow the change-control rules in `AI_HANDOFF.md`.
+- Keep `CURRENT_TASK.md` as the only live execution-state record; put detailed implementation and verification history in the relevant task report.
 - Record actual builds in `BUILD_HISTORY.md` and repeatable issues in `TROUBLESHOOTING.md`.
 - Preserve historical reports. Mark them superseded rather than deleting evidence.
