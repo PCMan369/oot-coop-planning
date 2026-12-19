@@ -582,11 +582,10 @@ The owner-approved dispositions are in DECISIONS.md D-072. Planning updates:
 - Detailed run commands, safety/conditional-liveness interpretation, and model limits are in [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md).
 - The existing save-validator suite, real saves, actual filesystem durability, gameplay hooks, real network/relay, platform lifecycle, and production integrations were not tested or changed. These remain later separately authorized work.
 
-## 2026-12-17 — TASK-004 Checkpoint 5 verification and review
+## 2026-12-18 — TASK-004 Checkpoint 5 current status
 
-- Current Shipwright source tip: `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`, 14 commits ahead of the accepted Checkpoint 4 baseline. C5 remains WIP, not accepted; no PR or merge.
+- Live GitHub comparison: Shipwright `task-004-split-save` is **15 commits ahead** of accepted Checkpoint 4 baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`, with no behind commits and the same nine changed paths. Current tip: `5b0a22de81e371cf2ef9360b3bec83679dacf656`. C5 remains WIP, not accepted; no PR or merge.
 - Owner-run CachyOS CTest at `63388ae9ebfad9a675e8691e772124c80cd6a794`: **4/4 passed**, including codec and slot golden suites, save-write gate, and atomic-file tests (16.14 seconds total).
-- Follow-up source review fixed a load-refusal race: `PrepareLoad()` now publishes non-OK status while holding `saveMtx`; `Save_LoadFile()` no longer writes refusal status outside the lock. Current code commits: `a3f3f7f`, `eee6f0f`, `a5bc9ce`.
-- Owner-run syntax compilation at exact source tip `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`: **28/28 translation units passed** with GCC 16.2.1 and the generated compile commands, including `SaveManager.cpp`, `AtomicSaveFile.cpp`, and all selected `SaveManager.h` consumers. No object generation or link was performed.
-- No full-game build, launch, runtime integration, or platform durability claim has been completed.
-- Next: continue source review and focused host coverage for the remaining C5 migration, partial-save, copy, erase, and failure-handling integration gaps. Keep ordinary split writes disabled and migration OFF by default; Checkpoint 6 remains unauthorized.
+- Owner-run GCC syntax compilation at the previous source tip `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`: **28/28 translation units passed** using generated compile commands. This does not cover the later `5b0a22d` pre-replacement candidate-validation change; rerun at current tip before C5 acceptance.
+- No object generation, link, full-game build, launch, runtime integration, or platform durability claim has been completed.
+- Next: finish the C5 source review and then rerun targeted syntax compilation at `5b0a22d`. Keep ordinary split writes disabled and migration OFF by default; Checkpoint 6 remains unauthorized.
