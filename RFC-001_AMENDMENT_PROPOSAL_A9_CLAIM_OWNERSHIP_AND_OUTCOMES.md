@@ -1,8 +1,16 @@
 # RFC-001 Amendment Proposal A9 — Claim Ownership and Mixed-Event Recovery Metadata
 
-**Status:** Proposed only — not owner-approved, not applied to RFC-001  
+**Status:** Owner-approved design direction (D-072/D-073); technical amendment proposal, not finalized or applied to RFC-001  
 **Date:** 2026-12-14  
 **Related:** D-004, D-010, D-025, D-031, D-034, D-039, D-059, D-069, D-070, D-071; RFC-004 §§3.2, 5.1, 8.3, 10
+
+## Approval boundary — read before using this proposal
+
+**Approved intent (D-072/D-073):** the owner approved the A9 design direction for permanent shared claim identities, origin-local prepared transaction evidence, a generic replicated critical-outcome ledger (including W-only events), bounded unresolved-outcome tombstones, explicit schema/compatibility gates, and fixed prepared-time rupee redo, including the specific policy corrections recorded in D-072/D-073.
+
+**Not approved as implementation:** the exact field encoding, serialized shape, schema/version numbers, compatibility negotiation, migration/conversion rules, storage layout, bounds where still open, and concrete save-write/recovery mechanics remain technical finalization work. No save-code, gameplay, protocol, relay, build, or runtime implementation is authorized by this proposal. RFC-001 remains unchanged until a concrete amendment is separately reviewed and approved.
+
+The word “approved” in this document refers only to the design intent listed above—not to this proposal's exact JSON examples or every technical detail below.
 
 ## 1. Purpose
 
