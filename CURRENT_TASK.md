@@ -402,7 +402,6 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - `global.sav` contains only audio, Z-targeting and language settings. Other application settings are stored separately; the transfer observation was expected behavior, not a bug.
 - Copy, delete and pause-menu Reset / Return to Spawn are still untested/not reported. No corrupt-save destructive testing, split-save writer/migration, Windows, Apple Silicon, iOS or iPadOS tests were performed in this verification record.
 - See [TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md](TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md) for commands, toolchain details, caveats, test statuses and exact next steps. CachyOS repository directory was not captured; MacBook repository path is `~/Projects/Shipwright-coop`.
-- **Next action:** owner review of [RFC-002_WORLDSTATE_MERGE.md](RFC-002_WORLDSTATE_MERGE.md). The RFC is not Approved and does not authorize implementation. The optional CachyOS copy/delete/Reset smoke tests remain outstanding. Do not begin Checkpoint 5, D-039 implementation, merge or PR without explicit authorization.
 
 
 ## D-039 design checkpoint — 2026-12-13
@@ -440,7 +439,6 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Rechecked source heads: Shipwright HarkinianPad branch anchor-ios-networking at ad4168a4e46be941e51965c6b9ad7ad891310030; Anchor relay main at 55971905898c5716d9e14896034b02d676eeda36. The RFC records current source constraints: legacy whole-SaveContext Team.state, in-memory 512-entry relay team queue that drops oldest entries, 256-entry client send queue, no durable relay state, and no existing coordinator-term/sequence/backup-ack control plane. Shipwright's current TCP send path does not itself provide a durable application acknowledgement.
 - Draft proposes deterministic backup eligibility/selection, full-snapshot replica identity, primary+backup durable critical-event acknowledgement, idempotent retries and committed-but-not-published replay, asynchronous noncritical mirroring under D-034, replacement/degraded mode, fenced failover, exact two-device checkpoint identity/digest matching, and D-039/D-060 fallback.
 - The relay remains volatile transport/control metadata only; no campaign data or PlayerState is moved to it or to another participant. No event journal is introduced; D-034 full atomic snapshots plus verified .prev remain the storage direction.
-- **Next action:** owner review of RFC-004's proposed state machine/failure cases, then resolve remaining identity/digest, timeout, tail-retention, snapshot-size, event-classification, and presentation details. No Shipwright source, Anchor protocol, HarkinianPad integration, SaveManager write, build, merge, or PR is authorized.
 
 
 ## RFC-004 mixed-event atomicity resolved — 2026-12-14
@@ -449,7 +447,6 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - The origin's PlayerState delta never leaves its device. The origin prepare is required only for the participant whose PlayerState changes; it is not a general participant mirror acknowledgement or all-player quorum. If the origin is primary or backup, its own PlayerState and WorldState are finalized in one local atomic snapshot. If it is another participant, the durable prepared delta is finalized with its local canonical WorldState mirror after the certificate is recovered.
 - Failure cases cover origin crash before/after prepare, primary/backup loss before/after commit, missed acknowledgements, disconnected origin, and idempotent local finalization. Unproven pending personal data is never treated as committed during D-039 recovery.
 - **Decision impact:** no change to D-034 or D-070 is required or made. This is a technical protocol clarification. No source, Anchor wire protocol, build, or runtime implementation is authorized.
-- **Next action:** owner review of RFC-004's revised critical mixed-event transaction flow. Other open RFC-004 details remain: exact digest encoding, event criticality, timeout/failure detection, relay tail retention, snapshot sizing, outcome compaction, and degraded-mode presentation.
 
 
 ## RFC-004 initial coordinator designation researched — 2026-12-14
@@ -458,7 +455,6 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Added a deterministic technical proposal to RFC-004 §4.1: the participant initiating and successfully completing that final D-039 merge becomes initial primary; the live epoch begins with coordinatorTerm 1 and baseline sessionSequence 0. First accepted live mutation is sequence 1. This grants no whole-save or conflict authority.
 - If the initiator leaves or cannot persist the accepted merged baseline before epoch establishment, abort the incomplete startup and restart D-039 with a remaining participant. The Anchor admin remains separate and retains only D-060 tie-break authority. An existing live session does not re-elect on ordinary reconnect.
 - **Status:** source/document review complete; this is a technical default awaiting owner review, not an amendment to D-034/D-039/D-060/D-070. No implementation or protocol changes.
-- **Next action:** owner review of the proposed initial-primary rule, then continue with deterministic roster/backup selection details.
 
 
 ## RFC-004 stable participant identity and backup selection — 2026-12-14
@@ -468,7 +464,6 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Duplicate simultaneous participantId bindings are rejected; genuine reconnects fence the old connection and advance connectionGeneration. A save-slot identity change leaves the old membership and uses the normal D-039 join flow.
 - A healthy backup is retained without preemption. On loss/ineligibility, the relay revokes its assignment and advances backupAssignmentGeneration; the session runs visibly degraded while a replacement catches up and durably verifies the exact current watermark/digest. A returning former backup cannot reclaim/preempt and must complete fresh synchronization/readiness.
 - **Status:** source-informed technical proposal; no owner decision or schema change needed. D-036/A4, D-039, D-060 and D-070 remain unchanged. No source, Anchor protocol, build, or runtime changes.
-- **Next action:** owner review of identity/selection/replacement details in RFC-004 §4.2–§4.3; then proceed to the exact canonical digest encoding and cross-platform test-vector proposal.
 
 
 ## RFC-004 digest proposal and pre-implementation review gate — 2026-12-14
@@ -476,7 +471,6 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Proposed deterministic digest: RFC 8785 JCS over an explicit semantic WorldState projection, then SHA-256 with a versioned domain prefix. Projection excludes revision/sourcePlayerId/updatedAt, campaign creation timestamp, coordinator/backup/transport metadata, and all PlayerState/U/T. Skulltula lock is represented by locked/unlocked semantics, not the revision number.
 - The semantic projection's final full field list and full WorldState golden vectors remain open until RFC-001/RFC-002 settle active area-clock and milestone schemas. Primitive JCS/SHA vectors are documented in RFC-004 §3.1. Cross-platform SHA provider choice needs a dependency audit; no provider/dependency was selected.
 - Added D-071: once design reaches a sensible stopping point, Claude must independently assess feasibility and realistic implementation complexity before any co-op implementation/protocol/build task begins. Claude's review is advisory; owner approval remains required.
-- **Next action:** continue RFC-004's event criticality classification (especially area-clock and mixed PlayerState/WorldState behavior) while tracking RFC-002 schema dependencies. Do not start implementation. At a review-ready design checkpoint, prepare the Claude feasibility review packet and stop for its findings before any implementation authorization.
 
 
 ## RFC-004 event criticality matrix — 2026-12-14
@@ -487,7 +481,6 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Active area clocks and verified mutable door/switch/map state are proposed W-batchable. Clock updates remain in D-069 order but coalesce for durable writes within 30 seconds; last-occupant clock removal flushes on scene exit, and pending batch state must be included through the prior sequence in the next critical snapshot.
 - D-020 boss health/phase updates remain a review boundary for RFC-006; proposed default is sequenced runtime/noncritical updates, with boss defeat milestone W-critical. U/T and raw unverified flags cannot be synced.
 - Added required failure tests for local-only claims, mixed actions, batch flushes, critical barriers, and U/T isolation. No owner decisions or source files changed.
-- **Next action:** source-check the remaining event-to-field mappings and then define acknowledgement/retry and coordinator/backup failure-detection timeouts. Claude feasibility review remains mandatory before any implementation.
 
 - Clarified RFC-004 §5.1: a P-only critical reward is durably committed locally and does not require the shared coordinator/backup path; §5.1 primary/backup flow is for critical WorldState events, with optional origin PREPARED when PlayerState also changes.
 
@@ -498,7 +491,6 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Added RFC-004 §5.5 proposed initial values: critical remote durable ACK soft/retry/hard at 5/10/15 seconds (same event identity on retry); role PING every 10 seconds, unavailable after 3 missed game-thread PONGs/30 seconds; TCP failure is immediate; D-034 noncritical writes retain 30-second maximum; D-068 occupancy grace remains separate.
 - Specified mixed-event origin PREPARED delivery timeout as unknown (retain local pending record; resolve by eventId, never auto-abort on a lost reply), backup timeout -> assignment revocation + degraded primary-only path where permitted, stale-generation ack rejection, and PONG's limitation (liveness only, never storage proof).
 - Snapshot catch-up has a separate progress-based deadline; final timer values await Windows/Linux/macOS/iOS/iPadOS measurements. No source, protocol, dependency, build, or runtime changes.
-- **Next action:** define bounded relay catch-up-tail retention/overflow behavior and event-outcome retention/compaction, then revisit a coherent review-ready design stopping point for the mandatory Claude review before implementation.
 
 - **Timeout-flow correction:** loss of the primary's receipt for an origin PREPARED notice is an unknown delivery outcome, not an automatic abort. The origin retains its private pending record, retries/queries by eventId, and clears/applies only on an authoritative outcome. The primary can commit only if the notice was actually received and validated.
 
@@ -509,7 +501,6 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Oversized/unretained events may be relayed under the existing packet ceiling but invalidate catch-up for candidates missing them. Resync overflow/expiry => explicit abort + fresh snapshot; primary-loss candidate with a gap/baseline below tail floor => refuse promotion and invoke D-070 checkpoint/D-039 fallback. Relay restart clears tail; it is never durable recovery.
 - Added §3.2 bounded event outcomes: exact in-flight/unresolved terminal result pinned until origin receipt/finalization; max one unresolved critical shared outcome per origin; W-only origin ACK uses EVENT_OUTCOME_RECEIVED; mixed event uses local finalization ACK. Recent cache: 256 outcomes or 120 seconds, whichever first. Sequence watermark prevents an old assigned sequence replay after compaction.
 - Added 10 tail/outcome failure tests. Hard aggregate memory cap still depends on final max session roster; the four-player test requirement is not interpreted as a four-player limit.
-- **Next action:** examine snapshot chunking/size and concurrent resync limits, then degraded-mode status/UX. Claude's D-071 feasibility review remains required before implementation.
 
 - The hard per-team/global memory budget still depends on the undecided maximum participant count; the four-player test is not assumed to be the limit. The outstanding OPEN_QUESTIONS items now focus on measurement/tuning and the separate snapshot transfer sizing task.
 
@@ -521,7 +512,6 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Stage snapshot and W+1..K tail without exposing intermediate state; validate full transfer digest, semantic digest, contiguous sequence and completion K; apply one atomic WorldState-only swap preserving recipient PlayerState/U/T. Distinguish SNAPSHOT_RECEIVED, RESYNC_APPLIED, and durable BACKUP_READY.
 - Historical transfer details from the superseded chunked design: two transfer slots/team, RESYNC_BUSY with bounded 2/4/8-second retry, backup replacement priority, and bounded staged-transfer cleanup. These are not requirements of the revised latest-full-snapshot approach.
 - Source-audit prerequisite: current Shipwright Network::SendDataToRemote() performs one SDLNet_TCP_Send and ignores the return count. TCP partial writes must be handled/tested before chunk framing is reliable. No source/protocol implementation made.
-- **Next action:** define degraded-durability user-visible status and recovery transitions, then decide whether the RFCs are sufficiently review-ready to prepare Claude's D-071 independent feasibility packet. Snapshot sizes, limits and timers remain provisional pending measurement.
 
 
 ## RFC-004 degraded-durability and recovery UX — 2026-12-14
@@ -531,7 +521,6 @@ Planning repo only; no Shipwright edits, C++, builds or migration. RFC-001 amend
 - Primary loss fences the old term and gates new shared events during promotion. Even after safe promotion, status remains reduced until a second device is ready. If no replica proves the accepted watermark, shared gameplay pauses for checkpoint/D-039 recovery.
 - Recovery uses a common verified checkpoint where available, D-039 all-eligible-participant field-specific reconciliation, D-060 only for unresolved mutable W ties, and the existing D-023 per-participant review. No whole-save winner/picker is introduced; P/U/T remain local.
 - Added failure tests 45–53 for visibility, transitions, degraded gameplay, coordinator promotion, recovery, per-action ambiguity, and reconnect separation. Updated OPEN_QUESTIONS, SESSION_STATE_MODEL, FEATURE_RFCS, and CONVERSATION_LOG. No owner decisions or source/protocol/build/runtime code changed.
-- **Next action:** assemble the D-071 Claude independent feasibility/realism review packet from the current RFCs, source pins, build matrix, and owner test evidence; stop for Claude's report and owner review before any implementation or further protocol/build work.
 
 
 ## D-071 independent feasibility-review checkpoint — 2026-12-14
@@ -575,7 +564,6 @@ The owner-approved dispositions are in DECISIONS.md D-072. Planning updates:
 - RFC-002 cache-loss alignment: [df820da](https://github.com/PCMan369/oot-coop-planning/commit/df820da0b19495809e5de5ca128441c776883823)
 - Open questions/session model/index/context/README/chronology and roadmap/handoff were synchronized in the subsequent planning commits; see their latest `main` versions.
 
-**Next exact action:** stop at this simulator-ready design checkpoint. Do not start the simulator or any source/protocol/build task until the owner explicitly authorizes that task. On authorization, first implement only the host-side deterministic simulator and run the RFC-004 §13.9 matrix; report safety and conditional-liveness results before proceeding to TASK-004 writer/recovery or gameplay/network work.
 
 
 ## 2026-12-15 — Host-only deterministic simulator completed
