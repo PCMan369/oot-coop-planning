@@ -1,7 +1,7 @@
 # TASK-004 Checkpoint 5 — implementation and review report
 
 **Date:** 2026-12-17  
-**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. The branch is 14 commits ahead of the accepted Checkpoint 4 baseline. No PR or merge exists.
+**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. The branch is 15 commits ahead of the accepted Checkpoint 4 baseline. No PR or merge exists.
 
 ## Baseline and input package
 
@@ -40,7 +40,7 @@ No Anchor, HarkinianPad, libultraship, relay/network, wire protocol, gameplay ho
 - SaveManager integration cases remain untested here: actual metadata equivalence, fileType refusal gates, sibling/partial-save preservation, migration backup failure handling, split-copy identity/sidecar behavior, erase-versus-queued-save, and runtime save/load behavior.
 - Owner-run CachyOS checks now include the 4/4 standalone host-test run at `63388ae` and 28/28 targeted syntax compilation at `a5bc9ce`. No C5 full-game build or runtime integration test has been run. No durability or power-loss guarantee is claimed; filesystem behavior still needs platform/device verification.
 - Checkpoint 6 recovery work (.prev recovery, corruption-only fallback/quarantine, platform durability certification and its expanded failure matrix) remains outside this implementation and is not authorized.
-- The implementation is now committed to Shipwright branch `task-004-split-save` in 14 WIP commits after baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`; current tip is `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`. No PR or merge was created.
+- The implementation is now committed to Shipwright branch `task-004-split-save` in 15 WIP commits after baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`; current tip is `5b0a22de81e371cf2ef9360b3bec83679dacf656`. No PR or merge was created.
 
 ## Deliverables and exact next action
 
@@ -73,8 +73,8 @@ The published branch is based on the exact accepted baseline above. The owner's 
 
 - Review identified a narrow race in `Save_LoadFile()`: after `PrepareLoad()` released `saveMtx`, the C entry point published a non-OK slot status without the lock. A queued worker could acquire the mutex in that gap, still observe the previous `SAVE_LOAD_OK`, and attempt a write to a file that had just failed parse/classification.
 - Commit `a3f3f7f` moves publication of `valid = false` and the refusal `slotStatus` into `PrepareLoad()` while its existing `saveMtx` lock is held, and removes the unlocked duplicate status writes from `Save_LoadFile()`. The corresponding comments were clarified in `eee6f0f` and `a5bc9ce`.
-- Current branch tip is `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`, 14 commits ahead of the accepted baseline, with the same nine changed source paths. The 4/4 host-test run above predates this game-side-only follow-up; those tests do not compile the changed SaveManager integration.
-- The new source change has now passed syntax compilation as part of the owner's 28/28 translation-unit check at current branch tip `a5bc9ce`. Object compilation, linking, full-game build, runtime integration, and platform durability verification remain outstanding. No PR or merge exists.
+- Current branch tip is `5b0a22de81e371cf2ef9360b3bec83679dacf656`, 15 commits ahead of the accepted baseline, with the same nine changed source paths. The 28/28 syntax result below applies to the previous tip `a5bc9ce`, not this latest hardening commit. The 4/4 host-test run above predates this game-side-only follow-up; those tests do not compile the changed SaveManager integration.
+- The load-refusal source change had passed syntax compilation as part of the owner's 28/28 translation-unit check at the then-current branch tip `a5bc9ce`. Object compilation, linking, full-game build, runtime integration, and platform durability verification remain outstanding. No PR or merge exists.
 
 
 ## Owner-run CachyOS syntax compilation — 2026-12-17
@@ -88,3 +88,9 @@ The published branch is based on the exact accepted baseline above. The owner's 
 - Exact method: a Python script read `build-c5-syntax/compile_commands.json`, retained each selected entry's compiler and flags, removed object/dependency-output options, and appended `-fsyntax-only`. No objects or game binary were generated.
 - Toolchain preflight: GCC 16.2.1, Clang 23.1.7 present, CMake 4.5.1, Ninja 1.13.2, Python 3.12.16. Configure selected GCC/G++.
 - Terminal output was supplied by the owner in the TASK-004 C5 conversation; no log file artifact was saved.
+
+
+## Current branch status correction — 2026-12-18
+
+- Live GitHub comparison confirms `task-004-split-save` is 15 commits ahead of accepted baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`, with no behind commits and the same nine changed paths. Current tip: `5b0a22de81e371cf2ef9360b3bec83679dacf656`.
+- Commit `5b0a22d` adds pre-replacement candidate parse/classification/identity validation to `WriteVerifiedSaveFileAtomically`. The recorded 28/28 syntax check remains pinned to `a5bc9ce`; it does not cover this later change. Re-run the targeted syntax check at the current tip before C5 acceptance.
