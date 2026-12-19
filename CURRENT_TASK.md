@@ -1,51 +1,53 @@
 # Current Task and Handoff State
 
-> **Authority:** This is the authoritative live-task and checkpoint-status index: current task, active scope, branch/revision references, next action, and recorded verification status. It is not the authority for owner policy or design decisions; consult DECISIONS.md for those. If this file is missing or stale, use START_HERE.md's recovery path and verify live repository state before acting.
+> **Authority:** Authoritative index of the live task, checkpoint status, scope, source pins, verification, and next action. It does not define owner policy; use [DECISIONS.md](DECISIONS.md). If this file is missing or stale, follow [START_HERE.md](START_HERE.md) and verify live repository state before acting.
 
-## Latest checkpoint — TASK-004 C5 host tests and syntax compilation passed (2026-12-17)
+## Current task — TASK-004: SaveManager split-save integration
 
-- **Accepted baseline:** Checkpoint 4 remains accepted at Shipwright `task-004-split-save` @ `477696e33992be6fd1ae50c1c72e47cd55c8d488`. C5 was explicitly authorized on 2026-12-15 and remains WIP, not accepted.
-- **Current source:** Shipwright `task-004-split-save` is 15 commits ahead of the accepted baseline, current tip `5b0a22de81e371cf2ef9360b3bec83679dacf656`. No PR or merge exists.
-- **Owner-run CachyOS tests (2026-12-17):** standalone CMake host build and CTest passed **4/4** at `63388ae9ebfad9a675e8691e772124c80cd6a794`: codec golden, slot golden, save-write gate, and atomic-save-file tests. Total 16.14 seconds.
-- **Source-review fix:** commit `a3f3f7f` moves invalid-load status publication into `PrepareLoad()` under `saveMtx`, closing a gap where a queued writer could observe stale `SAVE_LOAD_OK`; comments were clarified in `eee6f0f` and `a5bc9ce`.
-- **Owner-run syntax compilation (2026-12-17):** at exact source tip `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`, GCC 16.2.1 passed **28/28** selected translation units using the generated Shipwright compile commands. This includes `SaveManager.cpp`, `AtomicSaveFile.cpp`, all C/C++ units directly including `SaveManager.h`, and verifies the current load-refusal locking fix. No object generation or linking was performed; see BH-004 in `BUILD_HISTORY.md`.
-- **Plan revision 5:** refreshed [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md) to record Checkpoint 4 Steps 1–7 acceptance, the correct implementation base, D-039 schema boundaries, an atomic save-request admission barrier, and NOT_COMMITTED / COMMITTED / INDETERMINATE commit outcomes.
-- **Runtime gate:** Checkpoint 5 is owner-authorized and may be implemented/tested within its approved host-only scope. Ordinary split-save writes remain disabled in normal runtime until Checkpoint 6 has separately been authorized, completed and accepted. Migration remains developer-only and default OFF under D-036.
-- **Checkpoint 6 additions:** `.prev`/`.pre-split.bak` recovery validation, platform-specific file and directory sync evidence, failure-after-replacement handling, and copy/erase concurrency and sidecar tests are explicit acceptance requirements.
-- **D-039 boundary:** the accepted mapper still carries the historical scalar clock schema; area clocks, A9 claim identities, and operational replication-ledger encoding remain unfinished. TASK-004 does not implement the D-039 merge engine or claim the existing split schema is D-039-ready.
-- **Boundaries:** ordinary split-slot runtime writes remain disabled; migration remains developer-only/default OFF; Checkpoint 6 remains separately unauthorized. No real saves, Anchor, HarkinianPad, libultraship, relay/protocol, gameplay code, D-039 merge engine, schema, or mask table changes.
-- **Next exact action:** continue the C5 source review against current tip `5b0a22d`, focusing on the remaining migration, sibling/partial-save, split-copy, erase, and failure-handling integration gaps. Add focused host coverage where it can test real production helpers without broadening scope. No full-game link/build or runtime test has been performed. The MacBook worktree remains clean at `63388ae` with the pre-sync draft preserved in a stash; fast-forward it deliberately before further local work there.
+**Status:** Checkpoints 1–3 accepted under D-038; Checkpoint 4 Steps 1–7 accepted under D-042 through D-052. Checkpoint 5 was explicitly authorized on 2026-12-15 and remains WIP, not accepted. Checkpoint 6, D-039 merge-engine implementation, gameplay hooks, protocol work, PR, and merge are not authorized by C5 approval.
 
-- **C5 report:** [TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md](TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md) records source changes, exact test revision/results, remaining compile/integration gaps, and current branch identity.
+### Source identity and implementation boundary
 
-## Previous checkpoint — simulator and D-039 paper contract (2026-12-15)
+- **Accepted C4 baseline:** Shipwright `task-004-split-save` @ `477696e33992be6fd1ae50c1c72e47cd55c8d488`. Historical source/audit ancestor: `ad4168a4e46be941e51965c6b9ad7ad891310030`; do not restart from that ancestor.
+- **Current C5 WIP:** `PCMan369/Shipwright`, branch `task-004-split-save`, tip `5b0a22de81e371cf2ef9360b3bec83679dacf656`; 15 commits ahead, zero behind, same nine changed paths. No PR or merge.
+- **C5 scope:** split-aware writer, synchronous commit/admission barrier, conservative developer-only migration, preservation of legacy sibling/partial sections, safe copy/erase semantics, and host-only tests. Ordinary split-slot runtime writes remain disabled; migration remains default OFF.
+- **Explicit exclusions:** no C6 recovery/durability work, real-save fixtures, Anchor/HarkinianPad/libultraship, relay/network/protocol, gameplay hooks, D-039 merge engine, schema/mask changes, full-game build/link/runtime testing, PR, or merge. Full game build/link/runtime remains an owner decision requiring separate authorization.
+- **C6 gate:** recovery validation, platform file/directory sync evidence, post-replacement failure handling, and expanded copy/erase concurrency/sidecar tests are later acceptance requirements, not current C5 permission.
 
-- **Simulator:** Implemented the isolated RFC-004 §§10/13 host-only model in `tools/crashsim/` with runner `tools/run_crash_simulator.py`. See [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md) for coverage and limitations.
-- **Scenario matrix:** All **56/56** named RFC-004 §10.3 cases pass, including D-072/D-073 additions.
-- **Unit tests:** All **18/18** simulator-specific tests pass; Python compilation passes. The existing save-validator test suite was not run as part of this simulator-only task.
-- **Owner-run CachyOS verification (2026-12-15):** after fast-forwarding the local checkout to planning-repo main commit `912d093f4a80be6dee3123dd3f7aa78374341a1f`, the owner ran `python3 tools/run_crash_simulator.py` and `python3 -m unittest tools.tests.test_crash_simulator -v`. Terminal output confirms **56/56 scenarios and 18/18 unit tests passed** on the owner's CachyOS PC. No simulator import or packaging errors remained.
-- **D-039 contract:** Paper-only consolidation completed in [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md). It records approved field-level union rules, mutable conflicts, P/U/T preservation, operational evidence recovery, and remaining schema/source gates. No new owner decision or implementation authorization was added.
-- **Modeled safeguards:** exact durable commit proof; PREPARED vs COMMITTED distinction; protected/degraded paths; revoked-backup evidence and H/H+1 promotion; former-primary fencing; D-039 evidence/tombstone/replay-watermark recovery; explicit abandonment with participant confirmation and origin-local scoped reservations; fixed prepared-time rupee redo; no private P redo in shared records.
-- **Important limits:** this is an in-memory design model. It does not prove filesystem/power-loss durability, real networking, gameplay hooks, platform lifecycle, production canonicalization, or final worst-case snapshot size. Unmodeled D-039 field conflicts fail closed. Round 3 did not repeat the source audit.
-- **Boundary:** no Shipwright, Anchor, HarkinianPad, SaveManager, gameplay, relay/network, wire-protocol, build, or runtime code was changed. TASK-004 Checkpoints 5/6 and every later implementation stage remain separately gated.
-- **D-039 paper-only planning checkpoint (2026-12-15):** completed [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md), consolidating existing D-039/D-053–D-073 decisions into explicit automatic-union, mutable-conflict, preserve-local, and fail-closed rules. Open source/schema gates are listed in that contract and [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
-- **Boundary:** design/documentation only. No new D-### owner policy was invented; no Shipwright, Anchor, HarkinianPad, SaveManager, merge-engine, gameplay, wire-protocol, build, or runtime code was changed.
-- **Next candidate:** TASK-004 Checkpoint 5 (durable split-save writer) is now separately authorized and active; Checkpoint 6 recovery remains a separate approval gate. D-039 merge-engine implementation remains later and gated by the contract's schema/source prerequisites.
+### Verification
 
-This is the live task and handoff source. Follow it instead of relying on chat history.
+- **CachyOS standalone host tests:** 4/4 passed at `63388ae9ebfad9a675e8691e772124c80cd6a794` (codec golden, slot golden, save-write gate, atomic-save-file; 16.14 seconds).
+- **Targeted syntax compilation:** 28/28 selected translation units passed with GCC 16.2.1 at previous source tip `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`, using generated Shipwright compile commands. Included `SaveManager.cpp`, `AtomicSaveFile.cpp`, and selected C/C++ consumers of `SaveManager.h`. No object generation or linking. This does **not** cover the later `5b0a22d` pre-replacement candidate-validation change; rerun at current tip before C5 acceptance.
+- **Source-review fix:** `a3f3f7f` moved invalid-load refusal status publication into `PrepareLoad()` under `saveMtx`; comments were clarified in `eee6f0f` and `a5bc9ce`.
+- **Not verified:** no full-game build, link, launch, runtime integration, cross-platform integration, or platform durability/power-loss guarantee.
+- **Detailed evidence:** [TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md](TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md) and BH-004 in [BUILD_HISTORY.md](BUILD_HISTORY.md).
 
-## Active task
+### Related accepted work and constraints
 
-- **Task ID:** TASK-004
-- **Title:** SaveManager split-save integration
-- **Status:** Plan revision 5 (planning-only refresh) retains the D-036 approval; Checkpoints 1–3 accepted (D-038); Checkpoint 4 Steps 1–7 accepted (D-042 through D-052). The owner built, linked, launched and smoke-tested the exact Checkpoint 4 Shipwright head `477696e33992be6fd1ae50c1c72e47cd55c8d488` on CachyOS x86_64 and Intel macOS x86_64. CachyOS vanilla legacy-save load/save/restart/reload and new-save preservation tests passed; owner-reported existing Anchor synchronization between CachyOS and Intel macOS passed a basic smoke test, with exact scenarios not captured. Copy, delete and Reset / Return to Spawn remain untested/not reported. See [TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md](TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md). D-039's multi-participant WorldState merge remains unimplemented; its paper-only contract is [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md). Its owner-approved policies are recorded in D-053–D-072; RFC-002 remains a technical draft with area-clock mapping/lifecycle work open. Claude's three D-071 feasibility reviews have been received and considered; D-072 and D-073 record the owner's accepted design dispositions. The host-only deterministic simulator is complete; see [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md). TASK-004 Checkpoint 5 is authorized; Checkpoint 6, D-039 implementation, gameplay hooks, protocol work, merge and PR remain separate stages.
-- **Plan:** [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md)
-- **Predecessor:** TASK-003 complete at `dd6421118c907a1856d3c1cb75a5e32054524bad`; followed by a small quest-runner correction commit (see "Correction (2026-11-30)" below); see the historical record below and `tools/README.md`.
-- **Approved design:** RFC-001 approved by the owner on 2026-11-29; D-035 authorized TASK-003; D-036 approved the TASK-004 plan decisions and RFC-001 amendments A1, A3, A4, A5 (A2 fork semantics deferred); D-039 confirms multi-participant WorldState merging and RFC-001 amendment A6; D-053–D-073 record the later area-clock, group-conflict, consent, provenance, suspension/disconnect occupancy, and feasibility-review dispositions.
-- **Planning repository:** https://github.com/PCMan369/oot-coop-planning · `main`.
-- **Accepted implementation baseline:** `PCMan369/Shipwright` · branch `task-004-split-save` · commit `477696e33992be6fd1ae50c1c72e47cd55c8d488` (accepted Checkpoint 4 head, reverified 2026-12-15). The original source/audit ancestor is `ad4168a4e46be941e51965c6b9ad7ad891310030`; do not restart the next checkpoint from that ancestor.
+- **C4 owner verification:** the owner built, linked, launched, and smoke-tested the exact C4 head on CachyOS x86_64 and Intel macOS x86_64. CachyOS vanilla legacy-save load/save/restart/reload and new-save preservation passed; existing Anchor synchronization between CachyOS and Intel macOS passed a basic owner-reported smoke test, but exact scenarios were not captured. Copy, delete, and Reset / Return to Spawn remain untested/not reported. See [TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md](TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md).
+- **D-039:** multi-participant WorldState merge remains unimplemented. The paper-only contract is [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md); open schema/source gates are also listed in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). The accepted mapper retains the historical scalar clock schema; area clocks, A9 claim identities, and operational replication-ledger encoding are unfinished. C5 must not claim D-039 readiness.
+- **Owner design history:** RFC-001 was approved 2026-11-29. D-035 authorized TASK-003; D-036 approved TASK-004 and RFC-001 amendments A1/A3/A4/A5 (A2 deferred); D-039 confirms multi-participant WorldState merging and A6. D-053–D-073 record later area-clock, conflict, consent, provenance, occupancy, and feasibility-review decisions. Consult DECISIONS.md for operative wording.
+- **TASK-003:** completed at `dd6421118c907a1856d3c1cb75a5e32054524bad`, followed by a small quest-runner correction (see the historical note below and `tools/README.md`).
 
-**Current boundary:** Checkpoint 4 Steps 1–7 remain accepted at Shipwright `task-004-split-save` @ `477696e33992be6fd1ae50c1c72e47cd55c8d488`; owner build/runtime evidence and test limits are in [TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md](TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md). C5 is authorized and WIP: current source tip is `5b0a22de81e371cf2ef9360b3bec83679dacf656`, 15 commits after the C4 baseline. Owner-run CachyOS standalone host tests passed 4/4 at `63388ae`; targeted GCC syntax compilation passed 28/28 at `a5bc9ce` (the prior source tip), so the latest `5b0a22d` hardening change still needs syntax revalidation. No object generation, linking, full-game build, or runtime integration test was performed. See [TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md](TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md) and BH-004. Checkpoint 6 remains separately unauthorized. Ordinary split writes remain disabled in normal runtime until Checkpoint 6 is accepted; migration remains developer-only/default OFF. D-039's merge engine is later and blocked on the open schema/source prerequisites in [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md). No Shipwright merge or PR has been authorized.
+### Next exact action
+
+Continue C5 source review at `5b0a22d`, focusing on migration, sibling/partial-save preservation, split-copy identity/destination handling, erase, and failure paths. Add focused host coverage only where it exercises production helpers without broadening scope. Then rerun targeted syntax compilation at the current tip. The MacBook worktree was clean at `63388ae`; the pre-sync draft remains preserved in a stash. Fast-forward deliberately before further local work; do not apply/pop the stash.
+
+**Plan:** [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md)  
+**Planning repository:** https://github.com/PCMan369/oot-coop-planning · `main`
+
+## Previous completed milestone — RFC-004 simulator and D-039 paper contract (2026-12-15)
+
+- The host-only deterministic simulator is implemented in `tools/crashsim/` with runner `tools/run_crash_simulator.py`. All **56/56** named RFC-004 §10.3 scenarios and **18/18** simulator-specific unit tests passed; Python compilation passed. The owner independently confirmed the same results on CachyOS after fast-forwarding to planning-repo commit `912d093f4a80be6dee3123dd3f7aa78374341a1f`.
+- The existing save-validator suite was not run as part of that simulator task. The model is in-memory and does not prove filesystem/power-loss durability, real networking, gameplay hooks, platform lifecycle, production canonicalization, or final worst-case snapshot size. Unmodeled D-039 field conflicts fail closed; Claude Round 3 did not repeat the source audit.
+- [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md) contains exact coverage, commands, interpretation, and limitations.
+- [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md) consolidates existing D-039/D-053–D-073 policies into automatic-union, mutable-conflict, preserve-local, and fail-closed rules, including operational evidence recovery. No new owner decision or implementation authorization was added.
+- Modeled safeguards include durable-commit proof; PREPARED/COMMITTED distinction; protected/degraded paths; revoked-backup evidence and H/H+1 promotion; former-primary fencing; evidence/tombstone/replay-watermark recovery; explicit abandonment with participant confirmation and origin-local scoped reservations; fixed prepared-time rupee redo; and exclusion of private P redo from shared records.
+- No Shipwright, Anchor, HarkinianPad, SaveManager, gameplay, relay/network, wire-protocol, build, or runtime code was changed. TASK-004 C5 was separately authorized afterward; C6 and later implementation remain separately gated.
+
+This file is the live task and handoff source. Follow the current section above rather than relying on chat history.
+
+---
 
 ## RFC-002 owner review — 2026-12-13
 
@@ -581,11 +583,3 @@ The owner-approved dispositions are in DECISIONS.md D-072. Planning updates:
 - Implemented the RFC-004 §§10/13 host-only simulator and all 56 named scenarios. Verification: 56/56 scenarios and 18/18 simulator-specific unit tests pass; Python compilation passes.
 - Detailed run commands, safety/conditional-liveness interpretation, and model limits are in [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md).
 - The existing save-validator suite, real saves, actual filesystem durability, gameplay hooks, real network/relay, platform lifecycle, and production integrations were not tested or changed. These remain later separately authorized work.
-
-## 2026-12-18 — TASK-004 Checkpoint 5 current status
-
-- Live GitHub comparison: Shipwright `task-004-split-save` is **15 commits ahead** of accepted Checkpoint 4 baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`, with no behind commits and the same nine changed paths. Current tip: `5b0a22de81e371cf2ef9360b3bec83679dacf656`. C5 remains WIP, not accepted; no PR or merge.
-- Owner-run CachyOS CTest at `63388ae9ebfad9a675e8691e772124c80cd6a794`: **4/4 passed**, including codec and slot golden suites, save-write gate, and atomic-file tests (16.14 seconds total).
-- Owner-run GCC syntax compilation at the previous source tip `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`: **28/28 translation units passed** using generated compile commands. This does not cover the later `5b0a22d` pre-replacement candidate-validation change; rerun at current tip before C5 acceptance.
-- No object generation, link, full-game build, launch, runtime integration, or platform durability claim has been completed.
-- Next: finish the C5 source review and then rerun targeted syntax compilation at `5b0a22d`. Keep ordinary split writes disabled and migration OFF by default; Checkpoint 6 remains unauthorized.
