@@ -1,3 +1,7 @@
+# Current Task and Handoff State
+
+> **Authority:** This is the authoritative live-task and checkpoint-status index: current task, active scope, branch/revision references, next action, and recorded verification status. It is not the authority for owner policy or design decisions; consult DECISIONS.md for those. If this file is missing or stale, use START_HERE.md's recovery path and verify live repository state before acting.
+
 ## Latest checkpoint — TASK-004 C5 host tests and syntax compilation passed (2026-12-17)
 
 - **Accepted baseline:** Checkpoint 4 remains accepted at Shipwright `task-004-split-save` @ `477696e33992be6fd1ae50c1c72e47cd55c8d488`. C5 was explicitly authorized on 2026-12-15 and remains WIP, not accepted.
