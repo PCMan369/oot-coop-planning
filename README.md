@@ -6,13 +6,7 @@ This repository is the durable source of truth for owner decisions, technical de
 
 ## Start here — every AI session
 
-Read only:
-
-1. [CURRENT_TASK.md](CURRENT_TASK.md) — active task, exact scope, source pins, allowed edits, and next action.
-2. [AI_HANDOFF.md](AI_HANDOFF.md) — working rules and the short reading policy.
-3. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — compact project briefing.
-4. [DECISIONS.md](DECISIONS.md) — confirmed owner requirements.
-5. The report/RFC explicitly linked by `CURRENT_TASK.md`.
+Follow [START_HERE.md](START_HERE.md) for the short onboarding sequence and recovery path if `CURRENT_TASK.md` is missing or stale.
 
 **Do not read every Markdown file by default.** Follow the task-based index below and load additional references only when the task needs them.
 
@@ -42,7 +36,7 @@ Read only:
 | `OPEN_QUESTIONS.md` | Unresolved owner choices and technical questions only. |
 | `FEATURE_RFCS.md` | Index and status of technical proposals. |
 | `RFC-001_SAVE_SCHEMA.md` | Approved WorldState/PlayerState schema for TASK-002; amendments are recorded separately until approved/applied. |
-| `RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md` | D-072/D-073-approved schema direction for permanent claim identities, critical-event recovery metadata, bounded tombstones, and deterministic rupee redo; exact encoding/version/migration remain draft and no implementation is authorized. |
+| `RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md` | D-072/D-073-approved design intent only: claim identities, critical-outcome evidence, bounded tombstones, and fixed prepared-time rupee redo. Exact encoding, schema/version, migration, compatibility, and write mechanics remain draft; no implementation is authorized. |
 | `ROADMAP.md` | Proposed milestone order; not task authorization. |
 | `REPO_MAP.md` | Repository roles, source pins, important paths, and boundaries; re-verify moving refs. |
 | `SAVE_SYSTEM_AUDIT.md` | Completed TASK-001 save-system evidence and source references. |
