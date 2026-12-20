@@ -4,7 +4,7 @@
 
 ## Active task — TASK-004 Checkpoint 5: SaveManager split-save integration
 
-**Status: IN PROGRESS — Stages 1 and 2 passed (5/5 host tests; 29/29 syntax checks) and Stage 3 full Linux game build/link succeeded at `7a730c5`. Stage 4 limited launch/runtime checks awaits separate owner approval. M2/M3b behavior remains unverified at runtime. C5 is not accepted.**
+**Status: IN PROGRESS — Stages 1–3 passed (5/5 host tests; 29/29 syntax checks; full Linux build/link) at `7a730c5`. Stage 4 was run with isolated `SHIP_HOME`: launch/UI, migration default-OFF and tooltip, and split-format startup detection were verified. However, the split-format startup modal appeared but the owner could not dismiss it or interact with the game until the synthetic fixture was removed. This is an unresolved M3b runtime issue. The M2 uncertain-write popup remains unverified. Stage 4 is not fully passed; C5 is not accepted.**
 
 ### Source identity and authorization
 
@@ -165,3 +165,19 @@ The owner clarified that C5 is intended for desktop **and iOS/iPadOS**, not desk
 - Build was a CachyOS/Linux desktop build only. It does not validate iOS/iPadOS compilation or device behavior. Successful linking is not C5 acceptance and does not verify M2/M3b UI behavior or runtime save/load/copy/erase.
 
 **Stage 3 is complete under D-075.** The next gate is separate explicit owner approval for Stage 4 limited launch/runtime checks. Reuse the existing binary/build; do not rebuild or create another checkout unless a concrete blocker requires it.
+
+
+### Owner-run Stage 4 limited launch/runtime checks — 2026-12-19
+
+**Source revision:** [`7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`](https://github.com/PCMan369/Shipwright/commit/7a730c5fea21bfa60407a0f55adbcc38b3a88cb0)
+
+- Stage 4 was separately approved by the owner under D-075. The existing `Shipwright-C5-Stage2/build-c5` checkout/build and linked executable were reused; no duplicate clone or build directory was created.
+- Preflight confirmed the expected clean source revision and executable, no unresolved shared libraries, and the Linux `SHIP_HOME` environment-variable behavior. The owner imported the legally held `.z64` through the normal first-start flow with `SHIP_HOME` set to `build-c5/stage4-sandbox`; the extracted ROM assets and test data remained in that sandbox.
+- The game launched and reached the UI. Dev Tools → General contained `SplitSaveMigration`, unchecked by default. The tooltip described the migration and included an explicit warning not to use it on a normal save intended for continued play. Migration remained OFF throughout.
+- A synthetic fixture from planning-repository `tools/golden/synthetic-early.split.json` was copied into sandbox `Save/file1.sav`. Its SHA-256 was `32a7b5c0c2c93490a62e38d2a942b535fbc4f472b3165e54c9871de580e08adc`. Startup displayed the split-save read-only warning, confirming that the startup scan recognized the split-format fixture.
+- **Unresolved UI failure:** while that startup warning was present, the owner reported that the modal's OK button did nothing, normal game interaction was unavailable, and the window could not be dismissed with the expected window-manager shortcut. Killing/relaunching the process repeated the warning because the fixture remained in the sandbox. After the owner stopped the process, verified the fixture hash, removed only that synthetic file, and relaunched with the same sandbox, the game became responsive again.
+- Source inspection confirms the warning is registered through the existing modal system, whose default button is `OK`; the modal draw code is intended to close and remove the current entry when that button is activated. No intentional "restart required" behavior was found in this path. The precise cause of the failed dismissal/input remains undiagnosed; the read-only warning's appearance is verified, but its dismissibility is **not** verified and should be treated as an M3b runtime issue.
+- No real iPad save was copied or opened. No save slot was loaded or written. Migration was not enabled. No forced write failure was induced. The M2 "Save Could Not Be Confirmed" warning therefore remains untested.
+- Result: Stage 4 is **partially complete, not a full pass**. Startup and default-OFF setting checks passed; the split warning appeared but failed the interaction/dismissal check. No iOS/iPadOS build/device verification was performed. C5 remains unaccepted.
+
+**Next action:** diagnose the M3b modal/input dismissal failure before treating Stage 4 as passed. Any source edit and replacement build must be scoped to the approved C5 changes and reverified at a new exact source SHA. Do not enable migration, use real saves, run C6 recovery work, create a PR, or merge without the applicable separate approval.
