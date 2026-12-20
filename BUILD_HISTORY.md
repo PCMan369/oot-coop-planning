@@ -124,3 +124,19 @@ Update this matrix only when evidence exists for the exact compatible source/pro
 - **Not verified:** object generation, linking, full-game build, launch, runtime save/load, copy/erase behavior, platform durability/power-loss behavior, or other OS/architectures.
 - **Logs / artifacts:** owner-provided terminal output in the TASK-004 C5 conversation; no log file artifact saved.
 - **Related report:** `TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md`.
+
+
+### BH-005 — TASK-004 C5 incremental Linux build/link after modal viewport fix
+
+- **Execution date:** 2026-12-19 (CachyOS MacBook local time; terminal executable timestamp 21:30:34 -0800).
+- **Repository / branch / commit:** `PCMan369/Shipwright`, `task-004-split-save`, `ba543490519985e9929ac0e6e6f8bb104ea96de8`.
+- **Source pins:** existing configured checkout and pinned submodules in `~/Projects/Shipwright-C5-Stage2`; no submodule changes were made for this build.
+- **Platform:** CachyOS Linux rolling, x86_64, owner's MacBook.
+- **Toolchain:** CMake 4.5.2; Ninja 1.13.2; GCC/G++ 16.2.1 as configured in the existing build.
+- **Command:** `cmake --build "$BUILD" --parallel 2`, reusing `~/Projects/Shipwright-C5-Stage2/build-c5`.
+- **Result:** **PASS — incremental build and link completed.**
+- **Configuration notes:** the Ninja glob check found three generated custom-shader files and reran CMake. Configure printed a non-fatal exact-Git-tag lookup message and a non-fatal missing-ImageMagick warning; generation completed.
+- **Verified:** updated `SohModals.cpp` compiled and the Linux executable linked at `ba54349`. Resulting executable: `build-c5/soh/soh.elf`, 912,567,688 bytes.
+- **Not verified by this build:** iOS/iPadOS compilation/device behavior, M2 uncertain-write warning behavior, real save/load/copy/erase semantics, or platform durability/power-loss guarantees.
+- **Logs / artifacts:** owner-provided terminal output in the TASK-004 C5 conversation; no full build log artifact saved.
+- **Related report:** `TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md`.
