@@ -1,7 +1,7 @@
 # TASK-004 Checkpoint 5 — implementation and review report
 
-**Date:** 2026-12-17  
-**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. The branch is 15 commits ahead of the accepted Checkpoint 4 baseline. No PR or merge exists.
+**Date:** 2026-12-19  
+**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `d0de5602103cac1f884f7c0fd198e82e21bb34e4`, 22 commits ahead of the accepted Checkpoint 4 baseline. M2/M3b warning implementation is present but not tested or owner-verified. No PR or merge exists.
 
 ## Baseline and input package
 
@@ -192,3 +192,40 @@ After M2/M3b implementation and source review, the approval sequence is:
 For each stage, present the exact source SHA, scope, known risks/limitations and blocker criteria before asking approval. A reproducible issue that definitely blocks the next step or intended playable path should be fixed, provided the fix stays within approved scope. Theoretical, conditional or unproven concerns are logged and deferred by default. If an uncertain test could risk real save data, stop and explain before proceeding; prefer disposable copies and sanitized fixtures. Any confirmed blocker requiring work outside C5/M2/M3b needs separate authorization.
 
 C6, normal runtime split-save writes, platform durability certification, and Anchor/gameplay/network work remain unauthorized. Passing an individual test stage does not itself accept C5.
+
+
+## M2/M3b warning implementation — 2026-12-19
+
+**Source commit:** https://github.com/PCMan369/Shipwright/commit/d0de5602103cac1f884f7c0fd198e82e21bb34e4  
+**Status:** Published; source-only review completed; not compiled, tested, or owner-verified.
+
+### M2 — uncertain save warning
+
+- Added a mutex-protected pending-popup queue beside the existing pending save-hook queue.
+- SaveFileThreaded enqueues the M2 warning when an INDETERMINATE write fails verification on the supported atomic-write platforms.
+- CommitSnapshotSync enqueues the same warning for synchronous INDETERMINATE outcomes.
+- Popups are dispatched from the existing game-frame/exit notification processing path. Worker threads do not call the UI directly.
+- Message explains that the replacement may have happened but could not be verified, that subsequent writes to the slot are blocked for the session, and that relaunching re-reads/reclassifies the slot. It warns not to assume the latest progress was saved and recommends keeping a separate copy.
+- Existing fail-closed status behavior, metadata suppression, hook suppression, and normal split-write refusal are unchanged. The platform-specific legacy write path that already reports durability as unverified was not changed.
+
+### M3b — pre- and post-migration read-only warnings
+
+- Added Dev Tools → General → Split Save Migration, backed by the existing CVAR_DEVELOPER_TOOLS("SplitSaveMigration") key and explicitly defaulted OFF in the widget.
+- Its tooltip explains that an eligible full save attempts migration, that split saves are readable but not writable in this build, that the migrated slot becomes read-only, and that a separate backup should be kept.
+- A successfully committed migration queues a post-migration read-only warning.
+- Startup scanning of an existing split-format slot also queues a read-only warning, so the limitation is surfaced again after restarting the game.
+- The migration control remains developer-only/default OFF. Normal runtime split-format writes remain disabled.
+
+### Source review and integrity
+
+- Changed exactly three source files: soh/soh/SaveManager.cpp, soh/soh/SaveManager.h, and soh/soh/SohGui/SohMenuDevTools.cpp.
+- Live comparison against accepted C4 baseline 477696e33992be6fd1ae50c1c72e47cd55c8d488: **22 commits ahead, 0 behind, 15 changed paths**.
+- The new commit is a single fast-forward child of 73aa12b5ea9184121d2a2c57901544e66910e72c; no rebase, squash, force-push, PR, or merge was performed.
+- Recursive tree verification: **26,050 entries, not truncated**.
+- A source-only review checked both asynchronous and synchronous commit paths, the startup scan, popup dispatch, the developer setting, the existing fail-closed state changes, and the split-write refusal. No definite blocker was identified in that review. This does not establish compile correctness or runtime behavior.
+
+### Verification not yet performed
+
+No tests or builds were run for d0de5602103cac1f884f7c0fd198e82e21bb34e4. Specifically, the expanded standalone host suite, targeted syntax-only compile, full game build/link, launch, and runtime/playability checks remain outstanding. The old 4/4 host test and 28/28 syntax compile results apply only to their earlier recorded SHAs, not this revision.
+
+**Next gate:** request explicit owner approval under D-075 to run the expanded standalone host-test suite at exact source revision d0de5602103cac1f884f7c0fd198e82e21bb34e4. Ask separately before the syntax-only compile and every later major stage.
