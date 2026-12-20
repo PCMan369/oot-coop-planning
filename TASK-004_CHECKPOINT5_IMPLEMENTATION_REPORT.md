@@ -175,3 +175,20 @@ L4 platform durability and L6 startup orphan cleanup remain outside C5 under the
 
 The immediate goal is to finish M2 and M3b and reach a playable build quickly. The owner prefers to use practical play/testing to identify concrete problems, then make targeted fixes, rather than spending the immediate milestone on theoretical save-sharing/recovery completeness. This priority change does not accept C5 or authorize a full game build, link, launch, runtime integration test, PR, merge, or C6; existing authorization boundaries remain in force.
 
+
+
+## Staged approval path — D-075 (2026-12-19)
+
+The owner confirms that the planned checks should still be completed, with explicit approval requested before each main stage. This is not blanket authorization for builds or runtime activity.
+
+After M2/M3b implementation and source review, the approval sequence is:
+1. Expanded standalone host-test suite at the exact current source revision.
+2. Targeted syntax-only compilation at that revision, including SaveFileStorage.cpp and selected SaveManager consumers.
+3. Full game build and link.
+4. Launch and limited runtime/playability testing, only after the build has succeeded and the owner has approved this stage.
+5. Final review and explicit C5 owner acceptance.
+6. PR creation and merge separately, if proposed.
+
+For each stage, present the exact source SHA, scope, known risks/limitations and blocker criteria before asking approval. A reproducible issue that definitely blocks the next step or intended playable path should be fixed, provided the fix stays within approved scope. Theoretical, conditional or unproven concerns are logged and deferred by default. If an uncertain test could risk real save data, stop and explain before proceeding; prefer disposable copies and sanitized fixtures. Any confirmed blocker requiring work outside C5/M2/M3b needs separate authorization.
+
+C6, normal runtime split-save writes, platform durability certification, and Anchor/gameplay/network work remain unauthorized. Passing an individual test stage does not itself accept C5.
