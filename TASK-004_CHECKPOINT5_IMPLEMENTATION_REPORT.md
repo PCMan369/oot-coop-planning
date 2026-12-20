@@ -235,6 +235,13 @@ No tests or builds were run for d0de5602103cac1f884f7c0fd198e82e21bb34e4. Specif
 
 The source review confirmed M2 end-to-end wiring for the supported desktop atomic-write path (POSIX/Windows): asynchronous and synchronous INDETERMINATE results set the slot to invalid/damaged under saveMtx, do not publish new metadata or success hooks, and queue the uncertain-save popup for game-thread display.
 
-A known exception remains in the existing Switch/Wii U legacy-write path. When WriteFileSafely reports success, the code labels the outcome INDETERMINATE because durability is not verified, but the legacyPlatformWriteSucceeded special case still publishes metadata and skips the M2 warning/fail-closed status. This preserves the existing D-006 path and its no-durability-claim limitation. M2 is therefore implemented for the current CachyOS/Linux desktop target, not universal across Switch/Wii U. Do not claim cross-platform M2 parity without revisiting this separate platform path.
+A known exception remains in the existing Switch/Wii U legacy-write path. When WriteFileSafely reports success, the code labels the outcome INDETERMINATE because durability is not verified, but the legacyPlatformWriteSucceeded special case still publishes metadata and skips the M2 warning/fail-closed status. This preserves the existing D-006 path and its no-durability-claim limitation. Switch and Wii U are therefore explicitly outside the TASK-004 split-save target scope.
 
-This is a source-level finding only. No platform build or runtime check was run. It is not a blocker to the current Linux playable-build path.
+The owner clarified that the intended targets are desktop (Windows/Linux/macOS) **and iOS/iPadOS**. The iOS/iPadOS path is expected to use the POSIX atomic-write implementation rather than the Switch/Wii U legacy path, but target compilation and device-level save behavior have not yet been verified. No platform durability certification is claimed.
+
+This is a source-level finding only. No iOS/iPadOS platform build or device runtime check was run.
+
+
+### Owner target-platform clarification — 2026-12-19
+
+The Shipwright README now documents the correct intended C5 target platforms: desktop plus iOS/iPadOS. Switch and Wii U are excluded. The latest README-only commit is `a4181d6747a9ae2a4cceae294d8532b35d3b9ff1`; the Stage 1 host test remains pinned to the exact owner-approved source/test SHA `d0de5602103cac1f884f7c0fd198e82e21bb34e4`, because the intervening changes only touched README documentation. Stage 1 is approved but has not yet been executed; the owner is preparing a fresh sparse checkout on their CachyOS MacBook.
