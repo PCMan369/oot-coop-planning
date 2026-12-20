@@ -256,3 +256,22 @@ All 18 rows are approved as recommended (D-036). Refinements: A1 `index` uses ca
 | 18 | Remaining preflight: platform sync APIs (audit 7) | Approved as outstanding: verify on device (owner-provided results) before any durability claim; **no claim is made**; not blocking checkpoint 2 |
 
 **Checkpoint 3 (D-037) ACCEPTED by the owner (D-038, 2026-12-03): implemented on `task-004-split-save`, head `e70479294e58a316c932003ba4df77c6b09c3596` (base `ad4168a4e46be941e51965c6b9ad7ad891310030`), codec in top-level `save_codec/`. Checkpoint 4 Steps 1–5 are accepted under D-042/D-043/D-045/D-047/D-049 (2026-12-04; latest Shipwright head `5c39f2cd04acd3300b60974112d7b03a9460223e`); Steps 2–5 game-side changes remain uncompiled/unlinked/unrun; Step 4 caller integration was authorized under D-046 and accepted under D-047; Step 5 new-game/copy-destination guards were authorized under D-048 and accepted under D-049; Steps 6–7 remain unauthorized; the plan `TASK-004_CHECKPOINT4_PLAN.md` has decisions D1–D7 approved (D-040, amended by D-041); D-039's multi-participant merge is out of its scope:** pure C++ ownership codec on feature branch `task-004-split-save` (cut from the pin), host-only Linux x86_64 tests against the 57 golden vectors. Step 2 SaveManager status/classification/startup-metadata integration and Step 3 staged-load/status propagation have been accepted by source review, but neither has been compiled, linked or run in the game. Step 3's read path does not quarantine parse failures or loader failures for Legacy or Split files. Step 4 caller integration checks all four `Sram_OpenSave()` callers in `z_file_choose.c` and `BetterSaveMenu.cpp` and is source-review accepted, but remains uncompiled/unrun. Step 5 is source-review accepted but uncompiled/unrun: it blocks new-game creation for invalid slots with non-OK `slotStatus` in `z_file_choose.c` and blocks copy-destination selection for those slots in `z_file_copy_erase.c`. Unloadable slots still look empty because status UI was out of scope. Step 6 was accepted under D-051 at Shipwright head `73821d01f81bb0f603f3c8d3155e0d47ff295c02` for per-slot split-form tracking and central legacy-write refusal in `SaveManager.h/.cpp`, including mutex coverage for classification and copy/metadata transfer plus deletion marker/status reset. Step 7 and later write, migration, broader copy/erase and durability work remain unauthorized until separately approved; the planning repo's pinned-source audit stays read-only against the pin.
+
+
+---
+
+## Checkpoint 5 execution status addendum — 2026-12-20
+
+This is an execution-evidence update only. It does not amend the owner-approved design, D-036 decisions, D-074 policy, D-075 gates, C5/C6 boundaries, or acceptance criteria.
+
+At Shipwright source SHA ba543490519985e9929ac0e6e6f8bb104ea96de8 on CachyOS Linux x86_64:
+
+- D-075 Stage 1 current-tip expanded standalone host tests: **5/5 PASS**.
+- D-075 Stage 2 current-tip targeted syntax-only compilation: **29/29 PASS**.
+- D-075 Stage 3 full Linux game build/link: **PASS**.
+- D-075 Stage 4: M3b startup warning/modal behavior and M2 injected INDETERMINATE/fail-closed plus fresh-session reclassification were verified. Additional legacy runtime checks passed: independent load of Slot 1 (17 rupees) and Slot 2 (29 rupees), sohStats-only partial-save update with all sibling sections preserved and Slot 2 byte-identical, and new-slot creation/manual-save/close/reload with the rupee retained and Slot 1 unchanged.
+- The isolated legacy copy/erase fixture is prepared; the in-game copy and erase actions and disk checks remain pending.
+
+All runtime save files used in the new Stage 4 group are disposable copies under isolated SHIP_HOME sandboxes. The downloaded iPad-originated fixture was read and copied but not modified. Migration was not invoked and remains default-OFF; normal split-format runtime writes remain disabled. The checks do not establish iOS/iPadOS target compilation/device behavior, power-loss durability, C6 recovery, split-copy atomicity, or copy/erase concurrency. C5 remains IN PROGRESS / NOT ACCEPTED.
+
+The next action is to complete the isolated legacy copy and erase checks, then conduct final owner review and request explicit C5 acceptance. Checkpoint 6 remains a separate, unauthorized stage; no C6 work is authorized by this record.
