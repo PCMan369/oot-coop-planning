@@ -1,6 +1,6 @@
-# TASK-005 — Phase B bounded implementation scope (G2 approval)
+# TASK-005 — Phase B bounded implementation scope
 
-**Status:** Proposed for G2 owner approval. The task branch exists, but no Shipwright source files have been changed.  
+**Status:** Initial implementation committed; frozen for independent Claude review. No build or runtime test has been run.  
 **Date:** 2026-12-20  
 **Design authority:** G1 approved by the owner on 2026-12-20.  
 **Source base:** `ba543490519985e9929ac0e6e6f8bb104ea96de8`  
@@ -81,6 +81,6 @@ Out of scope: other enemy types, blue Tektites, bosses/minibosses, seamless auth
 
 Stop and return to the owner if correct Tektite mirroring requires a broad actor-engine rewrite, a change to the approved authority/message contract, durable save writes, or a larger network-thread redesign.
 
-## 8. G2 decision requested
+## 8. Phase B implementation status
 
-Approve or revise this bounded implementation scope on branch `task-005-shared-enemy-ai` at base SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8`. G2 approval authorizes only the source changes and focused host tests described above. It does not authorize formal full build, game launch, two-client runtime testing, a PR, or a merge.
+The owner authorized Phase B under D-079. The initial source slice is committed on `task-005-shared-enemy-ai` and frozen at `92b234e3f279222ffb01139818a9676795af7402` for independent review. See [TASK-005_CLAUDE_REVIEW.md](TASK-005_CLAUDE_REVIEW.md). The follower-side enemy attack collision and authority target-selection behavior are explicit review questions. No build, host test, game launch, or two-client runtime test has been run. Formal build/runtime testing, PR, and merge remain gated.
