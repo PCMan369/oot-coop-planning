@@ -614,3 +614,20 @@ The owner reran the targeted syntax-only compilation at the current C5 source ti
 - **Still pending in the agreed runtime sequence:** legacy copy and erase behavior.
 - **Not covered:** actual split-format runtime writes (still disabled), migration execution (left default-OFF), iOS/iPadOS target compilation/device behavior, actual power-loss durability, C6 recovery, atomic split-copy replacement, and copy/erase queued-save concurrency.
 - The source checkout and executable were not modified in this runtime group. C5 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## Final owner review and C5 acceptance — 2026-12-20 (D-076)
+
+**Disposition: C5 ACCEPTED WITH DOCUMENTED LIMITATIONS.**
+
+The owner accepted C5 at Shipwright task-004-split-save SHA ba543490519985e9929ac0e6e6f8bb104ea96de8. The source branch head was rechecked against GitHub on 2026-12-20 and matched the accepted SHA.
+
+The completed evidence includes the current-tip 5/5 standalone host suite, 29/29 targeted syntax-only compilation, full Linux build/link, M2/M3b runtime warning checks, M2 same-session fail-closed and fresh-session reclassification, independent legacy-slot loading, partial-save sibling/slot preservation, new-slot creation/save/reload, and a successful legacy copy test with source preservation and destination-sidecar cleanup. See BH-008 through BH-011 in BUILD_HISTORY.md and the dedicated final review packet TASK-004_CHECKPOINT5_FINAL_REVIEW.md.
+
+**Explicit acceptance limitations:** iOS/iPadOS target compilation and device/runtime verification were not performed; legacy-to-split migration was not executed and remains default-OFF; the in-game legacy erase action was not run; no hardware/power-loss durability certification is claimed. These are not represented as passed tests.
+
+**C6 disposition:** deferred, not canceled, until after core multiplayer and Enemy AI feature milestones are built. Recovery chains, platform-specific durability/failure testing, atomic split-copy, erase/concurrency races, and related hardening remain for that later checkpoint.
+
+**Safety boundary:** ordinary split-format runtime writes remain disabled and split-format slots remain read-only in normal gameplay. Migration remains developer-only/default OFF. C5 acceptance does not authorize a PR or merge; those require separate owner approval.
+
+**Next task:** TASK-005 Shared Ordinary Enemy Behavior (Enemy AI), beginning with a focused source audit and two-client vertical-slice design.
