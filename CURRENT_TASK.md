@@ -4,13 +4,13 @@
 
 ## Active task — TASK-005: Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: G1 DESIGN APPROVED; PHASE B SCOPE PREPARED; G2 IMPLEMENTATION APPROVAL PENDING — D-078. The remote task branch exists at the approved base; no Shipwright source files have been changed.**
+**Status: PHASE B INITIAL IMPLEMENTATION COMMITTED; FROZEN FOR CLAUDE REVIEW — D-079. No build, host test, game launch, or two-client runtime test has been run.**
 
 ### Objective
 
 Build a focused co-op ordinary-enemy feature so multiple players observe and interact with one logical enemy instance, including spawn/despawn, health/damage, death, authority, and area entry/exit behavior.
 
-Task plan: [TASK-005_SHARED_ENEMY_AI.md](TASK-005_SHARED_ENEMY_AI.md). Execution workflow: [TASK-005_EXECUTION_PLAN.md](TASK-005_EXECUTION_PLAN.md). Phase A audit: [TASK-005_SOURCE_AUDIT_REPORT.md](TASK-005_SOURCE_AUDIT_REPORT.md). Bounded Phase B scope for G2: [TASK-005_IMPLEMENTATION_SCOPE.md](TASK-005_IMPLEMENTATION_SCOPE.md). Roadmap alignment: Phase 6, Shared Ordinary Enemies.
+Task plan: [TASK-005_SHARED_ENEMY_AI.md](TASK-005_SHARED_ENEMY_AI.md). Execution workflow: [TASK-005_EXECUTION_PLAN.md](TASK-005_EXECUTION_PLAN.md). Phase A audit: [TASK-005_SOURCE_AUDIT_REPORT.md](TASK-005_SOURCE_AUDIT_REPORT.md). Phase B scope and progress: [TASK-005_IMPLEMENTATION_SCOPE.md](TASK-005_IMPLEMENTATION_SCOPE.md). Frozen independent review packet: [TASK-005_CLAUDE_REVIEW.md](TASK-005_CLAUDE_REVIEW.md). Roadmap alignment: Phase 6, Shared Ordinary Enemies.
 
 ### Phase A outcome
 
@@ -27,9 +27,13 @@ Task plan: [TASK-005_SHARED_ENEMY_AI.md](TASK-005_SHARED_ENEMY_AI.md). Execution
 
 The owner approved the five G1 design items under D-078. Remote Shipwright branch [task-005-shared-enemy-ai](https://github.com/PCMan369/Shipwright/tree/task-005-shared-enemy-ai) was created at exact base SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8`.
 
+### Phase B implementation status
+
+The owner authorized Phase B under D-079. Initial implementation is committed on [task-005-shared-enemy-ai](https://github.com/PCMan369/Shipwright/tree/task-005-shared-enemy-ai), frozen at `92b234e3f279222ffb01139818a9676795af7402` for independent Claude review. The review packet is [TASK-005_CLAUDE_REVIEW.md](TASK-005_CLAUDE_REVIEW.md). No build or runtime test has been run.
+
 ### Immediate next action
 
-Owner reviews [TASK-005_IMPLEMENTATION_SCOPE.md](TASK-005_IMPLEMENTATION_SCOPE.md) and approves or revises the bounded G2 implementation scope. No Shipwright source edits begin until G2 approval. The owner's local working tree has not been inspected; before fetching/checking out the remote task branch, verify the local C5 checkout is clean and its submodules are at the recorded pins.
+Have Claude perform the read-only review at the exact frozen SHA and return the findings. ChatGPT will independently check each finding and make justified fixes before any focused compile. The owner's local working tree remains uninspected; before fetching/checking out the remote task branch, verify the local C5 checkout is clean and its submodules are at the recorded pins.
 
 ### Active boundaries
 
