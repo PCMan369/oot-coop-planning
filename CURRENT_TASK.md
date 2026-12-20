@@ -11,7 +11,7 @@
 - Planning repository: `PCMan369/oot-coop-planning`, branch `main`.
 - Source repository: [`PCMan369/Shipwright`](https://github.com/PCMan369/Shipwright), branch `task-004-split-save`.
 - Accepted Checkpoint 4 baseline: `477696e33992be6fd1ae50c1c72e47cd55c8d488`.
-- Current C5 source tip: `6689507c9bc6b9e22cdd40403d5ca37475484a83` (23 commits ahead, 0 behind the accepted baseline; 16 changed paths). The only change after `d0de560` is the README platform-limitation note.
+- Current C5 source tip: `a4181d6747a9ae2a4cceae294d8532b35d3b9ff1` (24 commits ahead, 0 behind the accepted baseline; 16 changed paths). The commits after `d0de560` are README-only platform-scope documentation updates. Stage 1 remains pinned to the owner-approved code/test revision `d0de5602103cac1f884f7c0fd198e82e21bb34e4`; the `save_codec/` test sources are unchanged by the later README-only commits.
 - C5 implementation was explicitly authorized by the owner on 2026-12-15. See [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md) and D-036/D-040–D-052 in [DECISIONS.md](DECISIONS.md).
 
 ### Scope and hard boundaries
@@ -51,7 +51,7 @@ C5 remains limited to the approved SaveManager split-writer, synchronous commit/
 - **Previous targeted syntax compile:** 28/28 selected translation units passed at earlier source revision `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`, using generated project compile commands and GCC 16.2.1. This included `SaveManager.cpp`, `AtomicSaveFile.cpp`, and direct `SaveManager.h` consumers.
 - **New coverage added but not yet run:** `save_file_storage_test` now covers M1/L2 cache failure and rollback, partial sibling preservation, L3 invalid metadata rejection for both legacy and split candidates before replacement, host-only full/partial split candidate construction and identity/sibling preservation, M2 typed INDETERMINATE behavior for a legacy replacement, and L1 valid older-backup reuse plus invalid-backup refusal. The standalone suite now has five tests when configured with `OOT_GOLDEN_DIR`.
 - `SaveFileStorage.cpp` is included in both the standalone host target and the game source list. No object generation, linking, full-game build, or runtime integration was performed for the new source changes.
-- The expanded host suite and syntax compile have **not** yet been run at `6689507`. The owner approved Stage 1 host tests at this exact SHA on 2026-12-19. No test result is claimed.
+- The expanded host suite and syntax compile have **not** yet been run at `d0de560`. The owner approved Stage 1 host tests at this exact source SHA on 2026-12-19. No test result is claimed.
 - [TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md](TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md) and [BUILD_HISTORY.md](BUILD_HISTORY.md) contain detailed implementation and test evidence.
 
 ### Latest checkpoint — 2026-12-19
@@ -112,9 +112,13 @@ The M2 warning/fail-closed wiring covers the supported desktop atomic-write path
 
 **Known platform exception:** under the existing Switch/Wii U preprocessor path, a successful legacy WriteFileSafely operation is represented as INDETERMINATE for unverified durability, but legacyPlatformWriteSucceeded takes the special path that publishes metadata and suppresses the new M2 warning/fail-closed status. This retains the pre-existing D-006 platform writer and its explicit no-durability-claim boundary. Therefore M2 should be described as source-implemented for the current desktop path, not universal across Switch/Wii U. This is not a blocker to the current Linux playable target; revisit before claiming M2 parity on those platforms.
 
-Stage 1 host tests were approved by the owner on 2026-12-19 for source SHA `6689507c9bc6b9e22cdd40403d5ca37475484a83`, but have not yet been run. A push-triggered `generate-builds` GitHub Actions run (ID `50569234086`) started from the README-only commit and includes full platform builds; that workflow is outside Stage 1 and is not accepted as host-test evidence. The current connection does not expose a workflow-cancel action; the owner should cancel it manually.
+Stage 1 host tests were approved by the owner on 2026-12-19 for source SHA `d0de5602103cac1f884f7c0fd198e82e21bb34e4`, but have not yet been run. A push-triggered `generate-builds` GitHub Actions run (ID `50569234086`) started from the README-only commit and includes full platform builds; that workflow is outside Stage 1 and is not accepted as host-test evidence. The current connection does not expose a workflow-cancel action; the owner should cancel it manually.
 
 
 ### README platform limitation — 2026-12-19
 
-The source branch README now prominently states that the experimental TASK-004 split-save work is desktop-only (Windows/Linux/macOS). Nintendo Switch and Wii U are not supported by this work; those builds retain the legacy save-write path and do not receive the desktop M2 fail-closed handling for indeterminate writes. This documentation-only commit is `6689507c9bc6b9e22cdd40403d5ca37475484a83`.
+The source branch README now prominently states that the experimental TASK-004 split-save work targets desktop (Windows/Linux/macOS) and Apple mobile (iOS/iPadOS). Nintendo Switch and Wii U are not supported by this work; those builds retain the legacy save-write path and do not receive the desktop/iOS fail-closed handling for indeterminate writes. iOS/iPadOS target compilation and device-level save behavior remain pending, and no platform durability certification is implied. The README correction commits are `6689507c9bc6b9e22cdd40403d5ca37475484a83` and `a4181d6747a9ae2a4cceae294d8532b35d3b9ff1`.
+
+### Target platform clarification — 2026-12-19
+
+The owner clarified that C5 is intended for desktop **and iOS/iPadOS**, not desktop-only. The code's desktop/POSIX atomic-write path is intended to cover the Apple mobile target, but iOS/iPadOS target compilation and device-level save behavior have not yet been verified. Switch and Wii U remain excluded because their platform-specific legacy writer does not use the M2 desktop/iOS fail-closed path. The README explicitly records both the intended target platforms and these validation/exclusion boundaries.
