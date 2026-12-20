@@ -4,26 +4,38 @@
 
 ## Active task — TASK-005: Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: PROCESS APPROVED; READ-ONLY SOURCE AUDIT AUTHORIZED — D-076/D-077. ChatGPT implements, Claude independently reviews, ChatGPT verifies findings and fixes; formal build and runtime tests use exact-SHA gates. No TASK-005 source implementation has started.**
+**Status: PHASE A READ-ONLY SOURCE AUDIT COMPLETE; G1 DESIGN APPROVAL PENDING — D-076/D-077. No TASK-005 source implementation, protocol change, build, or runtime test has started.**
 
 ### Objective
 
-Build a focused co-op ordinary-enemy feature so multiple players observe and interact with one logical enemy instance, including spawn/despawn, health/damage, death, authority, and area entry/exit behavior. The next step is a read-only source audit and a small two-client vertical-slice design.
+Build a focused co-op ordinary-enemy feature so multiple players observe and interact with one logical enemy instance, including spawn/despawn, health/damage, death, authority, and area entry/exit behavior.
 
-Task plan: [TASK-005_SHARED_ENEMY_AI.md](TASK-005_SHARED_ENEMY_AI.md). Execution workflow: [TASK-005_EXECUTION_PLAN.md](TASK-005_EXECUTION_PLAN.md). Roadmap alignment: Phase 6, Shared Ordinary Enemies.
+Task plan: [TASK-005_SHARED_ENEMY_AI.md](TASK-005_SHARED_ENEMY_AI.md). Execution workflow: [TASK-005_EXECUTION_PLAN.md](TASK-005_EXECUTION_PLAN.md). Phase A audit and vertical-slice proposal: [TASK-005_SOURCE_AUDIT_REPORT.md](TASK-005_SOURCE_AUDIT_REPORT.md). Roadmap alignment: Phase 6, Shared Ordinary Enemies.
+
+### Phase A outcome
+
+- Verified live Shipwright, HarkinianPad, libultraship, Torch, and Anchor refs on 2026-12-20.
+- Confirmed the accepted C5 Shipwright SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8` is 42 commits ahead and 0 behind the Anchor/iOS source SHA. It is the preferred base, subject to G1 approval.
+- Evaluated the generic Actor-level sync proposal. Recommended one generic EnemySyncManager/ObjectExtension core with narrow opt-in actor adapters; not separate per-enemy network systems.
+- Traced Actor spawn/indexing, update, collision damage, defeat/kill, Anchor game-thread packet handling, area metadata, late-join behavior, and relay team routing.
+- Identified an existing potential data race: network-thread Anchor::OnIncomingJson reads the clients map while game-thread packet handlers update it.
+- Recommended first candidate: one red Tektite on Death Mountain Trail (scene 96); exact room and static ActorListIndex to be confirmed from the local debug actor listing.
+- Proposed session-only enemy snapshots/tombstones and sequenced damage/state events. Do not reuse UPDATE_TEAM_STATE for enemy state; it merges SaveContext/player-owned fields.
+- Full findings, source paths, protocol sketch, candidate comparison, limits, and G1 decisions are in the Phase A report.
 
 ### Immediate next action
 
-Perform the read-only source audit described in TASK-005_EXECUTION_PLAN.md: verify live pins/branch heads; trace candidate enemy actor lifecycle and current Anchor dispatch/threading; compare viable first enemies; then return with a minimal two-client vertical-slice design and exact source-base recommendation. No source edits until the owner approves that design.
+Owner reviews [TASK-005_SOURCE_AUDIT_REPORT.md](TASK-005_SOURCE_AUDIT_REPORT.md) and approves or revises the five G1 items listed there: generic core/adapter architecture, first enemy/area, area authority model, packet/snapshot contract, and accepted C5 source base. No source edits, branch creation, protocol changes, builds, or runtime tests until G1 is approved.
 
 ### Active boundaries
 
 - Keep the first slice limited to ordinary enemies; bosses/minibosses remain later work.
 - Prefer existing SoH debug/warp tools and a lightweight two-client setup; do not build a large test framework.
-- Do not assume every client should simulate authoritative AI. Determine the authority model from the source audit.
+- Do not assume every client should simulate authoritative AI. Use the approved area authority model.
 - Do not enable normal split-format runtime writes or migration. C5 is accepted, but the C6 gate remains in force.
 - C6 is deferred until after the core multiplayer and Enemy AI feature milestones are built; it is not canceled.
-- No source edits, protocol changes, or broad network redesign until the TASK-005 audit/design is reviewed and its implementation stage is authorized.
+- Keep player-owned inventory and reward state separate from shared enemy/world state.
+- No source edits, protocol changes, or broad network redesign until G1/G2 authorization; formal build and runtime tests remain separately gated by exact SHA.
 
 ## Completed task — TASK-004 Checkpoint 5: SaveManager split-save integration
 
@@ -49,6 +61,6 @@ Perform the read-only source audit described in TASK-005_EXECUTION_PLAN.md: veri
 ## Source and project references
 
 - Source: [Shipwright task-004-split-save at ba54349](https://github.com/PCMan369/Shipwright/tree/ba543490519985e9929ac0e6e6f8bb104ea96de8).
-- Owner decisions: [DECISIONS.md](DECISIONS.md), D-076.
+- Owner decisions: [DECISIONS.md](DECISIONS.md), D-076 and D-077.
 - Project sequence: [ROADMAP.md](ROADMAP.md).
 - Handoff rules: [AI_HANDOFF.md](AI_HANDOFF.md).
