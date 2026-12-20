@@ -2,9 +2,9 @@
 
 This repository is the durable source of truth for owner decisions, technical design, implementation tasks, source references, tests, builds, and handoffs.
 
-**Overall project phase:** RFC-004 design and validation, with the host-only §§10/13 deterministic simulator completed and verified (56/56 scenarios; 18/18 simulator-specific unit tests), including owner-run CachyOS confirmation. See [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md). Later co-op implementation stages remain separately gated.
+**Overall project phase:** Enemy AI gameplay development planning. TASK-004 Checkpoint 5 was accepted with documented limitations under D-076; Checkpoint 6 is deferred until after core multiplayer and Enemy AI milestones are built. The RFC-004 host-only simulator remains completed (56/56 scenarios; 18/18 simulator-specific unit tests); see [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md).
 
-**Current execution task:** TASK-004 Checkpoint 5 — SaveManager split-save integration. Its live status, source revision, verification, blockers, and next action are maintained only in [CURRENT_TASK.md](CURRENT_TASK.md).
+**Current execution task:** TASK-005 — Shared Ordinary Enemy Behavior (Enemy AI). The live status, source pins, workflow, gates, and next action are maintained in [CURRENT_TASK.md](CURRENT_TASK.md).
 
 ## Start here — every AI session
 
@@ -22,7 +22,8 @@ Follow [START_HERE.md](START_HERE.md) for the short onboarding sequence and reco
 | Canonical event durability and recovery | `RFC-004_SHARED_EVENTS_CHECKPOINTS.md`, `DECISIONS.md`, `SESSION_STATE_MODEL.md`, and the latest linked Claude review report |
 | Independent pre-implementation review | `CLAUDE_FEASIBILITY_REVIEW_PACKET.md` plus every linked source/RFC/evidence document |
 | Save architecture/schema | `SAVE_SYSTEM_AUDIT.md`, approved `RFC-001_SAVE_SCHEMA.md`, and any linked unapproved amendment proposal such as `RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md` |
-| Source/code implementation | `CURRENT_TASK.md`, applicable approved task plan, `REPO_MAP.md`, relevant audit/RFC, `DECISIONS.md`, `TEST_MATRIX.md`; verify source pins live |
+| Source/code implementation | `CURRENT_TASK.md`, applicable approved task plan and execution plan, `REPO_MAP.md`, relevant audit/RFC, `DECISIONS.md`, `TEST_MATRIX.md`; verify source pins live |
+| TASK-005 Enemy AI | `TASK-005_SHARED_ENEMY_AI.md`, `TASK-005_EXECUTION_PLAN.md`, `CURRENT_TASK.md`, `DECISIONS.md`; verify all source pins live |
 | Platform/build work | `BUILD_MATRIX.md`, `REPO_MAP.md`, `BUILD_HISTORY.md`, `TROUBLESHOOTING.md` |
 | Testing or regression work | `TEST_MATRIX.md`, relevant RFC/task report; update build/troubleshooting logs when applicable |
 | Historical investigation | `REPO_AUDIT.md`, `CONVERSATION_LOG.md` — only when chronology or old evidence matters |
