@@ -10,21 +10,21 @@ The next task is TASK-005, Shared Ordinary Enemy Behavior (Enemy AI), aligned wi
 
 C6 is deferred—not canceled—until after both core multiplayer and Enemy AI feature milestones are built. While C6 is deferred, normal split-format runtime writes remain disabled and migration remains default-OFF. Do not bypass this boundary from gameplay code.
 
-## Latest planning checkpoint — D-039 field merge contract consolidated (2026-12-15)
+## Historical planning checkpoint — D-039 field merge contract consolidated (2026-12-15; sequencing superseded)
 
-The paper-only D-039 planning checkpoint is complete. [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md) consolidates the approved merge rules and identifies the remaining source/schema gates. No implementation was started. The existing proposed sequence remains: TASK-004 Checkpoints 5/6 first (separate authorization required), then the smallest gameplay-hook spike, then network/relay and fixed-primary work; D-039 merge-engine implementation follows its claim/schema/area/milestone prerequisites and requires its own authorization.
+The paper-only D-039 planning checkpoint is complete. [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md) consolidates the approved merge rules and identifies the remaining source/schema gates. No implementation was started. The sequence proposed on 2026-12-15 is historical and is superseded by the 2026-12-20 D-076 owner direction above: C5 is accepted, C6 is deferred until after core multiplayer and Enemy AI milestones, and TASK-005 Enemy AI is the next selected task.
 
-## Latest validation checkpoint — host-only deterministic simulator complete (2026-12-15)
+## Historical validation checkpoint — host-only deterministic simulator complete (2026-12-15)
 
 The owner-approved host-only RFC-004 §§10/13 simulator is implemented. All 56 named §10.3 scenarios pass, along with 18 simulator-specific unit tests and Python compilation. The owner independently reran the scenario matrix and unit tests on CachyOS after updating to planning-repo main commit `912d093`; both passed (56/56 and 18/18). Read [SIMULATOR_REPORT.md](SIMULATOR_REPORT.md) for the exact modeled behavior, test results, safety/conditional-liveness interpretation, and limitations.
 
 This is a successful **design-model** checkpoint, not production readiness. The simulator uses in-memory durable slots and a deterministic message scheduler; it does not prove filesystem/power-loss durability, real networking, gameplay integration, platform lifecycle, production canonicalization, or finalized worst-case snapshot sizing. D-039 conflicts outside its implemented field subset fail closed. Claude Round 3 did not repeat the original source audit, so live source pins must be reverified before later source work.
 
-The next stages still require separate authorization and evidence:
-1. TASK-004 durable split-save writer and recovery (Checkpoints 5 and 6), including real filesystem flush semantics and verified `.prev`.
-2. A minimal gameplay-hook spike (one small-key door plus one chest) to verify all relevant reward/spend paths and synchronous hook cost.
-3. A fixed-primary two-client prototype with self-hosted relay, after choosing a common desktop/iOS source line and completing platform/lifecycle prerequisites.
-4. Remaining D-039 claim/merge implementation, followed by production relay/network, promotion/failover, clocks, and boss work in later stages.
+The next stages, following the D-076 direction, are:
+1. TASK-005 Shared Ordinary Enemy Behavior (Enemy AI), beginning with a source audit and focused two-client vertical slice.
+2. Build the core multiplayer gameplay milestones and the smallest practical gameplay-hook path.
+3. Revisit TASK-004 C6 only after core multiplayer and Enemy AI features are built; C6 remains required future hardening, not canceled.
+4. Continue with the fixed-primary two-client prototype and remaining D-039 claim/merge prerequisites, followed by production relay/network, promotion/failover, clocks, and boss work in later stages.
 
 Automatic failover remains a full-design goal. The first development-playable milestone may omit automatic failover only if primary loss gates shared play pending D-070 recovery. **Simulator completion does not authorize any of these later stages.**
 
