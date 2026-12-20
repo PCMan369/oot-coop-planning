@@ -4,7 +4,7 @@
 
 ## Active task — TASK-004 Checkpoint 5: SaveManager split-save integration
 
-**Status: IN PROGRESS — Stages 1–3 passed (5/5 host tests; 29/29 syntax checks; full Linux build/link) at `7a730c5`. Stage 4 was run with isolated `SHIP_HOME`: launch/UI, migration default-OFF and tooltip, and split-format startup detection were verified. However, the split-format startup modal appeared but the owner could not dismiss it or interact with the game until the synthetic fixture was removed. This is an unresolved M3b runtime issue. The M2 uncertain-write popup remains unverified. Stage 4 is not fully passed; C5 is not accepted.**
+**Status: IN PROGRESS — Stages 1–3 passed at `7a730c5` (5/5 host tests; 29/29 syntax checks; full Linux build/link). Stage 4 verified launch/UI, migration default-OFF and tooltip, and split-format startup detection, but the split warning modal was not dismissible in the owner’s runtime session. A narrow UI mitigation was committed at new source tip `ba54349` to pin the modal to the main viewport; this change is not yet syntax-compiled, rebuilt, or runtime-tested. Stage 4 remains incomplete, M2 uncertain-write warning remains unverified, and C5 is not accepted.**
 
 ### Source identity and authorization
 
@@ -181,3 +181,18 @@ The owner clarified that C5 is intended for desktop **and iOS/iPadOS**, not desk
 - Result: Stage 4 is **partially complete, not a full pass**. Startup and default-OFF setting checks passed; the split warning appeared but failed the interaction/dismissal check. No iOS/iPadOS build/device verification was performed. C5 remains unaccepted.
 
 **Next action:** diagnose the M3b modal/input dismissal failure before treating Stage 4 as passed. Any source edit and replacement build must be scoped to the approved C5 changes and reverified at a new exact source SHA. Do not enable migration, use real saves, run C6 recovery work, create a PR, or merge without the applicable separate approval.
+
+
+### Stage 4 modal-window follow-up — 2026-12-19
+
+**Updated source tip:** [`ba543490519985e9929ac0e6e6f8bb104ea96de8`](https://github.com/PCMan369/Shipwright/commit/ba543490519985e9929ac0e6e6f8bb104ea96de8)
+
+The owner clarified that the split-save warning appeared as a separate window from the game. Inspection found that the Linux Fast3d GUI backend reports viewport support (except under Gamescope), and ImGui multi-viewports are enabled by default when supported. The save-warning modal set its center position but did not explicitly select the game’s main viewport.
+
+A narrow mitigation was committed to `soh/soh/SohGui/SohModals.cpp`: before `BeginPopupModal`, it now calls `ImGui::SetNextWindowViewport(ImGui::GetMainViewport()->ID)`. This is intended to keep the modal in the game’s main native window. The commit changes only that file, adding two lines; no SaveManager, schema, save-format, or libultraship code was changed.
+
+The branch now compares **26 commits ahead, 0 behind** the accepted C4 baseline, with **17 changed paths**. The new commit is a direct child of `7a730c5`.
+
+**Verification boundary:** this is a source-level mitigation, not yet a confirmed fix. The new SHA has not been syntax-compiled, built, or launched. Stage 1–3 test/build results remain evidence for `7a730c5` only. Do not claim the popup issue is resolved until the updated build demonstrates that the warning appears in the game window and the OK button dismisses it. If the viewport pin does not resolve the issue, the next likely area to inspect is the shared GUI mouse-capture/input path in libultraship; changing that dependency would be a broader scope decision and must be brought back to the owner first.
+
+**Next gate:** ask separately for targeted syntax compilation, a full incremental Linux rebuild, and limited Stage 4 retesting at exact source SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8`. C5 remains unaccepted.
