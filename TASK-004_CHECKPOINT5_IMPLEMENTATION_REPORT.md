@@ -94,3 +94,37 @@ The published branch is based on the exact accepted baseline above. The owner's 
 
 - Live GitHub comparison confirms `task-004-split-save` is 15 commits ahead of accepted baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`, with no behind commits and the same nine changed paths. Current tip: `5b0a22de81e371cf2ef9360b3bec83679dacf656`.
 - Commit `5b0a22d` adds pre-replacement candidate parse/classification/identity validation to `WriteVerifiedSaveFileAtomically`. The recorded 28/28 syntax check remains pinned to `a5bc9ce`; it does not cover this later change. Re-run the targeted syntax check at the current tip before C5 acceptance.
+
+
+## Independent Checkpoint 5 review resolution — 2026-12-19
+
+**Review target:** Claude's read-only review of exact Shipwright revision `5b0a22de81e371cf2ef9360b3bec83679dacf656`. The review was completed before the follow-up source changes below. It reported no Critical or High defects, three Medium findings, and a test-coverage gap. The review itself did not compile or run the source.
+
+### Confirmed findings and implementation
+
+- **M1 — failed slot switch could poison the shared cache:** fixed in `save_codec/SaveBlockCache.h`. `EnsureCachedSaveBlockForSlot` invalidates the cached slot key before attempting the load, parses/classifies into a local candidate, and only swaps the candidate into the cache after success. A failed B load leaves the key invalid, forcing a later A request to reload A.
+- **L2 — partial mutation after a throwing save handler:** fixed by `MutateSaveBlockTransactionally`, used by `SaveManager::BuildSaveBlock`. The handler mutates the working cache value; an exception swaps the prior block back and clears `currentJsonContext`.
+- **L3 — candidate metadata was not checked against startup extraction:** fixed in `save_codec/SaveFileStorage.cpp`. Vanilla legacy candidates and the recombined legacy form of split candidates must pass `ExtractSlotMetaFromContainer` before atomic replacement. A negative test removes `sohStats.data` from a candidate that still classifies as Legacy and verifies that the previous file remains byte-identical.
+- **M3 — no split-aware writer available for isolated validation:** added `BuildSplitSaveCandidateForHostTest`. Full-save candidate construction preserves `campaign.id`, `playerId`, campaign creation metadata, split-only world metadata, and player-local data while rebuilding from the latest legacy snapshot. Partial saves keep the existing `world`/`player` sections and update legacy sibling sections. It is deliberately not called by SaveManager runtime code; ordinary runtime split-slot writes remain refused as required by plan §5.K.
+- **M1/L2 regression coverage:** `SaveFileStorageTest.cpp` exercises a cache load for A, an injected failing load for B, a reload of A, partial sibling preservation, and rollback after a throwing mutator.
+- **L5 hardening:** a compile-time assertion ties `SaveManager::MaxFiles` to `SaveWriteGate::kSlotCount`; the gate header documents the gate-mutex → `saveMtx` admission lock order and why `MarkCommitted` must remain outside `saveMtx`.
+
+### Plan interpretation — no unsafe relaxation
+
+- **M2 — INDETERMINATE on a legacy write:** no behavior change was made. Plan §5.J defines INDETERMINATE as a result where replacement may have happened but required confirmation failed; it must not publish success and the affected operation must stop for inspection. The implementation therefore continues to withhold metadata and the save hook, marks the slot damaged for the rest of the session, and refuses later writes until the slot is re-read/reclassified. This is the safer specific rule for an uncertain replacement; treating the slot as writable could overwrite the only surviving version. The general §5.C statement that ordinary legacy saving remains unchanged while migration is OFF does not justify ignoring §5.J's explicit uncertain-commit semantics.
+- **L1 — reuse of an older `.pre-split.bak`:** adjusted to match the backup's role as a one-time rollback point. An existing backup may be older than the latest legacy snapshot after a prior split-stage failure, but can be reused when it independently parses, classifies as Legacy, is eligible vanilla data, and passes startup metadata extraction. It remains untouched and is never overwritten. Invalid, incompatible, ambiguous, or unreadable backups continue to block migration. The candidate split is always generated from the latest in-memory legacy snapshot and must pass split/recombine parity.
+- **L4 and L6:** no changes. Switch/Wii U durability/write behavior remains outside C5 under D-006; startup orphan cleanup and crash-recovery behavior remain within the separately gated C6 work.
+
+### Source commits
+
+The Shipwright branch `task-004-split-save` now points to `4c6d39847ec64d226567764f2b228fe1cf14e6eb`, 17 commits ahead and 0 behind accepted C4 baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`.
+
+- `80925eca0caa8a28bd71091965cfd663adece4be` — transactional cache/mutation helpers, host-testable save storage/migration preparation, verified candidate metadata, split full/partial candidate builder, and focused tests.
+- `51fb1ebe18fd4be16d1ca844b3e679879a5f4553` — includes `SaveFileStorage.cpp` in the game target, adds slot-count/lock-order hardening, and removes an unused helper.
+- `4c6d39847ec64d226567764f2b228fe1cf14e6eb` — preserves split-only campaign metadata during full candidate rebuilding and extends the tests for it.
+
+### Verification status after the review fixes
+
+The new host tests have been added but have **not** been executed in this environment. The previous 4/4 host run remains pinned to `63388ae`; the previous 28/28 syntax-only compile remains pinned to `a5bc9ce`. Neither result covers these commits. The standalone suite now includes `save_file_storage_test` when configured with the planning repository's `tools/golden` directory, bringing the full host test count to five. `SaveFileStorage.cpp` is also in the game source list and must be included in the next syntax-only selection.
+
+No full-game build/link/run, runtime integration test, platform durability verification, PR, or merge was performed. The C5 runtime split-write gate remains closed and migration remains default OFF.
