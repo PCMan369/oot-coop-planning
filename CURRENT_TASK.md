@@ -67,7 +67,7 @@ Follow-up implementation commits:
 
 **Deferred from Claude's re-review:** correct the host-only writer's `world.revision` increment semantics against RFC-001; add SaveManager-level M2 policy coverage; add split-copy identity and erase-versus-queued-save race tests; clarify/revisit migration backup-created-but-verification-failed retry handling; confirm update semantics for split-only `completion` and `gsConsumed`; and assess the cost of deep-copying the full JSON save block during mutation. These are recorded for later, not immediate blockers to the M2/M3b warning work unless implementation exposes a direct dependency.
 
-**Next exact action:** implement M2's explicit uncertain-save warning and M3b's pre-/post-migration read-only warnings without changing the fail-closed policy, migration default, or runtime split-write gate. Then run the focused host tests and targeted syntax compilation at the current source tip. Keep C6, full game build/link/launch/runtime integration, PR, and merge behind their existing separate authorization boundaries. Stop and reconcile unexpected local modifications rather than resetting or overwriting them.
+**Next exact action:** implement M2's explicit uncertain-save warning and M3b's pre-/post-migration read-only warnings without changing the fail-closed policy, migration default, or runtime split-write gate. Then run the focused host tests and targeted syntax compilation at the current source tip. Follow D-075 staged approval gates: after M2/M3b implementation/source review, ask separately before the expanded host suite, targeted syntax-only compilation, full game build/link, launch/runtime checks, final C5 acceptance, PR creation, and merge. Fix definite blockers; defer theoretical or unproven concerns. Keep C6 and normal runtime split writes unauthorized. Stop and reconcile unexpected local modifications rather than resetting or overwriting them.
 
 ---
 
@@ -83,3 +83,10 @@ Follow-up implementation commits:
 ### Owner direction update — 2026-12-19
 
 D-074 records owner approval of the M2 and M3b policy, explicitly **not owner-verified**. M2 remains fail-closed and needs a visible uncertain-save warning. M3b remains developer-only/default OFF and needs clear pre-migration and post-success read-only warnings. The owner has reprioritized the task toward a playable build quickly; the additional theoretical findings listed above are deferred for later review rather than expanded into the immediate scope.
+
+
+### Staged verification approvals — D-075 (2026-12-19)
+
+The owner wants to complete the planned checks and continue toward a playable build. This is not blanket authorization. Request explicit approval separately before each main stage: (1) expanded standalone host tests, (2) targeted syntax-only compile at the current source tip, (3) full game build/link, (4) launch and limited runtime/playability checks, (5) final C5 acceptance, and (6) PR creation and merge separately. At each stage present exact source SHA, scope, risks/limitations and blocker criteria.
+
+Fix findings shown by evidence to be definite blockers to the next step or playable path. Defer theoretical, conditional or unproven concerns unless they create a concrete safety risk. Stop before any test that may endanger real saves; use disposable copies/sanitized fixtures where possible. Do not silently expand C5 scope to resolve an out-of-scope issue. C6 and normal runtime split-save writes remain unauthorized. See D-075 and the approval addendum in TASK-004_SAVE_MANAGER_PLAN.md.
