@@ -220,3 +220,35 @@ Update this matrix only when evidence exists for the exact compatible source/pro
 - **Stage classification:** D-075 Stage 2 current-tip syntax-only rerun; no object files, binary, build/link, runtime save operation, or source modification.
 - **Logs/artifacts:** owner-supplied output in the TASK-004 C5 conversation; full compiler log preserved locally at `/tmp/c5-stage2-syntax-current.log`.
 - **Related report:** `TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md`.
+
+
+### BH-010 — Owner-run Stage 4 legacy-slot load, partial-save, and new-slot runtime checks
+
+- **Execution date:** December 20, 2026 (CachyOS local date; exact execution time not captured).
+- **Repository / branch / source SHA:** PCMan369/Shipwright, task-004-split-save, ba543490519985e9929ac0e6e6f8bb104ea96de8.
+- **Platform:** CachyOS Linux rolling, x86_64, owner's MacBook.
+- **Executable:** reused ~/Projects/Shipwright-C5-Stage2/build-c5/soh/soh.elf; no rebuild or source modifications.
+- **Runtime isolation:** separate SHIP_HOME sandboxes: stage4-multislot-sandbox, stage4-newslot-sandbox, and the prepared stage4-legacy-copyerase-sandbox. The earlier M2/M3b sandbox and known-good source fixture were not used as writable targets.
+
+**Two-slot independent load and partial-save preservation — PASS**
+- Slot 1 loaded into gameplay with **17 rupees**; Slot 2 independently loaded with **29 rupees**.
+- Baseline hashes: Slot 1 84c267765386325ca3cea0b0296e1be4f7428650618aff20bbf4598fffd397b4; Slot 2 fda375055aab2127a241fd71ccc516015af1438c40c7cbf9d105b51f00761c88.
+- The owner triggered Instant Age Change → Change Age with Slot 1 active. The age change worked and invoked the entrance-discovery partial-save path.
+- Post-save Slot 1 hash: 576c75b43ee0e59fe706d96469155d72f1cafaf9908275e99619448ef52d79cc. Only sohStats changed according to the section-level hash comparison; all other sections remained the same.
+- Slot 2 remained byte-identical to baseline: fda375055aab2127a241fd71ccc516015af1438c40c7cbf9d105b51f00761c88.
+- **Result:** PASS for the intended partial section write, sibling preservation, and independent slot isolation.
+
+**New-slot creation/save/reload — PASS**
+- Separate sandbox started with Slot 1 at 576c75b43ee0e59fe706d96469155d72f1cafaf9908275e99619448ef52d79cc and no Slot 2 file.
+- Owner created a new game in Slot 2, collected a rupee, saved normally, exited, and reloaded it; the rupee remained present.
+- Slot 1 remained unchanged. New Slot 2 was valid JSON, 43,648 bytes, with all five expected legacy sections; SHA-256 3ea7d269c1daece1ef5a8e1205cb845a86242c92a208a6c05ba2f88a86681119.
+- **Result:** PASS for new-slot creation, normal save persistence and reload.
+
+**Legacy copy/erase preparation — pending**
+- Third sandbox: stage4-legacy-copyerase-sandbox.
+- Known-good source fixture: ~/Downloads/c5-m2-ipad-source.sav, SHA-256 f51e2d664438aaccce70d383822488ec92304eeabfb75a5ff0e72970a3ac9869; disposable Slot 1 has the same hash; Slot 2 is absent.
+- Six 27-byte sentinel sidecars were created for Slot 1 and Slot 2 (.temp, .prev, .pre-split.bak). These contain test text, not recovery data. No in-game copy/erase operation has yet run.
+- **Not verified in BH-010:** copy behavior, erase behavior, destination/source sidecar semantics, split-format copy, concurrency, recovery, or actual durability.
+
+- **Stage classification:** D-075 Stage 4 Linux runtime work; the load/partial/new-slot group passed, while legacy copy/erase remains the next owner-run check. No build, link, source modification, migration, or split-format runtime write occurred.
+- **Related report:** TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md.
