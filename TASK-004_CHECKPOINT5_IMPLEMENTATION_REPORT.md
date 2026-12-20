@@ -1,7 +1,7 @@
 # TASK-004 Checkpoint 5 — implementation and review report
 
 **Date:** 2026-12-19  
-**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`, 25 commits ahead of the accepted Checkpoint 4 baseline. Stage 1 expanded standalone host tests passed 5/5 with test-source fixes now published. M2/M3b UI/runtime behavior remains unverified. No PR or merge exists.
+**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`, 25 commits ahead of the accepted Checkpoint 4 baseline. Stage 1 expanded standalone host tests passed 5/5 and Stage 2 targeted syntax-only compilation passed 29/29. M2/M3b UI/runtime behavior remains unverified. No PR or merge exists.
 
 ## Baseline and input package
 
@@ -274,3 +274,37 @@ Both defects were reproducible source/test defects, not machine-specific configu
 This completes Stage 1 under D-075. The test suite validates the standalone codec, slot classifier, storage/migration helpers, write gate, and atomic-save helper. It does not compile the SaveManager/game translation units, validate M2/M3b popup behavior, perform a full game build/link, launch the game, or test runtime save/load/copy/erase. iOS/iPadOS target compilation and device-level save behavior remain unverified.
 
 **Next gate:** request separate explicit owner approval under D-075 before Stage 2 targeted syntax-only compilation at exact source tip `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`, including `SaveFileStorage.cpp`, `SaveManager.cpp`, `AtomicSaveFile.cpp`, and selected `SaveManager.h` consumers. A CachyOS/Linux host syntax check does not validate the iOS/iPadOS toolchain or device behavior. Full game build/link and launch/runtime testing remain separately gated. C5 is not accepted.
+
+
+## Owner-run Stage 2 targeted syntax-only compilation — 2026-12-19
+
+**Source revision:** [`7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`](https://github.com/PCMan369/Shipwright/commit/7a730c5fea21bfa60407a0f55adbcc38b3a88cb0)
+
+The owner completed Stage 2 on CachyOS Linux running on their MacBook.
+
+### Configuration
+
+- GCC/G++ 16.2.1, CMake 4.5.2, Ninja 1.13.2.
+- Full Shipwright project configured successfully in the existing `build-c5` directory using Ninja and `CMAKE_EXPORT_COMPILE_COMMANDS=ON`.
+- Real project compile database contained 1,712 entries.
+- Source checkout was verified clean at exact revision `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`.
+
+### Selected source files and method
+
+The selection contained **29 translation units**:
+- Required implementation files: `save_codec/AtomicSaveFile.cpp`, `save_codec/SaveFileStorage.cpp`, and `soh/soh/SaveManager.cpp`.
+- 26 selected C/C++ source files that directly include `SaveManager.h`, covering the relevant game and decomp consumers.
+
+A script reused each entry's actual compiler command and project flags from `compile_commands.json`, removed object/dependency-output options, and appended `-fsyntax-only`. No object generation or link was performed.
+
+### Result
+
+**29/29 PASS, 0 failures.**
+
+All selected C and C++ translation units passed syntax-only compilation, including the three implementation files and all selected `SaveManager.h` consumers. Full compiler output was saved locally by the owner at `/tmp/c5-stage2-syntax.log`; that local log was not uploaded to the repository.
+
+### Stage boundary
+
+This completes Stage 2 under D-075. It does not establish full-game build/link success, launch/runtime correctness, M2/M3b popup behavior, runtime save/load/copy/erase behavior, iOS/iPadOS target compilation, or Apple device-level save behavior. No game binary was built or launched in this stage. C5 remains unaccepted.
+
+**Next gate:** request separate explicit owner approval for Stage 3 full game build and link at the same exact source SHA. Reuse the existing `~/Projects/Shipwright-C5-Stage2/build-c5` configuration, and do not create another clone or build directory. Launch and limited runtime/playability checks remain a separate subsequent approval gate.

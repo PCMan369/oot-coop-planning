@@ -4,7 +4,7 @@
 
 ## Active task — TASK-004 Checkpoint 5: SaveManager split-save integration
 
-**Status: IN PROGRESS — Stage 1 expanded standalone host tests passed 5/5; Stage 2 syntax-only compile awaits separate owner approval. M2/M3b runtime behavior is not yet verified. C5 is not accepted.**
+**Status: IN PROGRESS — Stage 1 host tests passed 5/5 and Stage 2 targeted syntax-only compilation passed 29/29 at source tip `7a730c5`. Stage 3 full game build/link awaits separate owner approval. M2/M3b runtime behavior remains unverified. C5 is not accepted.**
 
 ### Source identity and authorization
 
@@ -42,7 +42,7 @@ C5 remains limited to the approved SaveManager split-writer, synchronous commit/
 - [x] L1 resolution recorded: reuse an existing backup only when it is independently valid, supported vanilla legacy data and passes startup metadata extraction; never overwrite it and do not require it to equal a newer current legacy snapshot.
 - [x] L5 hardening: compile-time slot-count assertion and gate/saveMtx lock-order comment added.
 - [x] Stage 1 expanded standalone host suite passed 5/5 on the owner’s CachyOS MacBook environment. The two reproducible test-source defects discovered during the run are fixed in source commit `7a730c5`.
-- [ ] Stage 2 targeted syntax-only compilation at current source tip `7a730c5`, including `SaveFileStorage.cpp` and selected SaveManager consumers; requires separate owner approval.
+- [x] Stage 2 targeted syntax-only compilation passed **29/29** at exact source tip `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0` using the real CMake compile database and GCC 16.2.1 on CachyOS Linux. No object files or game binary were produced.
 - [ ] Record owner-run results and obtain owner acceptance before treating C5 as complete.
 
 ### Latest verified evidence
@@ -51,7 +51,7 @@ C5 remains limited to the approved SaveManager split-writer, synchronous commit/
 - **Previous targeted syntax compile:** 28/28 selected translation units passed at earlier source revision `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`, using generated project compile commands and GCC 16.2.1. This included `SaveManager.cpp`, `AtomicSaveFile.cpp`, and direct `SaveManager.h` consumers.
 - **Stage 1 coverage executed:** `save_file_storage_test` covers M1/L2 cache failure and rollback, partial sibling preservation, L3 invalid metadata rejection for both legacy and split candidates before replacement, host-only full/partial split candidate construction and identity/sibling preservation, M2 typed INDETERMINATE behavior for a legacy replacement, and L1 valid older-backup reuse plus invalid-backup refusal. Together with codec golden, slot golden, save-write gate and atomic-save tests, all five passed.
 - `SaveFileStorage.cpp` is included in both the standalone host target and the game source list. No object generation, linking, full-game build, or runtime integration was performed for the new source changes.
-- Stage 1 host tests were run from the owner’s fresh sparse checkout at implementation base `d0de560` with the two test-source fixes now published in `7a730c5`; the intervening commits before that test-fix commit changed only README platform documentation. Build succeeded and CTest passed **5/5**. No targeted syntax-only compile, full game build/link, launch, or runtime integration test has been performed at `7a730c5`.
+- Stage 1 host tests were run from the owner’s fresh sparse checkout at implementation base `d0de560` with the two test-source fixes published in `7a730c5`; CTest passed **5/5**. Stage 2 targeted syntax-only compilation then passed **29/29** at `7a730c5`. No full game build/link, launch, or runtime integration test has been performed.
 - [TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md](TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md) and [BUILD_HISTORY.md](BUILD_HISTORY.md) contain detailed implementation and test evidence.
 
 ### Latest checkpoint — 2026-12-19
@@ -70,7 +70,7 @@ Follow-up implementation commits:
 
 **Deferred from Claude's re-review:** correct the host-only writer's `world.revision` increment semantics against RFC-001; add SaveManager-level M2 policy coverage; add split-copy identity and erase-versus-queued-save race tests; clarify/revisit migration backup-created-but-verification-failed retry handling; confirm update semantics for split-only `completion` and `gsConsumed`; and assess the cost of deep-copying the full JSON save block during mutation. These are recorded for later, not immediate blockers to the M2/M3b warning work unless implementation exposes a direct dependency.
 
-**Next exact action:** request separate owner approval for Stage 2 targeted syntax-only compilation at exact source tip `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`, including `SaveFileStorage.cpp`, `SaveManager.cpp`, `AtomicSaveFile.cpp`, and selected `SaveManager.h` consumers using real project compile flags. The planned run is host-side CachyOS/Linux syntax verification; it does not validate the iOS/iPadOS toolchain or device behavior. Do not begin Stage 2 until the owner explicitly approves. Full game build/link, launch/runtime checks, final C5 acceptance, PR and merge each remain separately gated. Fix definite blockers; defer theoretical or unproven concerns. Keep C6 and normal runtime split writes unauthorized.
+**Next exact action:** request separate owner approval for Stage 3 full game build and link at exact source tip `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`. Reuse the existing `~/Projects/Shipwright-C5-Stage2/build-c5` CMake/Ninja configuration; do not create a duplicate source checkout or build directory. This step will compile/link the full desktop Linux game and may consume significant time/disk/CPU, but it will not launch the game or touch real save files. It will not validate iOS/iPadOS. Do not begin Stage 3 until the owner explicitly approves. Launch/runtime checks, final C5 acceptance, PR and merge each remain separately gated. Fix definite blockers; defer theoretical or unproven concerns. Keep C6 and normal runtime split writes unauthorized.
 
 ---
 
@@ -135,3 +135,18 @@ The owner clarified that C5 is intended for desktop **and iOS/iPadOS**, not desk
 - Two reproducible repository test-source defects were found and corrected: (1) `SaveFileStorageTest.cpp` called slot-classification and metadata-extraction APIs without directly including `SlotClassifier.h` and `SlotMeta.h`; (2) the test inserted an unclassified `hostMarker` into the player-local transient ownership tree, causing the split-save validator to correctly reject the fixture. The fixture now asserts preservation of the valid existing `local` section as a whole. These were not machine-specific issues and were published together in source commit `7a730c5`.
 - No runtime/gameplay code was changed by the test corrections. The branch comparison against accepted C4 baseline is **25 commits ahead, 0 behind, 16 changed paths**.
 - Scope limit: this run validates the standalone host-test targets only. It does **not** compile SaveManager/game translation units, perform a full game build/link, launch Shipwright, verify M2/M3b UI behavior, test runtime save/load/copy/erase, or validate iOS/iPadOS target compilation/device behavior. C5 remains unaccepted.
+
+
+### Stage 2 targeted syntax-only compilation — 2026-12-19
+
+**Source revision:** [`7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`](https://github.com/PCMan369/Shipwright/commit/7a730c5fea21bfa60407a0f55adbcc38b3a88cb0)
+
+- Environment: CachyOS Linux on the owner's MacBook; GCC/G++ 16.2.1, CMake 4.5.2, Ninja 1.13.2.
+- CMake configured the full project with Ninja and generated `build-c5/compile_commands.json` successfully.
+- Selected 29 translation units from the real compile database: `SaveManager.cpp`, `AtomicSaveFile.cpp`, `SaveFileStorage.cpp`, and 26 selected C/C++ translation units that directly include `SaveManager.h`.
+- The syntax-check script retained the original compiler commands/flags, removed object/dependency-output options, and appended `-fsyntax-only`.
+- Result: **29/29 PASS, 0 failures**. All three implementation files and all selected C/C++ consumers passed.
+- The checkout was verified clean at the exact source SHA before compilation. No source modifications, object files, linked game binary, full build, launch, or runtime save operations were performed by this stage.
+- This is Linux-host syntax verification only. It does not validate iOS/iPadOS compilation or device-level file behavior, full-game linkability, M2/M3b UI behavior, or runtime save/load/copy/erase.
+
+**Stage 2 is complete under D-075.** The next gate is separate explicit owner approval for Stage 3 full game build/link. Reuse the existing `~/Projects/Shipwright-C5-Stage2/build-c5` configuration and checkout; do not duplicate the source tree or build directory. Launch/runtime checks remain separately gated.
