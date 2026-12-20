@@ -4,17 +4,17 @@
 
 ## Active task — TASK-005: Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: READY FOR SOURCE AUDIT / FOCUSED DESIGN — owner-directed pivot under D-076. No TASK-005 source implementation has started.**
+**Status: PROCESS APPROVED; READ-ONLY SOURCE AUDIT AUTHORIZED — D-076/D-077. ChatGPT implements, Claude independently reviews, ChatGPT verifies findings and fixes; formal build and runtime tests use exact-SHA gates. No TASK-005 source implementation has started.**
 
 ### Objective
 
 Build a focused co-op ordinary-enemy feature so multiple players observe and interact with one logical enemy instance, including spawn/despawn, health/damage, death, authority, and area entry/exit behavior. The next step is a read-only source audit and a small two-client vertical-slice design.
 
-Task plan: [TASK-005_SHARED_ENEMY_AI.md](TASK-005_SHARED_ENEMY_AI.md). Roadmap alignment: Phase 6, Shared Ordinary Enemies.
+Task plan: [TASK-005_SHARED_ENEMY_AI.md](TASK-005_SHARED_ENEMY_AI.md). Execution workflow: [TASK-005_EXECUTION_PLAN.md](TASK-005_EXECUTION_PLAN.md). Roadmap alignment: Phase 6, Shared Ordinary Enemies.
 
 ### Immediate next action
 
-Audit the current Shipwright actor lifecycle and enemy behavior for one representative ordinary enemy, then trace the existing Anchor/network event path and game-thread ownership. Verify all source pins/branch heads before selecting a working branch. Return with a minimal two-client design and acceptance criteria before source edits.
+Perform the read-only source audit described in TASK-005_EXECUTION_PLAN.md: verify live pins/branch heads; trace candidate enemy actor lifecycle and current Anchor dispatch/threading; compare viable first enemies; then return with a minimal two-client vertical-slice design and exact source-base recommendation. No source edits until the owner approves that design.
 
 ### Active boundaries
 
