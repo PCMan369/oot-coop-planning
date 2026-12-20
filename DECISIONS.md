@@ -1070,3 +1070,23 @@ The owner elects to close TASK-004 Checkpoint 5 and pivot to Enemy AI developmen
 - Begin with a read-only source audit and a focused two-client vertical-slice design. Keep the first slice to representative ordinary enemies; bosses/minibosses and broad world-state features remain later work.
 - Use milestone-focused tests during development rather than requiring exhaustive C6-style recovery/durability verification before core gameplay work.
 - This decision does not authorize a PR or merge of the C5 source branch; those remain separate owner decisions.
+
+## D-077 — TASK-005 Enemy AI build/review/fix workflow
+
+**Status: Owner-approved development process; initial planning and read-only source audit authorized**
+**Date: 2026-12-20**
+
+The owner approves beginning TASK-005 planning and the read-only source audit for Shared Ordinary Enemy Behavior (Enemy AI). The owner selects the following implementation/review process:
+
+1. ChatGPT is the primary implementer and prepares source changes in small, scoped increments.
+2. Claude independently reviews a frozen exact source revision and its review packet. Claude is the reviewer, not the implementation owner.
+3. ChatGPT verifies every Claude finding against the actual code, approved requirements, and available tests. Findings must be classified as confirmed, non-blocking, false positive, duplicate, or out of scope.
+4. ChatGPT implements justified in-scope fixes and adds regression coverage. Material architectural/concurrency changes receive another focused Claude review; trivial edits do not trigger endless review loops.
+5. Formal compile/build follows review and fixes on an exact frozen SHA. Runtime/two-client testing follows a successful build using isolated profiles and a bounded acceptance matrix.
+6. The owner makes the feature-acceptance decision after reviewing the final evidence.
+
+The detailed process and gates are in TASK-005_EXECUTION_PLAN.md. Beginning planning/audit does not itself authorize source implementation, a full build, launch, runtime tests, protocol changes, or scope expansion. Those gates require the exact design/source revision and scope to be presented before proceeding.
+
+Routine commands within an already approved stage do not require repeated confirmation. New source scope, major stage changes, or risks to real saves/data must be brought back to the owner.
+
+All D-076 boundaries remain in force: C6 is deferred until after core multiplayer and Enemy AI milestones; normal split-format runtime writes remain disabled; migration remains default-OFF; and iOS/iPadOS validation is not part of this first slice.
