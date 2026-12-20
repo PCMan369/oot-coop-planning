@@ -104,3 +104,12 @@ Source commit: [d0de5602103cac1f884f7c0fd198e82e21bb34e4](https://github.com/PCM
 - Warnings are queued under the existing save-hook mutex and dispatched from the existing game-frame/exit processing path; save workers do not call the UI directly.
 - Static source review completed. No host tests, syntax-only compile, full-game build/link, launch or runtime testing has been performed at this source revision. The owner has not verified the behavior.
 - Live comparison against accepted C4 baseline: 22 commits ahead, 0 behind, 15 changed paths. Recursive tree readback: 26,050 entries; truncated is false.
+
+
+### Source-review caveat — platform-specific M2 scope (2026-12-19)
+
+The M2 warning/fail-closed wiring covers the supported desktop atomic-write path used by the current CachyOS/Linux playable-build target: POSIX/Windows INDETERMINATE results publish damaged/non-OK slot status, suppress metadata/success-hook publication, and queue the warning for game-thread display.
+
+**Known platform exception:** under the existing Switch/Wii U preprocessor path, a successful legacy WriteFileSafely operation is represented as INDETERMINATE for unverified durability, but legacyPlatformWriteSucceeded takes the special path that publishes metadata and suppresses the new M2 warning/fail-closed status. This retains the pre-existing D-006 platform writer and its explicit no-durability-claim boundary. Therefore M2 should be described as source-implemented for the current desktop path, not universal across Switch/Wii U. This is not a blocker to the current Linux playable target; revisit before claiming M2 parity on those platforms.
+
+The user has not approved Stage 1 host tests yet. No tests or compilation have been run at d0de560.
