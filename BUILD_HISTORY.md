@@ -161,3 +161,22 @@ Update this matrix only when evidence exists for the exact compatible source/pro
 - **Logs/artifacts:** owner-provided terminal output in the TASK-004 C5 conversation; no complete log or shim source was committed. Temporary shim and trigger lived under `/tmp`.
 - **Related report:** `TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md`.
 
+
+
+### BH-007 — Owner-run M2 fresh-session reclassification and recovery runtime verification (no new build)
+
+- **Execution date:** December 19, 2026 (CachyOS local time, UTC-08:00); successful manual-save log at 23:10:41.754.
+- **Repository / branch / commit:** `PCMan369/Shipwright`, `task-004-split-save`, `ba543490519985e9929ac0e6e6f8bb104ea96de8`.
+- **Source pins:** reused the existing checkout, configured `build-c5`, and already-linked executable; no source or submodule changes.
+- **Platform:** CachyOS Linux rolling, x86_64, owner's MacBook.
+- **Build/toolchain:** no compilation or build attempt. Reused the executable previously built with GCC/G++ 16.2.1, CMake 4.5.2, and Ninja 1.13.2.
+- **Runtime command/environment:** relaunched `build-c5/soh/soh.elf` with `SHIP_HOME=build-c5/stage4-sandbox` and `LD_PRELOAD=/tmp/c5-m2-fsync-shim.so`. The shim remained loaded but unarmed; `/tmp/shipwright-c5-m2-fsync-arm` was absent and no failure was injected.
+- **Pre-relaunch state:** game process stopped normally; disposable slot 2 save SHA-256 was `b6e0eb4d385ef898bc0bb5e224e9e7ffd753be4e47608d0a9bbdccbef746a885`; untouched reference SHA-256 was `f51e2d664438aaccce70d383822488ec92304eeabfb75a5ff0e72970a3ac9869`; no save sidecars or armed trigger remained.
+- **Fixture and restart result:** reused the disposable slot 2 copy of the iPad-originated vanilla legacy save. After relaunch, the owner observed slot 2 displayed normally on the save-selection screen and confirmed it loaded into gameplay.
+- **Write result:** one manual save completed. At 23:10:41.754, the runtime logged `[SaveManager.cpp:1831] [info] Save File Finish - fileNum: 1`.
+- **Disk verification:** `Save/file2.sav` changed to SHA-256 `986c20bcf5dc49cf49a90266f336235911c75ee8ee9d0cc882d76df0e6454561`; JSON parsing passed. The untouched reference retained SHA-256 `f51e2d664438aaccce70d383822488ec92304eeabfb75a5ff0e72970a3ac9869`. The failure trigger remained absent and no `.temp`, `.prev`, or `.pre-split.bak` sidecars existed.
+- **Result:** **PASS for the focused fresh-session M2 reclassification/recovery check on Linux.** The slot was recognized and loaded after restart, and a new manual save completed successfully; the on-disk content changed.
+- **Not verified:** iOS/iPadOS compilation/device behavior; actual storage/hardware failure or power-loss durability; independently instrumented metadata/success-hook suppression; broader runtime save/load/copy/erase coverage.
+- **Stage classification:** runtime verification only; **no build attempt** and no new executable produced. This completes the fresh-session follow-up to BH-006, not overall C5 acceptance.
+- **Logs/artifacts:** owner-provided terminal output in the TASK-004 C5 conversation; no complete runtime log artifact saved.
+- **Related report:** `TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md`.
