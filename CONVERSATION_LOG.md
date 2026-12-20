@@ -397,3 +397,12 @@ The malformed 41-character Shipwright reference in earlier planning notes was a 
 - Owner dispositions are recorded in D-073: allow exact-event promotion evidence from a role-revoked backup; retain fence-before-primary-finalize ordering; treat a restarted former-primary candidate as evidence only; bound tombstones through per-origin monotonic event sequences, contiguous terminal watermarks, a provisional 256-record out-of-order cap, and backpressure rather than deletion; use fixed prepared-time capped rupee credits; and retain D-060 mutable-field tie-breaking across epochs.
 - Updated RFC-004 §10/§13 and A9 §2.3/§2.4/§6 with the new invariants, schema direction, and simulator scenarios. Updated the current task, handoff, roadmap, project context, README, and RFC index.
 - The owner approved the RFC-004 host-only simulator plan as the next task. This commit is documentation-only: no simulator was built or run and no Shipwright, Anchor, HarkinianPad, save writer, gameplay hook, wire protocol, build, or runtime work occurred.
+
+
+## 2026-12-20 — D-076: C5 accepted with limitations; C6 deferred; pivot to Enemy AI
+
+- The owner chose to stop expanding the TASK-004 test campaign and close C5 at Shipwright task-004-split-save SHA ba543490519985e9929ac0e6e6f8bb104ea96de8.
+- The closeout packet records current-tip 5/5 host tests, 29/29 targeted syntax compilation, full Linux build/link, M2/M3b runtime checks, independent legacy-slot loads, partial-save/sibling isolation, new-slot persistence, and legacy copy/source/destination-sidecar verification.
+- Explicit limitations: iOS/iPadOS target/device validation and in-game legacy-to-split migration are deferred; the in-game legacy erase action was not run; no hardware/power-loss durability certification is claimed.
+- C6 is deferred—not canceled—until after core multiplayer and Enemy AI feature milestones are built. Normal split-format runtime writes remain disabled and migration stays default-OFF.
+- Created TASK-005_SHARED_ENEMY_AI.md as the next task handoff. Its first step is a source audit and a focused two-client ordinary-enemy vertical-slice design. No Enemy AI source implementation was started by this planning update.
