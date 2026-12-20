@@ -207,6 +207,21 @@ Full evidence and line references: `TASK-004_CHECKPOINT1_AUDIT.md`. Summary:
 
 **Feature-branch workflow.** Continue only on the existing `task-004-split-save` branch, whose accepted Checkpoint 4 head is `477696e33992be6fd1ae50c1c72e47cd55c8d488`. Do not restart from the original `ad4168a4e46be941e51965c6b9ad7ad891310030` ancestor, and do not work directly on `anchor-ios-networking`. No merge or pull request without separate owner approval. Full-game/platform builds remain outside the permitted host-only test scope unless separately authorized.
 
+### C5 execution approval addendum — D-075 (2026-12-19)
+
+The owner wants to complete the planned verification path and reach a playable build efficiently. This does not create blanket build/runtime authorization. After M2/M3b implementation and source review, ask for approval separately before each main stage:
+
+1. Expanded standalone host-test suite at the exact source tip.
+2. Targeted syntax-only compilation at that source tip, including SaveFileStorage.cpp and selected SaveManager consumers.
+3. Full game build and link.
+4. Launch and limited runtime/playability checks, requested only after a successful build.
+5. Final owner review and explicit C5 acceptance.
+6. PR creation and merge, each requiring separate approval if proposed.
+
+At every gate, state the exact revision, scope, known risks/limitations and blocker criteria. Do not proceed to the next stage without approval. Fix issues only when evidence shows a definite blocker to the planned step or playable path. Log and defer theoretical, conditional or unproven concerns by default. If an uncertain test could endanger real saves, stop and explain the risk; use disposable copies/sanitized fixtures where possible. If a confirmed blocker requires work outside approved C5/M2/M3b scope, ask before expanding scope.
+
+This addendum does not authorize C6, normal runtime split-save writes, recovery implementation, platform durability certification, or Anchor/gameplay/network changes. See D-075 in DECISIONS.md.
+
 ## 8. Explicit non-goals
 
 - No Anchor packet, protocol, relay, server, `HookHandlers`, or network synchronization changes.
