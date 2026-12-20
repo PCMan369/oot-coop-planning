@@ -44,6 +44,7 @@ C5 remains limited to the approved SaveManager split-writer, synchronous commit/
 - [x] Stage 1 expanded standalone host suite passed 5/5 on the owner’s CachyOS MacBook environment. The two reproducible test-source defects discovered during the run are fixed in source commit `7a730c5`.
 - [x] Rerun expanded standalone host suite at exact current source tip `ba543490519985e9929ac0e6e6f8bb104ea96de8` on CachyOS/Linux: all five host tests built and passed (5/5) on 2026-12-20; see the current-tip Stage 1 record below.
 - [x] Stage 2 targeted syntax-only compilation passed **29/29** at exact source tip `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0` using the real CMake compile database and GCC 16.2.1 on CachyOS Linux. No object files or game binary were produced.
+- [x] Rerun Stage 2 targeted syntax-only compilation at exact current source tip `ba543490519985e9929ac0e6e6f8bb104ea96de8` on CachyOS/Linux: 29/29 selected translation units passed using the real project compile commands and `-fsyntax-only`; no objects were generated and the source checkout remained clean. See the current-tip Stage 2 record below.
 - [ ] Record owner-run results and obtain owner acceptance before treating C5 as complete.
 
 ### Latest verified evidence
@@ -71,7 +72,7 @@ Follow-up implementation commits:
 
 **Deferred from Claude's re-review:** correct the host-only writer's `world.revision` increment semantics against RFC-001; add SaveManager-level M2 policy coverage; add split-copy identity and erase-versus-queued-save race tests; clarify/revisit migration backup-created-but-verification-failed retry handling; confirm update semantics for split-only `completion` and `gsConsumed`; and assess the cost of deep-copying the full JSON save block during mutation. These are recorded for later, not immediate blockers to the M2/M3b warning work unless implementation exposes a direct dependency.
 
-**Next exact action:** request separate explicit owner approval for D-075 Stage 2 targeted syntax-only compilation at exact source SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8`. Stage 1 expanded host tests passed at that tip on 2026-12-20. Do not begin Stage 2 until approval is given. The narrow M2 fresh-session reclassification/recovery check is complete. Remaining boundaries: migration stays OFF; normal runtime split writes stay disabled; iOS/iPadOS target compilation/device behavior and broader runtime save/load/copy/erase coverage remain unverified; C5 is not accepted. C5 acceptance and PR/merge remain separate owner decisions. The owner clarified on 2026-12-19 that routine commands/tests run on their PC do not need a separate approval prompt when they choose to run the provided command; continue to seek explicit direction before major source changes, scope expansions, C5 acceptance, PR creation, or merge.
+**Next exact action:** continue the owner-directed Linux runtime checks at exact source SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8`, beginning with a read-only audit and isolated two-slot/partial-save test design. The existing exact-tip Linux executable was already built/linked and launched for the prior M2/M3b runtime checks; do not rebuild unless a concrete reason appears. Use disposable save copies only, keep migration OFF and normal split-format runtime writes disabled, and stop before any copy/erase operation until its fixture and expected behavior are checked. iOS/iPadOS compilation/device behavior remains unverified; C5 remains unaccepted. The narrow M2 fresh-session reclassification/recovery check is complete. Remaining boundaries: migration stays OFF; normal runtime split writes stay disabled; iOS/iPadOS target compilation/device behavior and broader runtime save/load/copy/erase coverage remain unverified; C5 is not accepted. C5 acceptance and PR/merge remain separate owner decisions. The owner clarified on 2026-12-19 that routine commands/tests run on their PC do not need a separate approval prompt when they choose to run the provided command; continue to seek explicit direction before major source changes, scope expansions, C5 acceptance, PR creation, or merge.
 
 ---
 
@@ -291,3 +292,16 @@ The branch now compares **26 commits ahead, 0 behind** the accepted C4 baseline,
 - `ctest -N` was run before building and therefore printed expected "Could not find executable" notices while enumerating the registered tests. All five executables were subsequently built, and the actual CTest run passed all five.
 - **Scope:** standalone host tests only. No game build/link, launch, runtime SaveManager integration, save-file access, source modification, or iOS/iPadOS validation occurred.
 - **Result:** PASS for the expanded standalone host-test suite at the current C5 source tip. This completes D-075 Stage 1; Stage 2 targeted syntax-only compilation still requires separate owner approval.
+
+
+
+### Current-tip Stage 2 rerun — 2026-12-20
+
+- **Exact Shipwright source SHA:** `ba543490519985e9929ac0e6e6f8bb104ea96de8`; checkout was clean before and after.
+- Reused `~/Projects/Shipwright-C5-Stage2/build-c5/compile_commands.json`, generated by the full project CMake configuration.
+- Selection was exactly **29 translation units**: required `AtomicSaveFile.cpp`, `SaveFileStorage.cpp`, `SaveManager.cpp`, plus 26 direct C/C++ consumers of `SaveManager.h`.
+- The script reused each compile-database entry's actual compiler command and flags, removed object/dependency-output options, and appended `-fsyntax-only`.
+- Compiler: GCC/G++ 16.2.1 on CachyOS Linux x86_64.
+- **Result: 29/29 PASS, 0 failures.** The implementation sources and all selected C/C++ consumers passed. Full compiler output is at `/tmp/c5-stage2-syntax-current.log`.
+- **Scope:** syntax-only compilation. No object files, game binary, link, launch, save-file operations, or source changes.
+- This completes the current-tip D-075 Stage 2 rerun. Runtime testing continues separately; iOS/iPadOS target compilation/device behavior remains unverified.
