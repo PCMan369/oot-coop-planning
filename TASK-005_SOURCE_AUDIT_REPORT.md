@@ -1,6 +1,6 @@
 # TASK-005 — Phase A Source Audit and Vertical-Slice Proposal
 
-**Audit status:** Phase A source audit complete; G1 design approval pending.  
+**Audit status:** Phase A source audit complete; G1 design approved under D-078; G2 implementation scope pending.  
 **Audit date:** 2026-12-20.  
 **Scope:** Read-only inspection of the approved planning records and live GitHub source. No Shipwright, HarkinianPad, libultraship, or Anchor source changes were made. No build or runtime test was run.
 
