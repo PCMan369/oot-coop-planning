@@ -4,13 +4,13 @@
 
 ## Active task — TASK-005: Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: PHASE B INITIAL IMPLEMENTATION COMMITTED; FROZEN FOR CLAUDE REVIEW — D-079. No build, host test, game launch, or two-client runtime test has been run.**
+**Status: PHASE B REVIEW FIXES COMMITTED; FROZEN FOR SECOND CLAUDE REVIEW — D-079. Focused protocol host test passed 1/1 (45 assertions). No Shipwright game build or runtime test has been run.**
 
 ### Objective
 
 Build a focused co-op ordinary-enemy feature so multiple players observe and interact with one logical enemy instance, including spawn/despawn, health/damage, death, authority, and area entry/exit behavior.
 
-Task plan: [TASK-005_SHARED_ENEMY_AI.md](TASK-005_SHARED_ENEMY_AI.md). Execution workflow: [TASK-005_EXECUTION_PLAN.md](TASK-005_EXECUTION_PLAN.md). Phase A audit: [TASK-005_SOURCE_AUDIT_REPORT.md](TASK-005_SOURCE_AUDIT_REPORT.md). Phase B scope and progress: [TASK-005_IMPLEMENTATION_SCOPE.md](TASK-005_IMPLEMENTATION_SCOPE.md). Frozen independent review packet: [TASK-005_CLAUDE_REVIEW.md](TASK-005_CLAUDE_REVIEW.md). Roadmap alignment: Phase 6, Shared Ordinary Enemies.
+Task plan: [TASK-005_SHARED_ENEMY_AI.md](TASK-005_SHARED_ENEMY_AI.md). Execution workflow: [TASK-005_EXECUTION_PLAN.md](TASK-005_EXECUTION_PLAN.md). Phase A audit: [TASK-005_SOURCE_AUDIT_REPORT.md](TASK-005_SOURCE_AUDIT_REPORT.md). Phase B scope and progress: [TASK-005_IMPLEMENTATION_SCOPE.md](TASK-005_IMPLEMENTATION_SCOPE.md). First review packet: [TASK-005_CLAUDE_REVIEW.md](TASK-005_CLAUDE_REVIEW.md). Updated frozen review packet: [TASK-005_CLAUDE_REVIEW_2.md](TASK-005_CLAUDE_REVIEW_2.md). Roadmap alignment: Phase 6, Shared Ordinary Enemies.
 
 ### Phase A outcome
 
@@ -33,7 +33,7 @@ The owner authorized Phase B under D-079. Initial implementation is committed on
 
 ### Immediate next action
 
-Have Claude perform the read-only review at the exact frozen SHA and return the findings. ChatGPT will independently check each finding and make justified fixes before any focused compile. The owner's local working tree remains uninspected; before fetching/checking out the remote task branch, verify the local C5 checkout is clean and its submodules are at the recorded pins.
+Have Claude perform the read-only review at the exact frozen SHA in [TASK-005_CLAUDE_REVIEW_2.md](TASK-005_CLAUDE_REVIEW_2.md). ChatGPT will independently check each finding and make justified fixes before any focused game-target compile. Owner review is still needed on the documented first-slice limitation: the Tektite targets only the authority player's Link. The owner's local working tree remains uninspected; before fetching/checking out the remote task branch, verify the local C5 checkout is clean and its submodules are at the recorded pins.
 
 ### Active boundaries
 
