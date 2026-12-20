@@ -545,3 +545,29 @@ The pre-build `ctest -N` listing emitted expected executable-not-found notices b
 - **PASS:** expanded standalone host-test suite at exact current source tip `ba54349`.
 - This stage compiled/tested the standalone host components only. It did not compile the game/SaveManager translation units, link or launch Shipwright, perform runtime SaveManager integration, access save files, modify source, or validate iOS/iPadOS.
 - This completes D-075 Stage 1 at the current C5 source tip. Stage 2 targeted syntax-only compilation is a separate approval gate; no Stage 2 work was started by this test.
+
+
+
+## Owner-run current-tip Stage 2 syntax-only compilation — 2026-12-20
+
+**Source revision:** `ba543490519985e9929ac0e6e6f8bb104ea96de8`.
+
+The owner reran the targeted syntax-only compilation at the current C5 source tip on CachyOS Linux.
+
+### Selection and method
+
+- Reused the full Shipwright checkout at `~/Projects/Shipwright-C5-Stage2` and its existing `build-c5/compile_commands.json`.
+- Verified the exact source SHA before compilation and verified the checkout remained clean afterward.
+- Selected **29 translation units**: `save_codec/AtomicSaveFile.cpp`, `save_codec/SaveFileStorage.cpp`, `soh/soh/SaveManager.cpp`, and 26 selected C/C++ translation units that directly include `SaveManager.h`.
+- Reused the real compiler command and flags from each compile-database entry, removed object/dependency-output options, and appended `-fsyntax-only`.
+- Compiler: GCC/G++ 16.2.1; OS: CachyOS Linux rolling, x86_64.
+
+### Result
+
+**29/29 PASS, 0 failures.** All three required implementation units and all 26 selected consumers passed. Full compiler output was preserved locally at `/tmp/c5-stage2-syntax-current.log`.
+
+### Stage boundary
+
+- This is syntax-only verification. No object files, link, full game build, launch, or save-file operations occurred.
+- The source checkout remained unchanged and clean at the exact tested SHA.
+- **D-075 Stage 2 current-tip rerun: PASS.** This does not establish iOS/iPadOS target compilation or device behavior. C5 remains IN PROGRESS / NOT ACCEPTED.
