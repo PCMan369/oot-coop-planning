@@ -4,7 +4,7 @@
 
 ## Active task — TASK-004 Checkpoint 5: SaveManager split-save integration
 
-**Status: IN PROGRESS — Stage 1 host tests passed 5/5 and Stage 2 targeted syntax-only compilation passed 29/29 at source tip `7a730c5`. Stage 3 full game build/link awaits separate owner approval. M2/M3b runtime behavior remains unverified. C5 is not accepted.**
+**Status: IN PROGRESS — Stages 1 and 2 passed (5/5 host tests; 29/29 syntax checks) and Stage 3 full Linux game build/link succeeded at `7a730c5`. Stage 4 limited launch/runtime checks awaits separate owner approval. M2/M3b behavior remains unverified at runtime. C5 is not accepted.**
 
 ### Source identity and authorization
 
@@ -70,7 +70,7 @@ Follow-up implementation commits:
 
 **Deferred from Claude's re-review:** correct the host-only writer's `world.revision` increment semantics against RFC-001; add SaveManager-level M2 policy coverage; add split-copy identity and erase-versus-queued-save race tests; clarify/revisit migration backup-created-but-verification-failed retry handling; confirm update semantics for split-only `completion` and `gsConsumed`; and assess the cost of deep-copying the full JSON save block during mutation. These are recorded for later, not immediate blockers to the M2/M3b warning work unless implementation exposes a direct dependency.
 
-**Next exact action:** request separate owner approval for Stage 3 full game build and link at exact source tip `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`. Reuse the existing `~/Projects/Shipwright-C5-Stage2/build-c5` CMake/Ninja configuration; do not create a duplicate source checkout or build directory. This step will compile/link the full desktop Linux game and may consume significant time/disk/CPU, but it will not launch the game or touch real save files. It will not validate iOS/iPadOS. Do not begin Stage 3 until the owner explicitly approves. Launch/runtime checks, final C5 acceptance, PR and merge each remain separately gated. Fix definite blockers; defer theoretical or unproven concerns. Keep C6 and normal runtime split writes unauthorized.
+**Next exact action:** request separate owner approval for Stage 4 limited launch/runtime checks at exact source tip `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`, using the already-built Linux binary at `~/Projects/Shipwright-C5-Stage2/build-c5/soh/soh.elf`. Before launch, verify the post-build source-tree status and set an isolated temporary `SHIP_HOME` so the test does not touch the owner's normal save/settings directory. Use only a legally acquired game dump already available to the owner; do not copy or alter ROM/save data without the owner's choice. The runtime stage should verify startup, reaching the title/menu, opening developer tools, confirming migration is default OFF and the warning text is visible, and performing only safe disposable-slot checks. Do not enable migration or write to any real save slot. The owner must explicitly approve Stage 4 before launch. iOS/iPadOS remains unverified; C5 acceptance, PR, and merge remain separate approvals. Fix definite in-scope blockers; defer theoretical concerns. Keep C6 and normal runtime split writes unauthorized.
 
 ---
 
@@ -150,3 +150,18 @@ The owner clarified that C5 is intended for desktop **and iOS/iPadOS**, not desk
 - This is Linux-host syntax verification only. It does not validate iOS/iPadOS compilation or device-level file behavior, full-game linkability, M2/M3b UI behavior, or runtime save/load/copy/erase.
 
 **Stage 2 is complete under D-075.** The next gate is separate explicit owner approval for Stage 3 full game build/link. Reuse the existing `~/Projects/Shipwright-C5-Stage2/build-c5` configuration and checkout; do not duplicate the source tree or build directory. Launch/runtime checks remain separately gated.
+
+
+### Stage 3 full Linux game build and link — 2026-12-19
+
+**Source revision:** [`7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`](https://github.com/PCMan369/Shipwright/commit/7a730c5fea21bfa60407a0f55adbcc38b3a88cb0)
+
+- Owner approved Stage 3 separately under D-075.
+- Reused the existing full source checkout `~/Projects/Shipwright-C5-Stage2` and existing Ninja build directory `build-c5`; no duplicate clone or build directory was created.
+- Preflight: 37 GB free disk, 9.8 GB available RAM, 12 CPU threads; the build was run with `--parallel 2`.
+- Full default CMake build completed successfully: **BUILD PASSED**.
+- Linked Linux executable: `build-c5/soh/soh.elf`, reported size **912,567,656 bytes** (approximately 870 MiB).
+- No game launch or runtime save interaction was performed during this stage.
+- Build was a CachyOS/Linux desktop build only. It does not validate iOS/iPadOS compilation or device behavior. Successful linking is not C5 acceptance and does not verify M2/M3b UI behavior or runtime save/load/copy/erase.
+
+**Stage 3 is complete under D-075.** The next gate is separate explicit owner approval for Stage 4 limited launch/runtime checks. Reuse the existing binary/build; do not rebuild or create another checkout unless a concrete blocker requires it.

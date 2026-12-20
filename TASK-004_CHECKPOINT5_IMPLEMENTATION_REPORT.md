@@ -1,7 +1,7 @@
 # TASK-004 Checkpoint 5 — implementation and review report
 
 **Date:** 2026-12-19  
-**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`, 25 commits ahead of the accepted Checkpoint 4 baseline. Stage 1 expanded standalone host tests passed 5/5 and Stage 2 targeted syntax-only compilation passed 29/29. M2/M3b UI/runtime behavior remains unverified. No PR or merge exists.
+**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`, 25 commits ahead of the accepted Checkpoint 4 baseline. Stage 1 host tests passed 5/5, Stage 2 syntax-only compilation passed 29/29, and Stage 3 full Linux game build/link succeeded. M2/M3b runtime behavior remains unverified. No PR or merge exists.
 
 ## Baseline and input package
 
@@ -308,3 +308,32 @@ All selected C and C++ translation units passed syntax-only compilation, includi
 This completes Stage 2 under D-075. It does not establish full-game build/link success, launch/runtime correctness, M2/M3b popup behavior, runtime save/load/copy/erase behavior, iOS/iPadOS target compilation, or Apple device-level save behavior. No game binary was built or launched in this stage. C5 remains unaccepted.
 
 **Next gate:** request separate explicit owner approval for Stage 3 full game build and link at the same exact source SHA. Reuse the existing `~/Projects/Shipwright-C5-Stage2/build-c5` configuration, and do not create another clone or build directory. Launch and limited runtime/playability checks remain a separate subsequent approval gate.
+
+
+## Owner-run Stage 3 full Linux game build and link — 2026-12-19
+
+**Source revision:** [`7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`](https://github.com/PCMan369/Shipwright/commit/7a730c5fea21bfa60407a0f55adbcc38b3a88cb0)
+
+The owner approved Stage 3 separately and ran the full default CMake/Ninja build on CachyOS Linux.
+
+### Environment and build setup
+
+- Reused the existing checkout `~/Projects/Shipwright-C5-Stage2`.
+- Reused the existing configured build directory `build-c5`; no second clone/build directory was created.
+- Preflight reported 37 GB free disk, 9.8 GB available RAM, and 12 CPU threads.
+- Build ran with `cmake --build "$BUILD" --parallel 2`.
+- The checkout was verified at exact approved source revision `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0` before the build.
+
+### Result
+
+**BUILD PASSED.** The full default build completed, including the application compile/link steps. The output executable exists at:
+
+`/home/jacobs/Projects/Shipwright-C5-Stage2/build-c5/soh/soh.elf`
+
+Reported file size: **912,567,656 bytes** (approximately 870 MiB).
+
+### Stage boundary
+
+This establishes successful full Linux desktop build/link for the tested source revision and CachyOS/GCC toolchain. The binary was **not launched** during Stage 3. No real save files were opened or intentionally modified. The result does not validate iOS/iPadOS compilation or device behavior, or runtime M2/M3b warning behavior and save/load/copy/erase semantics. C5 remains unaccepted.
+
+**Next gate:** separate owner approval under D-075 for Stage 4 limited launch/runtime checks. Reuse the existing executable. Before launching, verify source-tree status and isolate `SHIP_HOME` so runtime tests cannot affect the owner's normal save/settings directory. Do not enable migration or use real save slots during initial verification. C5 acceptance, PR creation and merge remain separately gated.
