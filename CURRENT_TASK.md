@@ -4,7 +4,7 @@
 
 ## Active task — TASK-004 Checkpoint 5: SaveManager split-save integration
 
-**Status: IN PROGRESS — Stages 1–3 passed at `7a730c5`; the follow-up modal fix at `ba54349` also passed targeted syntax compilation, incremental Linux build/link, and the focused runtime retest. The split-save warning now appears in the game window, its OK button dismisses it, and gameplay remains responsive. The M3b modal blocker is resolved. Stage 4 remains incomplete for the separate M2 uncertain-write warning, which is still unverified. iOS/iPadOS validation and C5 owner acceptance remain outstanding; C5 is not accepted.**
+**Status: IN PROGRESS — Stages 1–3 passed at `7a730c5`; at `ba54349`, the modal translation unit passed targeted syntax compilation, the incremental Linux build/link passed, and the M3b startup-warning modal passed its focused runtime retest. The M2 uncertain-write warning and same-session fail-closed behavior have now also passed an owner-run Linux runtime test at `ba543490519985e9929ac0e6e6f8bb104ea96de8` using a disposable iPad-originated legacy save and a one-shot sandbox-only directory-`fsync` failure. iOS/iPadOS validation, fresh-session reclassification follow-up, broader runtime save/load/copy/erase coverage, and C5 owner acceptance remain outstanding; C5 is not accepted.**
 
 ### Source identity and authorization
 
@@ -38,7 +38,7 @@ C5 remains limited to the approved SaveManager split-writer, synchronous commit/
 - [x] Verify M3b split-save startup warning UI behavior on Linux at `ba54349`: warning appears in the main game window, OK dismisses it, and gameplay remains responsive. This confirms the narrow modal viewport mitigation.
 - [x] M2 owner policy approved (D-074; not owner-verified): retain fail-closed behavior on INDETERMINATE writes; do not publish success/hooks or allow later writes in the same session.
 - [x] M2 warning implementation published at `d0de560`: asynchronous and synchronous INDETERMINATE paths queue a user-visible warning on the game thread; no save policy was relaxed.
-- [ ] Verify M2 warning behavior through the separately approved stages; SaveManager-level policy test coverage remains deferred per D-074.
+- [x] Verify M2 user-facing runtime behavior on CachyOS/Linux at `ba543490519985e9929ac0e6e6f8bb104ea96de8`: a one-shot sandbox-only parent-directory-`fsync` failure produced an INDETERMINATE result and visible warning; a subsequent same-session save was refused and the on-disk hash stayed unchanged. Fresh-session reclassification remains a follow-up; separate SaveManager-level host policy coverage remains deferred per D-074.
 - [x] L1 resolution recorded: reuse an existing backup only when it is independently valid, supported vanilla legacy data and passes startup metadata extraction; never overwrite it and do not require it to equal a newer current legacy snapshot.
 - [x] L5 hardening: compile-time slot-count assertion and gate/saveMtx lock-order comment added.
 - [x] Stage 1 expanded standalone host suite passed 5/5 on the owner’s CachyOS MacBook environment. The two reproducible test-source defects discovered during the run are fixed in source commit `7a730c5`.
@@ -66,11 +66,11 @@ Follow-up implementation commits:
 
 ### Priority and deferred work
 
-**Immediate priority:** complete the owner-approved M2 and M3b user-facing behavior, then move toward a playable build with the smallest necessary verification path. The owner explicitly prefers practical play/testing feedback over resolving speculative save-sharing concerns in advance.
+**Immediate priority:** M2 and M3b user-facing behavior are now verified on the tested CachyOS/Linux runtime at `ba54349`. Continue with the narrow fresh-session reclassification check, then assess the remaining platform/runtime gaps and playable-build path without expanding into C6. The owner explicitly prefers practical play/testing feedback over resolving speculative save-sharing concerns in advance.
 
 **Deferred from Claude's re-review:** correct the host-only writer's `world.revision` increment semantics against RFC-001; add SaveManager-level M2 policy coverage; add split-copy identity and erase-versus-queued-save race tests; clarify/revisit migration backup-created-but-verification-failed retry handling; confirm update semantics for split-only `completion` and `gsConsumed`; and assess the cost of deep-copying the full JSON save block during mutation. These are recorded for later, not immediate blockers to the M2/M3b warning work unless implementation exposes a direct dependency.
 
-**Next exact action:** prepare the owner-requested new-chat handoff. Preserve the remaining boundaries: M2 uncertain-write warning is unverified; do not induce a disk-write failure against real data; migration stays OFF; normal runtime split writes stay disabled; iOS/iPadOS target compilation/device behavior remains unverified; C5 is not accepted. C5 acceptance and PR/merge remain separate owner decisions. The owner clarified on 2026-12-19 that routine commands/tests run on their PC do not need a separate approval prompt when they choose to run the provided command; continue to seek explicit direction before major source changes, scope expansions, C5 acceptance, PR creation, or merge.
+**Next exact action:** verify fresh-session reclassification of the M2-tested disposable slot 2 save, then determine whether the slot becomes loadable and eligible to save again after it is re-read. Use the same isolated `SHIP_HOME`; keep the failure shim loaded but unarmed or omit it, and do not arm another failure. Preserve the untouched iPad reference copy. Remaining boundaries: migration stays OFF; normal runtime split writes stay disabled; iOS/iPadOS target compilation/device behavior and broader runtime save/load/copy/erase coverage remain unverified; C5 is not accepted. C5 acceptance and PR/merge remain separate owner decisions. The owner clarified on 2026-12-19 that routine commands/tests run on their PC do not need a separate approval prompt when they choose to run the provided command; continue to seek explicit direction before major source changes, scope expansions, C5 acceptance, PR creation, or merge.
 
 ---
 
@@ -209,3 +209,43 @@ The branch now compares **26 commits ahead, 0 behind** the accepted C4 baseline,
 - The test used only the synthetic fixture; no real save was loaded or written, and migration remained OFF. The runtime script used hash-guarded fixture cleanup; the owner did not paste the cleanup line from the terminal, so verify `stage4-sandbox/Save/file1.sav` is absent before reusing that sandbox.
 - The successful syntax compile covers the changed `SohModals.cpp` translation unit at `ba54349`; the earlier 29/29 Stage 2 syntax result remains pinned to `7a730c5`, not the new SHA. The incremental full-game build/link does cover the updated source tip.
 - M2's separate uncertain-write warning was not triggered or verified. No iOS/iPadOS compile/device test was run. Stage 4's modal-warning portion passes; overall C5 remains in progress and unaccepted.
+
+
+## Owner-run M2 uncertain-write runtime verification — 2026-12-19
+
+**Result: PASS for the tested CachyOS/Linux desktop runtime at Shipwright `ba543490519985e9929ac0e6e6f8bb104ea96de8`.** This verifies the SaveManager's user-facing INDETERMINATE warning and same-session fail-closed behavior using a disposable copy of an iPad-originated legacy save. C5 remains IN PROGRESS / NOT ACCEPTED.
+
+### Test identity and isolation
+
+- **Shipwright repository / branch / source:** `PCMan369/Shipwright`, `task-004-split-save`, exact SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8`.
+- **Executable:** `~/Projects/Shipwright-C5-Stage2/build-c5/soh/soh.elf` (912,567,688 bytes); no rebuild or source changes were made for this test.
+- **Platform:** CachyOS Linux rolling, x86_64, owner's MacBook.
+- **Runtime isolation:** `SHIP_HOME=~/Projects/Shipwright-C5-Stage2/build-c5/stage4-sandbox`; game launched with `LD_PRELOAD=/tmp/c5-m2-fsync-shim.so`.
+- **Input save:** legacy vanilla save exported from the owner's iPad. Source copy at `~/Downloads/c5-m2-ipad-source.sav`; SHA-256 `f51e2d664438aaccce70d383822488ec92304eeabfb75a5ff0e72970a3ac9869`. Its metadata check showed `fileType: 0`, container version 1, base section version 4, required startup metadata present, and no `world`/`player` sections.
+- The source save, an untouched reference copy at `stage4-sandbox/file2.sav.untouched`, and the installed test copy at `stage4-sandbox/Save/file2.sav` were byte-identical before launch. The game loaded fileNum 1 (slot 2) into Kokiri Forest and reached normal gameplay. The save was early-game/low-progress, but was a valid playable fixture for this failure-path test.
+- Slot 1's earlier synthetic golden fixture was not used for the M2 injection; its prior attract/title-screen behavior was not treated as evidence of a SaveManager load failure.
+
+### Controlled failure injection
+
+- A temporary Linux `LD_PRELOAD` shim was compiled outside the source checkout at `/tmp/c5-m2-fsync-shim.so`. Its self-test passed: unarmed directory `fsync` succeeded; regular-file `fsync` remained unaffected; a single armed `fsync` on the exact sandbox `Save` directory returned `EIO`; the trigger removed itself; and the next directory `fsync` succeeded.
+- The one-shot trigger `/tmp/shipwright-c5-m2-fsync-arm` was armed only after slot 2 reached gameplay and immediately before one manual save. The shim allowed the temporary save file's own write/flush/`fsync` and atomic replacement to proceed, then injected `EIO` on the parent-directory `fsync` for the sandbox `Save` directory. No global filesystem or real-save failure was induced.
+- At **22:59:55.263 -0800**, SaveManager logged:
+  `Save File - slot 1 sequence 1 was not confirmed committed (INDETERMINATE): replacement occurred; parent-directory sync/close failed`.
+- The owner confirmed the in-game **Save Could Not Be Confirmed** popup appeared.
+
+### On-disk and fail-closed verification
+
+- The replacement file remained valid JSON and legacy format (`base` present; no `world`/`player`). Its SHA-256 became `b6e0eb4d385ef898bc0bb5e224e9e7ffd753be4e47608d0a9bbdccbef746a885`, proving the disposable test copy changed during the replacement attempt.
+- No `.temp`, `.prev`, or `.pre-split.bak` sidecars remained; the one-shot trigger was consumed.
+- The untouched reference copy retained its original SHA-256 `f51e2d664438aaccce70d383822488ec92304eeabfb75a5ff0e72970a3ac9869`.
+- After dismissing the warning, the owner attempted another save in the same session. At **23:02:12.120 -0800**, SaveManager logged:
+  `SaveSection: refusing to write to slot 1 with non-OK status 4`.
+- The on-disk test save hash remained `b6e0eb4d385ef898bc0bb5e224e9e7ffd753be4e47608d0a9bbdccbef746a885` after that refused attempt. No temporary save file appeared. This confirms same-session write refusal after INDETERMINATE.
+
+### Scope and limitations
+
+- **M2 user-facing runtime behavior is verified on this Linux desktop path:** post-replacement INDETERMINATE detection, visible warning, and same-session fail-closed write refusal.
+- This used a deliberately injected directory-`fsync` error, not an actual hardware/filesystem failure or power-loss test. It does not establish a durability guarantee.
+- The test did not verify metadata/success-hook suppression by independently instrumenting the hook; those remain supported by source-path inspection, not a separate runtime assertion.
+- Fresh-session startup reclassification and a subsequent successful save after re-read have **not yet been tested**; they are the next narrow follow-up.
+- iOS/iPadOS compilation and device behavior remain unverified. Save/load/copy/erase coverage remains incomplete. Migration stayed OFF, ordinary split-format runtime writes stayed disabled, and no C6, PR, merge, or C5 acceptance occurred.
