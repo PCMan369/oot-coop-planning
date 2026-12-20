@@ -337,3 +337,44 @@ Reported file size: **912,567,656 bytes** (approximately 870 MiB).
 This establishes successful full Linux desktop build/link for the tested source revision and CachyOS/GCC toolchain. The binary was **not launched** during Stage 3. No real save files were opened or intentionally modified. The result does not validate iOS/iPadOS compilation or device behavior, or runtime M2/M3b warning behavior and save/load/copy/erase semantics. C5 remains unaccepted.
 
 **Next gate:** separate owner approval under D-075 for Stage 4 limited launch/runtime checks. Reuse the existing executable. Before launching, verify source-tree status and isolate `SHIP_HOME` so runtime tests cannot affect the owner's normal save/settings directory. Do not enable migration or use real save slots during initial verification. C5 acceptance, PR creation and merge remain separately gated.
+
+
+## Owner-run Stage 4 limited launch/runtime checks — 2026-12-19
+
+**Source revision:** [`7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`](https://github.com/PCMan369/Shipwright/commit/7a730c5fea21bfa60407a0f55adbcc38b3a88cb0)
+
+Stage 4 was separately approved under D-075. The owner reused the existing full source checkout, configured `build-c5` directory, and linked Linux executable. The source revision was verified clean at the approved SHA before runtime testing. `ldd` reported no missing shared libraries. The local source confirmed that an explicit `SHIP_HOME` selects the Linux application data directory and bypasses the AppImage fallback, so all runtime data was isolated under `build-c5/stage4-sandbox`.
+
+The owner imported the legally held `.z64` through Shipwright's ordinary first-start ROM extraction flow. The game launched and reached the UI.
+
+### M3b developer setting
+
+- Dev Tools → General displayed `SplitSaveMigration`.
+- The setting was unchecked by default.
+- Its tooltip described the migration and included an explicit warning not to use it on a normal save intended for continued play.
+- Migration was not enabled.
+
+### Synthetic split-save startup warning
+
+The existing planning fixture `tools/golden/synthetic-early.split.json` was copied to sandbox `Save/file1.sav` only. The installed fixture SHA-256 was:
+
+`32a7b5c0c2c93490a62e38d2a942b535fbc4f472b3165e54c9871de580e08adc`.
+
+On startup, Shipwright displayed the split-save read-only warning, verifying that the startup scan recognized the synthetic split-format fixture.
+
+**However, the modal did not behave correctly in the owner's runtime session.** The owner reported that the visible OK button did nothing, the game could not be interacted with, and the window could not be dismissed with the expected window-manager shortcut. Terminating and relaunching repeated the warning while the fixture remained present. After stopping the process, verifying the fixture hash, removing only that synthetic fixture, and relaunching with the same sandbox, normal game interaction returned.
+
+Source inspection shows that `QueueSplitSaveReadOnlyWarning` enqueues the warning for game-thread dispatch through `ProcessPendingSaveFileHooks`, which calls the existing `SohGui::RegisterPopup` API. The existing modal implementation defaults to an `OK` button and is intended to close/remove the current modal when the button is activated. No intentional requirement to restart the application was found. The exact cause of failed dismissal/input has not been isolated. Therefore the warning's appearance is verified, but its **dismissibility is not verified**; record this as an unresolved M3b runtime issue, not a passing popup test.
+
+### Safety and test boundaries
+
+- No iPad save was copied or opened.
+- No save slot was loaded or written.
+- The synthetic fixture was removed after its hash was checked.
+- Migration remained OFF.
+- No failure was deliberately induced to test the M2 uncertain-write warning; that warning remains unverified.
+- No iOS/iPadOS compilation or device-level behavior was tested.
+
+### Stage 4 result and next action
+
+Stage 4 is **partially complete, not a full pass**. Linux launch/startup, Dev Tools setting presence/default, tooltip, and split-format detection passed. Modal dismissal/game input did not pass and must be diagnosed before Stage 4 can be closed. C5 remains unaccepted. The next action is a scoped investigation of the M3b modal/input issue; any source modification and replacement build must use a new exact SHA and stay within C5 scope. No PR or merge has been authorized.
