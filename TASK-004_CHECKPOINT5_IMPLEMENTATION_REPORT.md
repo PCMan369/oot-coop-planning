@@ -606,7 +606,7 @@ The owner reran the targeted syntax-only compilation at the current C5 source ti
 - The original iPad-originated legacy save at ~/Downloads/c5-m2-ipad-source.sav was verified at SHA-256 f51e2d664438aaccce70d383822488ec92304eeabfb75a5ff0e72970a3ac9869. Its disposable Slot 1 copy has the same hash. Slot 2 is absent.
 - Disposable sidecar sentinels were added for both slots: file1.sav.temp, file1.sav.prev, file1.sav.pre-split.bak, and the corresponding three file2.sav.* paths. Each sentinel is 27 bytes and contains only test text.
 - The in-game copy and erase actions have **not** been executed. The setup command's config search returned no explicit SplitSaveMigration entry; migration has not been invoked.
-- **Next:** copy Slot 1 to Slot 2 in the game, then verify byte identity/source preservation and destination-sidecar cleanup. Erase only the disposable copied Slot 2, then verify the main file and its sidecars are absent while Slot 1 remains unchanged.
+- **Next:** copy Slot 1 to Slot 2 in the game, then verify byte identity/source preservation and destination-sidecar cleanup. After verifying that Slot 2 matches the copied legacy source and its destination sidecars are absent, erase the disposable Slot 1 source. Verify Slot 1's main file and source sidecars are removed while Slot 2 remains intact.
 
 ### Stage boundary
 
