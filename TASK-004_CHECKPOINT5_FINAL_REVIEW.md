@@ -23,7 +23,7 @@ C5 is accepted on its working feature branch. This decision does not create a pu
 |---|---|---|
 | Expanded standalone host suite at exact source tip | **PASS — 5/5** | Codec golden, slot golden, SaveFileStorage, SaveWriteGate, AtomicSaveFile. BH-008. |
 | Targeted syntax-only compile at exact source tip | **PASS — 29/29** | AtomicSaveFile.cpp, SaveFileStorage.cpp, SaveManager.cpp, and 26 selected SaveManager consumers using the real compile database. BH-009. |
-| Full Linux game build and link | **PASS** | Existing build-c5 tree reused; executable linked at ba54349. BH-005. |
+| Full Linux game build and link | **PASS** | Full default build at 7a730c5; after the final two-line modal viewport change, the changed translation unit passed syntax-only compilation and the existing executable was incrementally rebuilt/relinked at ba54349. BH-005. |
 | M3b startup warning UI | **PASS** | Startup split-save warning appeared in the main game window, OK dismissed it, and gameplay remained responsive. |
 | M2 INDETERMINATE warning and same-session fail-closed | **PASS** | One-shot sandbox-only directory-fsync EIO produced the warning; same-session save was refused and file hash stayed unchanged. BH-006. |
 | M2 fresh-session reclassification | **PASS** | After normal shutdown/relaunch, the disposable legacy slot loaded and accepted a new save. BH-007. |
