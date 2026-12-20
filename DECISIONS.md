@@ -971,3 +971,31 @@ The owner has considered Claude's Round 3 report ([CLAUDE_FEASIBILITY_REVIEW_REP
 - The simulator must report safety and conditional-liveness results against the RFC matrix before any later implementation stage is considered. TASK-004 Checkpoints 5/6, gameplay hooks, game/network/relay implementation, builds, platform integration, and runtime testing remain separate stages and are not authorized by this decision.
 
 The R3 dispositions are reflected in RFC-004 §13.11 and A9 §6.6. This record supersedes conflicting owner-choice recommendations in the advisory R3 report; the report remains preserved as review evidence.
+
+## D-074 — TASK-004 C5 M2/M3b owner approval and playable-build priority
+
+**Status: Owner-approved implementation direction; not yet owner-verified**  
+**Date: 2026-12-19**
+
+The owner approves the proposed M2 and M3b dispositions from Claude's C5 re-review. Approval records the intended policy and implementation direction only; the owner has not independently confirmed that either behavior works. Implementation, review, and relevant test evidence remain required.
+
+### 1. M2 — uncertain legacy write remains fail-closed, with an explicit warning
+
+- Keep the slot unavailable after an INDETERMINATE legacy write. Do not publish save success or dispatch the successful-save hook, and do not permit another write in the same session until the slot has been re-read/reclassified.
+- Add a clear user-visible explanation that the save result is uncertain and saving is blocked pending recheck. Do not describe the slot as empty or imply that the attempted save definitely failed or succeeded.
+- This is an owner-approved policy, not a claim that the existing or proposed UI behavior has been verified.
+
+### 2. M3b — migration remains developer-only and default OFF, with a visible read-only warning
+
+- Keep the developer-only migration control and its default OFF state. Do not enable migration for ordinary users and do not enable normal runtime split-format writes as part of this change.
+- When migration succeeds, clearly tell the user that the slot has been converted to split format and is read-only in this version; gameplay progress made afterward will not be saved until split-format runtime writing is implemented in a separately authorized stage.
+- Make the developer setting/control description communicate the same limitation before migration is enabled. The warning must not imply that normal split-save writing is available.
+- This is an owner-approved policy, not a claim that the warning has been implemented or verified.
+
+### 3. Priority and deferred review findings
+
+- Prioritize completing M2 and M3b and reaching a playable build quickly. Prefer resolving concrete problems discovered through actual use over expanding theoretical save-sharing/recovery work before a playable milestone.
+- Record the remaining findings from Claude's re-review as deferred follow-up work rather than expanding the immediate M2/M3b task: the host-only writer's world.revision increment semantics; SaveManager-level M2 policy coverage; split-copy identity and erase-versus-queued-save race coverage; migration backup-created-but-verification-failed retry handling; preservation/update semantics for split-only completion and gsConsumed metadata; and the possible cost of deep-copying a full JSON save block on each mutation. Revisit these when relevant to the playable milestone or when concrete testing exposes a problem.
+- L4 platform durability and L6 startup orphan cleanup remain outside C5 and under their existing later-stage scope. Do not start C6 or broaden runtime split-save writing under this decision.
+
+This decision approves the M2/M3b policy and changes the immediate priority. It does not certify implementation correctness, accept C5, authorize C6, authorize a full game build/link/launch/runtime integration test, or authorize a PR or merge. Build and runtime verification must be separately and explicitly authorized where the existing task boundary requires it.
