@@ -1,7 +1,7 @@
 # TASK-004 Checkpoint 5 — implementation and review report
 
 **Date:** 2026-12-19  
-**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `ba543490519985e9929ac0e6e6f8bb104ea96de8`, 26 commits ahead and 0 behind the accepted Checkpoint 4 baseline (17 changed paths). Stages 1–3 passed at `7a730c5` (5/5 host tests, 29/29 syntax checks, full Linux build/link). At `ba54349`, the modal translation unit passed syntax-only compilation, the incremental Linux build/link passed, and the focused runtime retest confirmed the M3b warning appears in the game window, OK dismisses it, and gameplay remains responsive. The M2 uncertain-write warning and same-session fail-closed behavior have since passed an owner-run Linux runtime test at exact source SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8` using a disposable iPad-originated legacy save and a one-shot sandbox-only directory-`fsync` failure. iOS/iPadOS validation and fresh-session reclassification remain outstanding. C5 remains unaccepted; no PR or merge exists.
+**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `ba543490519985e9929ac0e6e6f8bb104ea96de8`, 26 commits ahead and 0 behind the accepted Checkpoint 4 baseline (17 changed paths). Stages 1–3 passed at `7a730c5` (5/5 host tests, 29/29 syntax checks, full Linux build/link). At `ba54349`, the modal translation unit passed syntax-only compilation, the incremental Linux build/link passed, and the focused runtime retest confirmed the M3b warning appears in the game window, OK dismisses it, and gameplay remains responsive. The M2 uncertain-write warning and same-session fail-closed behavior have since passed an owner-run Linux runtime test at exact source SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8` using a disposable iPad-originated legacy save and a one-shot sandbox-only directory-`fsync` failure. The fresh-session reclassification/recovery follow-up has also passed on the tested Linux runtime; iOS/iPadOS validation remains outstanding. C5 remains unaccepted; no PR or merge exists.
 
 ## Baseline and input package
 
@@ -475,3 +475,30 @@ The source branch now compares 26 commits ahead, 0 behind the accepted C4 baseli
 - Fresh-session startup reclassification and successful saving after re-read remain untested and are the next narrow follow-up.
 - iOS/iPadOS target compilation and device behavior remain unverified. Broader runtime save/load/copy/erase testing is incomplete. Migration stayed OFF; normal split-format runtime writes stayed disabled; no C6, PR, merge, or C5 acceptance occurred.
 
+
+
+## Owner-run M2 fresh-session reclassification and recovery verification — 2026-12-19
+
+**Result: PASS for the tested CachyOS/Linux desktop runtime at Shipwright source SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8`.** This follow-up completed the fresh-session portion of the M2 uncertain-write runtime test. It reused the same disposable slot 2 save and isolated Stage 4 sandbox; no Shipwright source changes or rebuild were made.
+
+### Restart and reclassification
+
+- The owner closed Shipwright normally after the first session's INDETERMINATE result and same-session write refusal.
+- Before relaunch, read-only checks confirmed the game process had stopped; the test save still had SHA-256 `b6e0eb4d385ef898bc0bb5e224e9e7ffd753be4e47608d0a9bbdccbef746a885`; the untouched iPad reference still had SHA-256 `f51e2d664438aaccce70d383822488ec92304eeabfb75a5ff0e72970a3ac9869`; the one-shot failure trigger was absent; and no `.temp`, `.prev`, or `.pre-split.bak` sidecars remained.
+- Shipwright was relaunched using the same `build-c5/soh/soh.elf`, the same isolated `SHIP_HOME=build-c5/stage4-sandbox`, and the same `LD_PRELOAD=/tmp/c5-m2-fsync-shim.so`. The one-shot trigger remained absent, so the shim was loaded but unarmed and did not inject another failure.
+- On the save-selection screen, slot 2 displayed normally. The owner selected and loaded it successfully into gameplay.
+
+### Successful post-restart write and disk verification
+
+- The owner performed one manual save in slot 2. At **23:10:41.754 -0800**, the runtime logged:
+  `[SaveManager.cpp:1831] [info] Save File Finish - fileNum: 1`.
+- A subsequent read-only check found the runtime save at `stage4-sandbox/Save/file2.sav` had changed to SHA-256 `986c20bcf5dc49cf49a90266f336235911c75ee8ee9d0cc882d76df0e6454561`, different from the pre-restart INDETERMINATE replacement hash. Python's JSON parser accepted the updated file.
+- The untouched reference copy remained at its original SHA-256 `f51e2d664438aaccce70d383822488ec92304eeabfb75a5ff0e72970a3ac9869`.
+- The failure trigger remained absent and no `.temp`, `.prev`, or `.pre-split.bak` sidecars were present.
+
+### What this establishes — and what it does not
+
+- **Verified:** after a clean game shutdown and fresh launch, the disposable slot 2 legacy save was recognized/displayed normally, loaded successfully, and accepted a new manual save. The new save completed and changed the on-disk file. This confirms that the prior session's non-OK status did not persist as a permanent block after startup reclassification.
+- This is a focused owner-run runtime check on CachyOS/Linux with one disposable legacy save. The unarmed shim was present for the relaunch; no second failure was injected.
+- It does not establish iOS/iPadOS target compilation or device behavior, actual hardware/filesystem failure or power-loss durability, metadata/success-hook suppression by independent runtime instrumentation, or broad runtime save/load/copy/erase coverage.
+- Migration remained OFF, ordinary runtime split-format writes remained disabled, and no C6 work, PR, merge, or C5 acceptance occurred. Separate SaveManager-level host policy coverage remains deferred per D-074.
