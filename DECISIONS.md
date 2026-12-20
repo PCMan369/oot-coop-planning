@@ -1033,3 +1033,40 @@ At each gate, report the exact source revision, what the stage will do, known ri
 - C6 remains unauthorized. This decision does not enable normal runtime split-save writes, recovery work, platform durability certification, or any Anchor/gameplay/network work.
 - The M2 and M3b policies remain as recorded in D-074 and are approved for implementation but not owner-verified.
 - The goal is to reach a playable build efficiently and use practical testing to drive subsequent fixes, not to complete every theoretical save-sharing/recovery concern first.
+
+
+## D-076 — C5 acceptance, C6 deferral, and Enemy AI development priority
+
+**Status: Owner decision confirmed; C5 accepted with documented limitations**
+**Date: 2026-12-20**
+
+The owner elects to close TASK-004 Checkpoint 5 and pivot to Enemy AI development rather than continue expanding save-system testing before the core multiplayer/gameplay features are built.
+
+### 1. C5 acceptance
+
+- Accept TASK-004 Checkpoint 5 at Shipwright branch task-004-split-save, exact source SHA  ba543490519985e9929ac0e6e6f8bb104ea96de8.
+- The acceptance is based on the Linux x86_64 evidence in TASK-004_CHECKPOINT5_FINAL_REVIEW.md: expanded host suite 5/5, targeted syntax compilation 29/29, full Linux build/link, M2/M3b runtime checks, independent legacy-slot loads, partial-save sibling/slot preservation, new-slot save/reload, and legacy copy/source/destination-sidecar verification.
+- Carry iOS/iPadOS target compilation and device/runtime verification as documented C5 acceptance limitations; do not perform those tests now.
+- Carry legacy-to-split migration runtime behavior as a documented C5 acceptance limitation; do not execute migration now. The migration setting remains developer-only and default OFF.
+- The legacy copy runtime path passed, but the in-game legacy erase action was not run. Record this as an additional unverified runtime item rather than claiming a pass; do not hold the C5 closeout for another test cycle.
+- This is a bounded milestone acceptance, not a statement that the entire split-save system is production-ready.
+
+### 2. C6 deferred, not canceled
+
+- Defer TASK-004 Checkpoint 6 until after both the core multiplayer and Enemy AI feature milestones have been built.
+- C6 remains a required future hardening milestone, not canceled or waived. Its scope includes recovery chains, platform-specific durability/failure testing, atomic split-copy guarantees, copy/erase concurrency, and related crash/recovery validation.
+- No C6 implementation or test campaign is authorized by this deferral. Revisit and authorize C6 when the stated multiplayer and Enemy AI milestones are built.
+
+### 3. Save-system safety boundary while C6 is deferred
+
+- Ordinary split-format runtime writes remain disabled; existing split-format slots remain read-only in normal gameplay.
+- Legacy-to-split migration remains developer-only and default OFF, and must not be run on normal saves.
+- C5 acceptance does not imply verified power-loss durability, recovery, or iOS/iPadOS behavior.
+- Any gameplay prototype that needs durable shared WorldState must identify this limitation explicitly; do not bypass the split-write gate or silently add persistence behavior.
+
+### 4. Next development priority
+
+- The next task is TASK-005 — Shared Ordinary Enemy Behavior (Enemy AI), aligned with Phase 6 of ROADMAP.md.
+- Begin with a read-only source audit and a focused two-client vertical-slice design. Keep the first slice to representative ordinary enemies; bosses/minibosses and broad world-state features remain later work.
+- Use milestone-focused tests during development rather than requiring exhaustive C6-style recovery/durability verification before core gameplay work.
+- This decision does not authorize a PR or merge of the C5 source branch; those remain separate owner decisions.
