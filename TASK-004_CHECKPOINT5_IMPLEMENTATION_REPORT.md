@@ -1,7 +1,7 @@
 # TASK-004 Checkpoint 5 — implementation and review report
 
 **Date:** 2026-12-19  
-**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `ba543490519985e9929ac0e6e6f8bb104ea96de8`, 26 commits ahead and 0 behind the accepted Checkpoint 4 baseline (17 changed paths). Stages 1–3 passed at `7a730c5` (5/5 host tests, 29/29 syntax checks, full Linux build/link). At `ba54349`, the modal translation unit passed syntax-only compilation, the incremental Linux build/link passed, and the focused runtime retest confirmed the warning appears in the game window, OK dismisses it, and gameplay remains responsive. The M3b modal blocker is resolved. M2 uncertain-write warning and iOS/iPadOS validation remain unverified. C5 remains unaccepted; no PR or merge exists.
+**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `ba543490519985e9929ac0e6e6f8bb104ea96de8`, 26 commits ahead and 0 behind the accepted Checkpoint 4 baseline (17 changed paths). Stages 1–3 passed at `7a730c5` (5/5 host tests, 29/29 syntax checks, full Linux build/link). At `ba54349`, the modal translation unit passed syntax-only compilation, the incremental Linux build/link passed, and the focused runtime retest confirmed the M3b warning appears in the game window, OK dismisses it, and gameplay remains responsive. The M2 uncertain-write warning and same-session fail-closed behavior have since passed an owner-run Linux runtime test at exact source SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8` using a disposable iPad-originated legacy save and a one-shot sandbox-only directory-`fsync` failure. iOS/iPadOS validation and fresh-session reclassification remain outstanding. C5 remains unaccepted; no PR or merge exists.
 
 ## Baseline and input package
 
@@ -438,3 +438,40 @@ The source branch now compares 26 commits ahead, 0 behind the accepted C4 baseli
 - No iPad save or other real save was loaded or modified.
 - No iOS/iPadOS target compile or device-level save test was performed.
 - Stage 4's modal portion is now verified, but C5 remains WIP and unaccepted. No PR or merge has been created or authorized.
+
+
+## Owner-run M2 uncertain-write warning and fail-closed runtime verification — 2026-12-19
+
+**Result: PASS for the tested CachyOS/Linux desktop runtime at exact Shipwright source SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8`.** The runtime test used a disposable copy of an iPad-originated vanilla legacy save and a one-shot, path-restricted Linux `LD_PRELOAD` shim. No Shipwright source or executable changes were made for this test.
+
+### Test setup
+
+- Reused `~/Projects/Shipwright-C5-Stage2`, `build-c5`, and the already-built `build-c5/soh/soh.elf` (912,567,688 bytes). Source remained at `ba543490519985e9929ac0e6e6f8bb104ea96de8`; no rebuild was performed.
+- Launched with `SHIP_HOME=~/Projects/Shipwright-C5-Stage2/build-c5/stage4-sandbox` and `LD_PRELOAD=/tmp/c5-m2-fsync-shim.so`.
+- The input was a copy of an iPad-originated save at `~/Downloads/c5-m2-ipad-source.sav`, SHA-256 `f51e2d664438aaccce70d383822488ec92304eeabfb75a5ff0e72970a3ac9869`. It was vanilla legacy format (`fileType: 0`, container version 1, base section version 4), with the required startup metadata fields and no split sections.
+- The source file, an untouched reference copy at `stage4-sandbox/file2.sav.untouched`, and the disposable runtime copy at `stage4-sandbox/Save/file2.sav` were verified byte-identical before launch. Slot 2 (SaveManager fileNum 1) loaded into Kokiri Forest and reached playable gameplay. The fixture was early-game, but adequate for a save-failure-path test.
+- Migration remained OFF. The test did not use real save data in place; the iPad source and untouched reference copy were not modified.
+
+### Failure injection and observed result
+
+- A temporary shared-library shim at `/tmp/c5-m2-fsync-shim.so` intercepted `fsync` only when the descriptor was a directory and resolved exactly to the sandbox's `Save` directory, and only while a one-shot trigger file existed. The self-test verified that unarmed directory `fsync` and regular-file `fsync` worked; the armed exact-directory call returned `EIO` once, consumed the trigger, and the next call succeeded.
+- The trigger was armed immediately before one manual save in slot 2. File data sync and atomic replacement were allowed to proceed; the parent-directory `fsync` then received the injected `EIO`.
+- At **22:59:55.263 -0800**, SaveManager logged:
+  `Save File - slot 1 sequence 1 was not confirmed committed (INDETERMINATE): replacement occurred; parent-directory sync/close failed`.
+- The owner observed the in-game **Save Could Not Be Confirmed** popup.
+
+### Disk-state and fail-closed result
+
+- The resulting `Save/file2.sav` was valid JSON and remained in legacy form (base present; no world/player sections). Its SHA-256 was `b6e0eb4d385ef898bc0bb5e224e9e7ffd753be4e47608d0a9bbdccbef746a885`, different from the input, consistent with replacement having occurred.
+- The untouched reference copy retained the original input SHA-256. No `.temp`, `.prev`, or `.pre-split.bak` sidecar remained, and the trigger had been consumed.
+- After the warning was dismissed, the owner attempted another save in the same session. At **23:02:12.120 -0800**, SaveManager logged `SaveSection: refusing to write to slot 1 with non-OK status 4`.
+- The current test-save hash remained unchanged at `b6e0eb4d385ef898bc0bb5e224e9e7ffd753be4e47608d0a9bbdccbef746a885` after the refusal; no temporary save file appeared.
+
+### What this establishes — and what it does not
+
+- **Verified:** the Linux desktop SaveManager reaches the real post-replacement INDETERMINATE path; queues/displays the uncertain-save popup; and refuses a subsequent same-session write to that slot.
+- **Not a durability certification:** the directory-sync failure was deliberately injected. No actual power-loss, failing storage device, or hardware/filesystem failure was tested.
+- Metadata/success-hook suppression was not independently instrumented at runtime; it is covered by source-path inspection, not a separate hook-observation test.
+- Fresh-session startup reclassification and successful saving after re-read remain untested and are the next narrow follow-up.
+- iOS/iPadOS target compilation and device behavior remain unverified. Broader runtime save/load/copy/erase testing is incomplete. Migration stayed OFF; normal split-format runtime writes stayed disabled; no C6, PR, merge, or C5 acceptance occurred.
+
