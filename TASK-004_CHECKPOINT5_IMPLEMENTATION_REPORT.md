@@ -117,14 +117,18 @@ The published branch is based on the exact accepted baseline above. The owner's 
 
 ### Source commits
 
-The Shipwright branch `task-004-split-save` now points to `4c6d39847ec64d226567764f2b228fe1cf14e6eb`, 17 commits ahead and 0 behind accepted C4 baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`.
+The Shipwright branch `task-004-split-save` now points to `185291d8dc9606ed98cf176a67946f59badc182b`, 19 commits ahead and 0 behind accepted C4 baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`.
 
 - `80925eca0caa8a28bd71091965cfd663adece4be` — transactional cache/mutation helpers, host-testable save storage/migration preparation, verified candidate metadata, split full/partial candidate builder, and focused tests.
 - `51fb1ebe18fd4be16d1ca844b3e679879a5f4553` — includes `SaveFileStorage.cpp` in the game target, adds slot-count/lock-order hardening, and removes an unused helper.
 - `4c6d39847ec64d226567764f2b228fe1cf14e6eb` — preserves split-only campaign metadata during full candidate rebuilding and extends the tests for it.
+- `185291d8dc9606ed98cf176a67946f59badc182b` — adds negative metadata validation for split-form candidates and confirms legacy post-replacement directory-sync failure remains INDETERMINATE.
 
 ### Verification status after the review fixes
 
 The new host tests have been added but have **not** been executed in this environment. The previous 4/4 host run remains pinned to `63388ae`; the previous 28/28 syntax-only compile remains pinned to `a5bc9ce`. Neither result covers these commits. The standalone suite now includes `save_file_storage_test` when configured with the planning repository's `tools/golden` directory, bringing the full host test count to five. `SaveFileStorage.cpp` is also in the game source list and must be included in the next syntax-only selection.
 
 No full-game build/link/run, runtime integration test, platform durability verification, PR, or merge was performed. The C5 runtime split-write gate remains closed and migration remains default OFF.
+
+
+**Final source-tip correction:** after the initial review-resolution entry, commit `185291d8dc9606ed98cf176a67946f59badc182b` extended `SaveFileStorageTest.cpp` with two further checks: (1) a split container that classifies as Split but whose recombined legacy form fails startup metadata extraction must be rejected before replacing the existing file; and (2) a legacy write that is replaced but fails the injected parent-directory-sync confirmation must return INDETERMINATE while the replacement bytes remain present. The current source tip is therefore `185291d8dc9606ed98cf176a67946f59badc182b`, 19 commits ahead and 0 behind the accepted C4 baseline. These tests are authored but still await owner execution.
