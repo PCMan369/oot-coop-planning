@@ -60,9 +60,9 @@ Follow-up implementation commits:
 
 ### Blockers and next action
 
-**Blocker:** owner-run execution of the expanded five-test host suite and selected syntax compilation at `4c6d398` remain outstanding.
+**Blocker:** owner-run execution of the expanded five-test host suite and selected syntax compilation at `73aa12b` remain outstanding.
 
-**Next exact action:** fast-forward the clean host-test and compile checkouts to `4c6d398`; reconfigure the standalone `save_codec` build with the planning repo's `tools/golden` directory; run the full host suite; regenerate the game compile database and rerun the selected syntax-only translation units, adding `SaveFileStorage.cpp` to the selection. Keep the runtime split-write gate and migration default OFF. Stop and reconcile any unexpected local modifications rather than resetting or overwriting them.
+**Next exact action:** fast-forward the clean host-test and compile checkouts to `73aa12b`; reconfigure the standalone `save_codec` build with the planning repo's `tools/golden` directory; run the full host suite; regenerate the game compile database and rerun the selected syntax-only translation units, adding `SaveFileStorage.cpp` to the selection. Keep the runtime split-write gate and migration default OFF. Stop and reconcile any unexpected local modifications rather than resetting or overwriting them.
 
 ---
 
