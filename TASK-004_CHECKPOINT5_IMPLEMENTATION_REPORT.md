@@ -140,3 +140,38 @@ No full-game build/link/run, runtime integration test, platform durability verif
 - During that separation, a Git tree integrity check detected that an intermediate tree update had omitted unchanged repository paths. The source history was preserved; commit `73aa12b5ea9184121d2a2c57901544e66910e72c` restored the full tree from the intact preceding `51fb1eb` tree and overlaid the final storage, test and host-only writer files. The restored branch tree was independently read back: **26,050 entries, not truncated**.
 - Live compare against accepted C4 baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`: **21 commits ahead, 0 behind, 14 changed paths**. The resulting diff includes the C5 implementation plus the dedicated host-test writer; unchanged repository paths are present.
 - The tree restoration did not run any tests or builds. The new five-test host suite and targeted syntax-only compile at `73aa12b` remain owner-run verification tasks. No full-game build/link/run, PR, or merge was performed.
+
+
+## Owner direction and deferred findings — 2026-12-19
+
+**Decision:** D-074 in `DECISIONS.md` records the owner's approval of M2 and M3b. The approval is explicitly **not owner-verified**: the owner has not independently confirmed that either implementation works.
+
+### M2 — approved completion criteria
+
+- Preserve fail-closed behavior after an INDETERMINATE legacy write: no success metadata publication, no successful-save hook, and no subsequent write in the same session until re-read/reclassification.
+- Add a clear user-visible warning that the save outcome is uncertain and saving is blocked pending recheck. Do not imply definite success, definite failure, or an empty slot.
+- Add SaveManager-level coverage of the policy if feasible within the existing C5 host-test boundary; Claude noted that the current test only verifies the storage helper's INDETERMINATE result.
+
+### M3b — approved completion criteria
+
+- Migration remains developer-only and default OFF; normal runtime split writes remain disabled.
+- The developer control/description must warn before migration that a successfully migrated slot is read-only in this version.
+- Successful migration must produce a visible warning explaining that subsequent gameplay progress will not be saved until split-format runtime writing is implemented in a separately authorized later stage.
+
+### Deferred findings from Claude's re-review
+
+These are logged for later rather than made prerequisites for the immediate M2/M3b work or playable milestone, unless implementation reveals a direct dependency:
+
+1. **Host-only writer revision semantics (Medium):** `SplitSaveTestWriter.cpp` currently increments `world.revision` on every full candidate build. RFC-001 says it increments only on an accepted world change. Correct and test this before relying on the host writer as a spec-conformant reference.
+2. **M2 integration coverage (Medium):** exercise SaveManager's fail-closed response to INDETERMINATE, including status publication, suppression of the success hook, and blocking later writes.
+3. **Split-copy and erase race coverage (test gap):** add copy identity/metadata tests and an erase-versus-queued-save race test.
+4. **Migration backup retry edge case (Low):** if a backup is created but verification fails, the retained backup may block retry and require manual cleanup. Revisit safe recovery/diagnostics; do not automatically delete a potentially useful backup.
+5. **Split-only metadata semantics (review question):** the host writer preserves `completion` and `gsConsumed`; their freshness/recompute/update semantics are not yet established. Preserve rather than discard until those semantics are specified.
+6. **Mutation-copy cost (Low/performance concern):** `MutateSaveBlockTransactionally` deep-copies the JSON block for rollback on each mutation. Profile with realistic save sizes before considering a more complex optimization.
+
+L4 platform durability and L6 startup orphan cleanup remain outside C5 under their existing scope. No C6 work is authorized.
+
+### Priority change
+
+The immediate goal is to finish M2 and M3b and reach a playable build quickly. The owner prefers to use practical play/testing to identify concrete problems, then make targeted fixes, rather than spending the immediate milestone on theoretical save-sharing/recovery completeness. This priority change does not accept C5 or authorize a full game build, link, launch, runtime integration test, PR, merge, or C6; existing authorization boundaries remain in force.
+
