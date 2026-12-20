@@ -502,3 +502,46 @@ The source branch now compares 26 commits ahead, 0 behind the accepted C4 baseli
 - This is a focused owner-run runtime check on CachyOS/Linux with one disposable legacy save. The unarmed shim was present for the relaunch; no second failure was injected.
 - It does not establish iOS/iPadOS target compilation or device behavior, actual hardware/filesystem failure or power-loss durability, metadata/success-hook suppression by independent runtime instrumentation, or broad runtime save/load/copy/erase coverage.
 - Migration remained OFF, ordinary runtime split-format writes remained disabled, and no C6 work, PR, merge, or C5 acceptance occurred. Separate SaveManager-level host policy coverage remains deferred per D-074.
+
+
+
+## Owner-run current-tip Stage 1 host-test rerun — 2026-12-20
+
+**Source revision:** `ba543490519985e9929ac0e6e6f8bb104ea96de8` (exact current C5 tip at test time).
+
+The owner reran the expanded standalone C++ host suite on CachyOS Linux using the existing full Shipwright checkout and build tree. This is a current-tip rerun of D-075 Stage 1, separate from the earlier 5/5 result at `7a730c5`.
+
+### Configuration and identity
+
+- Shipwright checkout: `~/Projects/Shipwright-C5-Stage2`; exact HEAD matched `ba543490519985e9929ac0e6e6f8bb104ea96de8`.
+- The source checkout was clean before the test and remained clean afterward.
+- Existing build directory reused: `~/Projects/Shipwright-C5-Stage2/build-c5`; standalone test build: `build-c5/host-tests`.
+- Planning checkout: `~/Projects/oot-coop-planning-Stage1`, HEAD `9b8767a`; `tools/golden` contained 70 files.
+- CMake configured `save_codec` in Release mode with `OOT_GOLDEN_DIR` pointing to the planning checkout's fixtures. The detected compiler was GNU/G++ 16.2.1.
+
+### Build and test result
+
+All five standalone targets compiled and linked:
+- `ootsplit_codec_test`
+- `ootsplit_slot_test`
+- `save_file_storage_test`
+- `save_write_gate_test`
+- `atomic_save_file_test`
+
+CTest result: **5/5 passed, 0 failures**, total **19.37 seconds**.
+
+| Test | Result | Time |
+|---|---:|---:|
+| `ootsplit_codec_golden` | PASS | 10.51 s |
+| `ootsplit_slot_golden` | PASS | 8.76 s |
+| `save_file_storage_test` | PASS | 0.04 s |
+| `save_write_gate_test` | PASS | 0.06 s |
+| `atomic_save_file_test` | PASS | 0.00 s |
+
+The pre-build `ctest -N` listing emitted expected executable-not-found notices because the test binaries had not yet been built. It still enumerated all five registered tests; the subsequent build created all five executables, and the actual CTest execution passed 5/5.
+
+### Scope and conclusion
+
+- **PASS:** expanded standalone host-test suite at exact current source tip `ba54349`.
+- This stage compiled/tested the standalone host components only. It did not compile the game/SaveManager translation units, link or launch Shipwright, perform runtime SaveManager integration, access save files, modify source, or validate iOS/iPadOS.
+- This completes D-075 Stage 1 at the current C5 source tip. Stage 2 targeted syntax-only compilation is a separate approval gate; no Stage 2 work was started by this test.
