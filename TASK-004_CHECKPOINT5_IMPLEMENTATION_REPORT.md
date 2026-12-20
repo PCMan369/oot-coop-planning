@@ -1,7 +1,7 @@
 # TASK-004 Checkpoint 5 — implementation and review report
 
 **Date:** 2026-12-19  
-**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `ba543490519985e9929ac0e6e6f8bb104ea96de8`, 26 commits ahead and 0 behind the accepted Checkpoint 4 baseline (17 changed paths). Stages 1–3 passed at the previous source tip `7a730c5` (5/5 host tests, 29/29 syntax checks, full Linux build/link). Stage 4 is partially complete; an undismissable split-save warning was observed, and a two-line main-viewport mitigation at the new tip is awaiting compile/build/runtime verification. M2 uncertain-write warning and iOS/iPadOS validation remain unverified. No PR or merge exists.
+**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `ba543490519985e9929ac0e6e6f8bb104ea96de8`, 26 commits ahead and 0 behind the accepted Checkpoint 4 baseline (17 changed paths). Stages 1–3 passed at `7a730c5` (5/5 host tests, 29/29 syntax checks, full Linux build/link). At `ba54349`, the modal translation unit passed syntax-only compilation, the incremental Linux build/link passed, and the focused runtime retest confirmed the warning appears in the game window, OK dismisses it, and gameplay remains responsive. The M3b modal blocker is resolved. M2 uncertain-write warning and iOS/iPadOS validation remain unverified. C5 remains unaccepted; no PR or merge exists.
 
 ## Baseline and input package
 
@@ -398,3 +398,43 @@ This diagnosis is plausible from the separate-window symptom and viewport code, 
 The source branch now compares 26 commits ahead, 0 behind the accepted C4 baseline, across 17 changed paths. The new commit is a direct child of `7a730c5`.
 
 **Next gate:** obtain separate owner approval to syntax-compile and incrementally rebuild the updated source, then retest the split-warning modal in the isolated Stage 4 sandbox. Confirm that it stays in the game window and the OK button dismisses it. If it remains unresponsive, a deeper investigation may require changes to the shared libultraship GUI mouse-capture/input path; that is outside the current C5 boundary and must be approved separately. No C5 acceptance, PR, or merge is implied.
+
+
+## Owner-run modal fix verification — 2026-12-19
+
+**Source revision:** [`ba543490519985e9929ac0e6e6f8bb104ea96de8`](https://github.com/PCMan369/Shipwright/commit/ba543490519985e9929ac0e6e6f8bb104ea96de8)
+
+### Targeted syntax compilation
+
+- Reused the owner's existing full checkout at `~/Projects/Shipwright-C5-Stage2` and its existing `build-c5` CMake compile database.
+- The checkout was clean and advanced from detached `7a730c5` to the approved remote commit `ba54349`.
+- The exact project compiler command and flags for `soh/soh/SohGui/SohModals.cpp` were reused with `-fsyntax-only`.
+- **Result: PASS.** Log: `/tmp/c5-stage4-modal-syntax.log`.
+- This is a one-translation-unit syntax result at `ba54349`; it does not change the earlier Stage 2 29/29 result's source identity (`7a730c5`).
+
+### Incremental Linux build and link
+
+- **Platform:** CachyOS Linux rolling, x86_64, owner's MacBook.
+- **Tool versions:** CMake 4.5.2; Ninja 1.13.2; GCC/G++ 16.2.1 from the configured build.
+- Reused the same checkout and `build-c5`; no duplicate clone/build directory.
+- After restoring missing CMake/Ninja packages on the MacBook, `cmake --build "$BUILD" --parallel 2` completed successfully. CMake reconfigured because three generated custom-shader files were detected by the glob check. Configuration printed non-fatal messages for no exact matching Git tag and missing ImageMagick.
+- **Result: PASS — incremental build and link completed.**
+- Executable: `build-c5/soh/soh.elf`; size 912,567,688 bytes.
+- This verifies the Linux game build/link at the new source SHA. It does not validate iOS/iPadOS compilation or device behavior.
+
+### Focused runtime retest
+
+- Reused the updated executable and isolated Stage 4 `SHIP_HOME` sandbox.
+- Used only the existing synthetic split-save fixture; no real save was copied, opened, or written.
+- Owner confirmed the read-only split-save warning appeared in the game window (not a detached window), the **OK** button dismissed it, and the game remained responsive/playable afterward.
+- **Result: PASS for the M3b split-save startup-warning modal path on this Linux runtime.** The main-viewport assignment in `SohModals.cpp` resolves the previously observed undismissable modal in this tested environment.
+- The test script included hash-guarded removal of the synthetic fixture on exit. The owner did not provide the final terminal cleanup line; check that `stage4-sandbox/Save/file1.sav` is absent before future sandbox reuse.
+
+### Remaining boundaries
+
+- The M2 uncertain-write warning is still unverified; no artificial write failure was induced.
+- Migration remained default OFF and was not enabled.
+- Ordinary runtime split-slot writes remain disabled.
+- No iPad save or other real save was loaded or modified.
+- No iOS/iPadOS target compile or device-level save test was performed.
+- Stage 4's modal portion is now verified, but C5 remains WIP and unaccepted. No PR or merge has been created or authorized.
