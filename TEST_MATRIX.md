@@ -112,3 +112,24 @@ D-039's multi-participant WorldState merge is not implemented or tested by XP-SM
 ## Test data hygiene
 
 Use locally supplied, legally acquired game data. Do not commit ROMs, ROM-derived assets, or generated game archives to the planning repository or source-control history.
+
+
+## TASK-004 C5 closeout verification — 2026-12-20
+
+| ID | Scenario | Result | Evidence boundary |
+|---|---|---|---|
+| C5-HOST-01 | Expanded standalone codec/storage/write-gate/atomic-save suite at ba54349 | PASS, 5/5 | CachyOS Linux x86_64; BH-008. |
+| C5-COMP-01 | Targeted syntax-only compilation at ba54349 | PASS, 29/29 | GCC 16.2.1; three implementation units plus 26 selected consumers; BH-009. |
+| C5-BUILD-01 | Full Linux game build and link at ba54349 | PASS | Linux x86_64 only; BH-005. |
+| C5-RUNTIME-01 | M2 INDETERMINATE warning and same-session write refusal | PASS | One-shot sandbox-only directory-fsync error; not a power-loss test; BH-006. |
+| C5-RUNTIME-02 | Fresh-session slot reclassification and subsequent save | PASS | Disposable legacy save; BH-007. |
+| C5-RUNTIME-03 | Split-save startup warning appears in main game window and dismisses | PASS | Synthetic split fixture; migration OFF. |
+| C5-RUNTIME-04 | Two independent legacy slots load correctly | PASS | Slot 1 showed 17 rupees; Slot 2 showed 29 rupees. |
+| C5-RUNTIME-05 | Partial save preserves sibling sections and the other slot | PASS | Only Slot 1 sohStats changed; Slot 2 remained byte-identical. |
+| C5-RUNTIME-06 | New legacy slot creation, save, close, and reload | PASS | New Slot 2 retained the collected rupee; Slot 1 unchanged. |
+| C5-RUNTIME-07 | Legacy file-select copy preserves source and removes destination sidecars | PASS | Source and copied destination hashes matched the known fixture; destination sidecar sentinels removed. BH-011. |
+| C5-RUNTIME-08 | Legacy file-select erase and source-sidecar cleanup | NOT RUN | The in-game erase action was not performed; do not treat as a pass. |
+| C5-PLATFORM-01 | iOS/iPadOS target compilation and device save/runtime behavior | DEFERRED | Accepted C5 limitation under D-076. |
+| C5-MIGRATION-01 | Legacy-to-split migration in the game | NOT RUN / DEFERRED | Migration remained default-OFF; no normal save was migrated. |
+
+These results close C5 as a bounded owner-accepted milestone. They do not certify hardware/power-loss durability, C6 recovery, atomic split-copy, or copy/erase concurrency. Normal split-format runtime writes remain disabled.
