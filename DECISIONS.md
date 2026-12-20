@@ -1090,3 +1090,20 @@ The detailed process and gates are in TASK-005_EXECUTION_PLAN.md. Beginning plan
 Routine commands within an already approved stage do not require repeated confirmation. New source scope, major stage changes, or risks to real saves/data must be brought back to the owner.
 
 All D-076 boundaries remain in force: C6 is deferred until after core multiplayer and Enemy AI milestones; normal split-format runtime writes remain disabled; migration remains default-OFF; and iOS/iPadOS validation is not part of this first slice.
+
+## D-078 — TASK-005 G1 design approval and Phase B preparation
+
+**Status: G1 design approved; G2 implementation-scope approval pending**  
+**Date: 2026-12-20**
+
+The owner approves the Phase A design recommendations and directs Phase B to begin.
+
+1. Use one generic enemy-sync manager with shared identity/state handling and narrow opt-in actor adapters. Do not create a separate networking system for each enemy.
+2. Use a red Tektite in Death Mountain Trail (scene 96) as the first vertical slice. Record its exact room and actor-list index from the in-game debug actor listing; do not guess them.
+3. Use one area authority/single writer. The first proof keeps that authority connected while the second client joins, leaves, and re-enters. Seamless authority handoff is outside the first slice.
+4. Use the four-message family `ENEMY_STATE_REQUEST`, `ENEMY_STATE_SNAPSHOT`, `ENEMY_DAMAGE_REQUEST`, and `ENEMY_STATE_UPDATE`, with sequenced/idempotent updates and session-only late-join snapshots.
+5. Use accepted C5 Shipwright SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8` as the base for `task-005-shared-enemy-ai`.
+
+The remote task branch was created at the exact approved base SHA. This records G1 approval and authorizes preparation of the bounded Phase B implementation scope. It does not by itself authorize Shipwright source edits: G2 approval of the named branch/base and bounded scope is still required before implementation starts.
+
+All D-076 limits remain in force: no C6 work, no normal split-format runtime writes, no migration, no persistent enemy state, no iOS/iPadOS qualification, and no PR or merge.
