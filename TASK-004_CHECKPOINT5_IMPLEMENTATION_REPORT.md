@@ -1,7 +1,7 @@
 # TASK-004 Checkpoint 5 — implementation and review report
 
 **Date:** 2026-12-19  
-**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`, 25 commits ahead of the accepted Checkpoint 4 baseline. Stage 1 host tests passed 5/5, Stage 2 syntax-only compilation passed 29/29, and Stage 3 full Linux game build/link succeeded. M2/M3b runtime behavior remains unverified. No PR or merge exists.
+**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `ba543490519985e9929ac0e6e6f8bb104ea96de8`, 26 commits ahead and 0 behind the accepted Checkpoint 4 baseline (17 changed paths). Stages 1–3 passed at the previous source tip `7a730c5` (5/5 host tests, 29/29 syntax checks, full Linux build/link). Stage 4 is partially complete; an undismissable split-save warning was observed, and a two-line main-viewport mitigation at the new tip is awaiting compile/build/runtime verification. M2 uncertain-write warning and iOS/iPadOS validation remain unverified. No PR or merge exists.
 
 ## Baseline and input package
 
@@ -378,3 +378,23 @@ Source inspection shows that `QueueSplitSaveReadOnlyWarning` enqueues the warnin
 ### Stage 4 result and next action
 
 Stage 4 is **partially complete, not a full pass**. Linux launch/startup, Dev Tools setting presence/default, tooltip, and split-format detection passed. Modal dismissal/game input did not pass and must be diagnosed before Stage 4 can be closed. C5 remains unaccepted. The next action is a scoped investigation of the M3b modal/input issue; any source modification and replacement build must use a new exact SHA and stay within C5 scope. No PR or merge has been authorized.
+
+
+## M3b separate-window investigation and narrow mitigation — 2026-12-19
+
+**New source commit:** [`ba543490519985e9929ac0e6e6f8bb104ea96de8`](https://github.com/PCMan369/Shipwright/commit/ba543490519985e9929ac0e6e6f8bb104ea96de8)
+
+The owner added that the split-save read-only warning appeared as a separate window from the game. Inspection found:
+
+- The Linux `Fast3dGui::SupportsViewports()` path returns true except under Gamescope.
+- `Gui::Init()` enables ImGui multi-viewports by default when the backend supports them, unless the `CVAR_ENABLE_MULTI_VIEWPORTS` CVar is disabled.
+- `SohModalWindow::DrawElement()` positioned the popup using the main viewport center but did not explicitly assign the popup to that viewport.
+- The ordinary modal button code does call `ImGui::CloseCurrentPopup()` and removes the active modal after a button click. No intentional restart-only behavior is implemented.
+
+**Narrow mitigation committed:** `soh/soh/SohGui/SohModals.cpp` now calls `ImGui::SetNextWindowViewport(ImGui::GetMainViewport()->ID)` immediately before setting the modal position and opening it. The change adds two lines and keeps the modal hosted in the main game viewport when desktop multi-viewports are enabled. No libultraship or save-system code changed.
+
+This diagnosis is plausible from the separate-window symptom and viewport code, but the mitigation is **not yet confirmed**. The new commit has not been syntax-compiled, rebuilt, or runtime-tested. The earlier host tests, syntax checks, and full Linux build were performed at `7a730c5` and do not certify the new source tip.
+
+The source branch now compares 26 commits ahead, 0 behind the accepted C4 baseline, across 17 changed paths. The new commit is a direct child of `7a730c5`.
+
+**Next gate:** obtain separate owner approval to syntax-compile and incrementally rebuild the updated source, then retest the split-warning modal in the isolated Stage 4 sandbox. Confirm that it stays in the game window and the OK button dismisses it. If it remains unresponsive, a deeper investigation may require changes to the shared libultraship GUI mouse-capture/input path; that is outside the current C5 boundary and must be approved separately. No C5 acceptance, PR, or merge is implied.
