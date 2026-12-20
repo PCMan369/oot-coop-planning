@@ -4,7 +4,7 @@
 
 ## Active task — TASK-004 Checkpoint 5: SaveManager split-save integration
 
-**Status: IN PROGRESS — Stages 1–3 passed at `7a730c5`; at `ba54349`, the modal translation unit passed targeted syntax compilation, the incremental Linux build/link passed, and the M3b startup-warning modal passed its focused runtime retest. The M2 uncertain-write warning and same-session fail-closed behavior have now also passed an owner-run Linux runtime test at `ba543490519985e9929ac0e6e6f8bb104ea96de8` using a disposable iPad-originated legacy save and a one-shot sandbox-only directory-`fsync` failure. iOS/iPadOS validation, broader runtime save/load/copy/erase coverage, and C5 owner acceptance remain outstanding; C5 is not accepted.**
+**Status: IN PROGRESS — D-075 Stages 1–3 passed at exact source SHA ba543490519985e9929ac0e6e6f8bb104ea96de8; the current-tip expanded host suite passed 5/5, targeted syntax compilation passed 29/29, and the Linux full build/link passed. Stage 4 Linux runtime checks have verified the M3b startup warning, M2 INDETERMINATE warning/fail-closed behavior and fresh-session reclassification, independent loading of two legacy slots, partial-save sibling/slot preservation, and new-slot creation/save/reload. The disposable legacy copy/erase test is prepared but not yet run. iOS/iPadOS target validation, final C5 owner review/acceptance, and the remaining copy/erase runtime checks remain outstanding; C5 is not accepted.**
 
 ### Source identity and authorization
 
@@ -23,7 +23,7 @@ C5 remains limited to the approved SaveManager split-writer, synchronous commit/
 - Preserve the current schema/mask. Do not implement D-039 merge behavior or A9 fields.
 - Do not modify Anchor relay/network/protocol, HarkinianPad, libultraship, gameplay hooks, or unrelated files.
 - C6 recovery/durability and expanded recovery testing remain separately unauthorized.
-- Do not start a full game build, link, launch, or runtime integration test without separate owner approval.
+- The separately approved Linux full build/link and Stage 4 runtime checks are recorded below. Any additional build, launch, or runtime scope remains subject to the D-075 stage gates; these completed checks are not blanket authorization.
 - Do not create a PR or merge without explicit owner approval.
 
 ### Review resolution and acceptance checklist
@@ -45,6 +45,11 @@ C5 remains limited to the approved SaveManager split-writer, synchronous commit/
 - [x] Rerun expanded standalone host suite at exact current source tip `ba543490519985e9929ac0e6e6f8bb104ea96de8` on CachyOS/Linux: all five host tests built and passed (5/5) on 2026-12-20; see the current-tip Stage 1 record below.
 - [x] Stage 2 targeted syntax-only compilation passed **29/29** at exact source tip `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0` using the real CMake compile database and GCC 16.2.1 on CachyOS Linux. No object files or game binary were produced.
 - [x] Rerun Stage 2 targeted syntax-only compilation at exact current source tip `ba543490519985e9929ac0e6e6f8bb104ea96de8` on CachyOS/Linux: 29/29 selected translation units passed using the real project compile commands and `-fsyntax-only`; no objects were generated and the source checkout remained clean. See the current-tip Stage 2 record below.
+- [x] Stage 3 full Linux build and link passed at ba54349; the existing build-c5 checkout/build directory was reused.
+- [x] Stage 4 Linux M3b startup-warning modal retest passed at ba54349; the warning stayed in the main game window, OK dismissed it, and gameplay remained responsive.
+- [x] Stage 4 Linux M2 uncertain-write warning/fail-closed and fresh-session reclassification checks passed at ba54349 using a disposable legacy save and a one-shot sandbox-only directory-fsync failure.
+- [x] Stage 4 Linux legacy runtime checks: two independent legacy slots loaded with expected rupee values; an entrance-discovery partial save changed only Slot 1 sohStats and left Slot 2 byte-identical; new Slot 2 creation, manual save, close, and reload succeeded with Slot 1 unchanged.
+- [ ] Finish the isolated legacy copy and erase runtime checks; the dedicated disposable sandbox is prepared, but the in-game copy/erase actions and post-operation disk checks have not yet occurred.
 - [ ] Record owner-run results and obtain owner acceptance before treating C5 as complete.
 
 ### Latest verified evidence
@@ -68,11 +73,11 @@ Follow-up implementation commits:
 
 ### Priority and deferred work
 
-**Immediate priority:** M2 and M3b user-facing behavior, including fresh-session reclassification and recovery after an INDETERMINATE write, are now verified on the tested CachyOS/Linux runtime at `ba54349`. Assess the remaining platform/runtime gaps and playable-build path without expanding into C6, following the staged approvals in D-075. The owner explicitly prefers practical play/testing feedback over resolving speculative save-sharing concerns in advance.
+**Immediate priority:** finish the in-progress disposable legacy copy/erase runtime check at ba54349. The Linux runtime checks have already demonstrated independent loading of two legacy slots (17 and 29 rupees), partial-save preservation (sohStats alone changed in Slot 1; Slot 2 remained byte-identical), and new-slot creation/manual-save/reload persistence. M2 and M3b Linux UI/fail-closed checks are also recorded as passed. After copy/erase, consolidate the evidence for final C5 owner review; keep iOS/iPadOS validation gaps and C5 acceptance explicit, and do not expand into C6.
 
 **Deferred from Claude's re-review:** correct the host-only writer's `world.revision` increment semantics against RFC-001; add SaveManager-level M2 policy coverage; add split-copy identity and erase-versus-queued-save race tests; clarify/revisit migration backup-created-but-verification-failed retry handling; confirm update semantics for split-only `completion` and `gsConsumed`; and assess the cost of deep-copying the full JSON save block during mutation. These are recorded for later, not immediate blockers to the M2/M3b warning work unless implementation exposes a direct dependency.
 
-**Next exact action:** continue the owner-directed Linux runtime checks at exact source SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8`, beginning with a read-only audit and isolated two-slot/partial-save test design. The existing exact-tip Linux executable was already built/linked and launched for the prior M2/M3b runtime checks; do not rebuild unless a concrete reason appears. Use disposable save copies only, keep migration OFF and normal split-format runtime writes disabled, and stop before any copy/erase operation until its fixture and expected behavior are checked. iOS/iPadOS compilation/device behavior remains unverified; C5 remains unaccepted. The narrow M2 fresh-session reclassification/recovery check is complete. Remaining boundaries: migration stays OFF; normal runtime split writes stay disabled; iOS/iPadOS target compilation/device behavior and broader runtime save/load/copy/erase coverage remain unverified; C5 is not accepted. C5 acceptance and PR/merge remain separate owner decisions. The owner clarified on 2026-12-19 that routine commands/tests run on their PC do not need a separate approval prompt when they choose to run the provided command; continue to seek explicit direction before major source changes, scope expansions, C5 acceptance, PR creation, or merge.
+**Next exact action:** complete the already-prepared stage4-legacy-copyerase-sandbox test using only its disposable files: copy Slot 1 to Slot 2 through the in-game file-select UI, then verify the source save is unchanged, the destination matches the copied legacy content, and destination sidecars are removed; afterward erase only the disposable copied Slot 2 and verify its main file and sidecars are removed while Slot 1 remains intact. Do not erase the original downloaded fixture or touch either earlier test sandbox. Migration has not been invoked and remains default-OFF; ordinary runtime split-format writes remain disabled. Once copy/erase is complete, perform the final C5 evidence/diff review and ask the owner for explicit C5 acceptance. iOS/iPadOS target compilation and device behavior remain unverified; C5 acceptance and PR/merge remain separate owner decisions. C6 remains unauthorized.
 
 ---
 
@@ -305,3 +310,45 @@ The branch now compares **26 commits ahead, 0 behind** the accepted C4 baseline,
 - **Result: 29/29 PASS, 0 failures.** The implementation sources and all selected C/C++ consumers passed. Full compiler output is at `/tmp/c5-stage2-syntax-current.log`.
 - **Scope:** syntax-only compilation. No object files, game binary, link, launch, save-file operations, or source changes.
 - This completes the current-tip D-075 Stage 2 rerun. Runtime testing continues separately; iOS/iPadOS target compilation/device behavior remains unverified.
+
+
+---
+
+## Owner-run Stage 4 legacy-slot runtime verification — 2026-12-20
+
+**Exact source revision:** ba543490519985e9929ac0e6e6f8bb104ea96de8  
+**Platform / executable:** CachyOS Linux x86_64; reused ~/Projects/Shipwright-C5-Stage2/build-c5/soh/soh.elf. No rebuild or source edits were made for these tests. All runtime save files were disposable copies under separate SHIP_HOME sandboxes.
+
+### Two-slot independent load and partial-save preservation — PASS
+
+- The owner loaded Slot 1 and Slot 2 independently from the isolated stage4-multislot-sandbox. Both reached gameplay and displayed their distinctive expected rupee values: Slot 1 = **17**, Slot 2 = **29**.
+- Baseline Slot 1 SHA-256: 84c267765386325ca3cea0b0296e1be4f7428650618aff20bbf4598fffd397b4.
+- Baseline Slot 2 SHA-256: fda375055aab2127a241fd71ccc516015af1438c40c7cbf9d105b51f00761c88.
+- With Slot 1 active, the owner used the Instant Age Change → Change Age enhancement, which triggered the entrance-discovery partial-save path. The owner confirmed the age change worked in-game.
+- After normal shutdown, Slot 1's SHA-256 was 576c75b43ee0e59fe706d96469155d72f1cafaf9908275e99619448ef52d79cc. Section-level comparison showed **only sohStats changed**; no section was added or removed.
+- Slot 2 retained its original SHA-256 fda375055aab2127a241fd71ccc516015af1438c40c7cbf9d105b51f00761c88, byte-for-byte unchanged.
+- **Result:** PASS for independent legacy-slot loading, intended partial section update, sibling-section preservation, and cross-slot isolation on this Linux runtime.
+
+### New-slot creation, save and reload — PASS
+
+- A separate stage4-newslot-sandbox was created from the prior disposable sandbox. Slot 1 was retained at SHA-256 576c75b43ee0e59fe706d96469155d72f1cafaf9908275e99619448ef52d79cc; Slot 2 was deliberately absent before launch.
+- The owner selected Slot 2, started a new game, collected a rupee, used the normal in-game save, exited, then loaded Slot 2 again. The owner confirmed the collected rupee remained present after reload.
+- Post-test Slot 1 remained unchanged at SHA-256 576c75b43ee0e59fe706d96469155d72f1cafaf9908275e99619448ef52d79cc.
+- New Slot 2 exists as valid JSON, 43,648 bytes, with the expected five sections: base, hintTrackerData, itemTrackerData, sohStats, and trackerData. SHA-256: 3ea7d269c1daece1ef5a8e1205cb845a86242c92a208a6c05ba2f88a86681119.
+- The save directory contained file1.sav, file2.sav, and global.sav.
+- **Result:** PASS for legacy new-slot creation, save persistence, reload, and preservation of the other slot on this Linux runtime.
+
+### Legacy copy/erase test preparation — NOT YET EXECUTED
+
+- The owner created a fresh stage4-legacy-copyerase-sandbox; no previous sandbox was reused or overwritten.
+- The known-good iPad-originated legacy fixture at ~/Downloads/c5-m2-ipad-source.sav was verified at SHA-256 f51e2d664438aaccce70d383822488ec92304eeabfb75a5ff0e72970a3ac9869 and copied to disposable Slot 1 with the same SHA-256.
+- Slot 2 was absent. Six disposable 27-byte sidecar sentinels were created: .temp, .prev, and .pre-split.bak for each slot. These are test sentinels, not valid recovery saves.
+- No in-game copy or erase action has been performed yet. Copy verification and erase verification remain pending.
+- The copied legacy fixture is used only in this sandbox. The original under ~/Downloads is not a test target and must remain untouched.
+
+### Scope and limitations
+
+- These tests exercised **legacy-format** runtime slots. They do not enable or exercise ordinary split-format runtime writes.
+- Migration was not invoked; the migration control remains default-OFF. The setup grep found no explicit SplitSaveMigration key in this sandbox's config.
+- The tests do not establish actual power-loss or hardware durability, iOS/iPadOS target compilation/device behavior, or C6 copy/erase concurrency and recovery guarantees.
+- The game executable and source checkout were not rebuilt or modified for this runtime group. C5 remains IN PROGRESS / NOT ACCEPTED until the remaining runtime work and final owner review are complete.
