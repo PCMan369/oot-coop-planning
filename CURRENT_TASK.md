@@ -11,7 +11,7 @@
 - Planning repository: `PCMan369/oot-coop-planning`, branch `main`.
 - Source repository: [`PCMan369/Shipwright`](https://github.com/PCMan369/Shipwright), branch `task-004-split-save`.
 - Accepted Checkpoint 4 baseline: `477696e33992be6fd1ae50c1c72e47cd55c8d488`.
-- Current C5 source tip: `4c6d39847ec64d226567764f2b228fe1cf14e6eb` (17 commits ahead, 0 behind the accepted baseline; 13 changed paths).
+- Current C5 source tip: `185291d8dc9606ed98cf176a67946f59badc182b` (19 commits ahead, 0 behind the accepted baseline; 13 changed paths).
 - C5 implementation was explicitly authorized by the owner on 2026-12-15. See [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md) and D-036/D-040–D-052 in [DECISIONS.md](DECISIONS.md).
 
 ### Scope and hard boundaries
@@ -44,9 +44,9 @@ C5 remains limited to the approved SaveManager split-writer, synchronous commit/
 
 - **Previous standalone host tests:** 4/4 passed at source revision `63388ae9ebfad9a675e8691e772124c80cd6a794` (codec golden, slot golden, write gate, atomic file). These do not compile or exercise SaveManager integration.
 - **Previous targeted syntax compile:** 28/28 selected translation units passed at earlier source revision `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`, using generated project compile commands and GCC 16.2.1. This included `SaveManager.cpp`, `AtomicSaveFile.cpp`, and direct `SaveManager.h` consumers.
-- **New coverage added but not yet run:** `save_file_storage_test` now covers M1/L2 cache failure and rollback, partial sibling preservation, L3 invalid metadata rejection before replacement, host-only full/partial split candidate construction and identity/sibling preservation, M2 typed legacy-write behavior through the verified writer, and L1 valid older-backup reuse plus invalid-backup refusal. The standalone suite now has five tests when configured with `OOT_GOLDEN_DIR`.
+- **New coverage added but not yet run:** `save_file_storage_test` now covers M1/L2 cache failure and rollback, partial sibling preservation, L3 invalid metadata rejection for both legacy and split candidates before replacement, host-only full/partial split candidate construction and identity/sibling preservation, M2 typed INDETERMINATE behavior for a legacy replacement, and L1 valid older-backup reuse plus invalid-backup refusal. The standalone suite now has five tests when configured with `OOT_GOLDEN_DIR`.
 - `SaveFileStorage.cpp` is included in both the standalone host target and the game source list. No object generation, linking, full-game build, or runtime integration was performed for the new source changes.
-- The new host test and syntax compile have **not** yet been run at `4c6d398`. No new CI status checks are present for that commit.
+- The new host test and syntax compile have **not** yet been run at `185291d`. No new CI status checks are present for that commit.
 - [TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md](TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md) and [BUILD_HISTORY.md](BUILD_HISTORY.md) contain detailed implementation and test evidence.
 
 ### Latest checkpoint — 2026-12-19
@@ -56,7 +56,7 @@ Claude's review was performed against `5b0a22d`, before the follow-up source com
 Follow-up implementation commits:
 - `80925eca0caa8a28bd71091965cfd663adece4be` — transactional cache operations, host-testable storage/migration validation, metadata validation and isolated split candidate writer/tests.
 - `51fb1ebe18fd4be16d1ca844b3e679879a5f4553` — adds the storage source to the game target, removes an unused helper, adds the slot-count assertion and lock-order documentation.
-- `4c6d39847ec64d226567764f2b228fe1cf14e6eb` — preserves split-only campaign metadata in the host writer and extends its regression tests.
+- `185291d8dc9606ed98cf176a67946f59badc182b` — preserves split-only campaign metadata in the host writer and extends its regression tests.
 
 ### Blockers and next action
 
