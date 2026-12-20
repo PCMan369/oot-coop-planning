@@ -999,3 +999,37 @@ The owner approves the proposed M2 and M3b dispositions from Claude's C5 re-revi
 - L4 platform durability and L6 startup orphan cleanup remain outside C5 and under their existing later-stage scope. Do not start C6 or broaden runtime split-save writing under this decision.
 
 This decision approves the M2/M3b policy and changes the immediate priority. It does not certify implementation correctness, accept C5, authorize C6, authorize a full game build/link/launch/runtime integration test, or authorize a PR or merge. Build and runtime verification must be separately and explicitly authorized where the existing task boundary requires it.
+
+
+## D-075 — Staged approval and evidence threshold for the C5 playable-build path
+
+**Status: Owner direction confirmed**  
+**Date: 2026-12-19**
+
+The owner confirms that the project should continue through the planned verification path rather than stopping at static/theoretical review. This is not blanket authorization for every build or runtime activity. Request the owner's explicit approval at each main stage before beginning it.
+
+### 1. Evidence threshold for fixing findings
+
+- Fix a finding when evidence shows it is a definite blocker to the next planned step or to the intended playable path, such as a reproducible compile/build failure or a confirmed save/load behavior that prevents safe use.
+- Log and defer findings that are theoretical, conditional, speculative, or not yet supported by a reproduction or direct evidence. Do not let those concerns expand the immediate task or hold up progress by default.
+- If a finding is uncertain but proceeding could put real save data at risk, stop and explain the risk before testing against real saves. Use disposable copies/sanitized fixtures where applicable.
+- A confirmed issue that requires work outside the approved C5/M2/M3b scope is a reason to ask for a separate decision, not permission to silently broaden scope.
+
+### 2. Main-stage approval gates
+
+After M2/M3b implementation and source review, request approval separately before each of these stages:
+
+1. Run the expanded standalone host-test suite at the exact current source tip.
+2. Run the targeted syntax-only compilation at that same source tip, including SaveFileStorage.cpp and the selected SaveManager consumers.
+3. Perform a full game build and link. This remains outside the existing host-only authorization and requires explicit approval.
+4. Launch the resulting build and run the planned limited runtime/playability checks. This requires explicit approval after the build succeeds; do not treat build approval as launch/runtime approval.
+5. Review the results and ask for explicit owner acceptance of C5. Do not mark C5 accepted based only on tests passing or on this procedural decision.
+6. Ask separately before creating a PR and separately before merging, if those actions are later proposed.
+
+At each gate, report the exact source revision, what the stage will do, known risks/limitations, and what would count as a blocker. Do not advance to the next main stage until its approval is given. If a stage reveals a definite blocker, fix only the in-scope issue and return with the updated evidence; ask again before resuming a later stage when the change materially affects that stage's approval basis.
+
+### 3. Boundaries unchanged
+
+- C6 remains unauthorized. This decision does not enable normal runtime split-save writes, recovery work, platform durability certification, or any Anchor/gameplay/network work.
+- The M2 and M3b policies remain as recorded in D-074 and are approved for implementation but not owner-verified.
+- The goal is to reach a playable build efficiently and use practical testing to drive subsequent fixes, not to complete every theoretical save-sharing/recovery concern first.
