@@ -4,13 +4,13 @@
 
 ## Active task — TASK-005: Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: PHASE A READ-ONLY SOURCE AUDIT COMPLETE; G1 DESIGN APPROVAL PENDING — D-076/D-077. No TASK-005 source implementation, protocol change, build, or runtime test has started.**
+**Status: G1 DESIGN APPROVED; PHASE B SCOPE PREPARED; G2 IMPLEMENTATION APPROVAL PENDING — D-078. The remote task branch exists at the approved base; no Shipwright source files have been changed.**
 
 ### Objective
 
 Build a focused co-op ordinary-enemy feature so multiple players observe and interact with one logical enemy instance, including spawn/despawn, health/damage, death, authority, and area entry/exit behavior.
 
-Task plan: [TASK-005_SHARED_ENEMY_AI.md](TASK-005_SHARED_ENEMY_AI.md). Execution workflow: [TASK-005_EXECUTION_PLAN.md](TASK-005_EXECUTION_PLAN.md). Phase A audit and vertical-slice proposal: [TASK-005_SOURCE_AUDIT_REPORT.md](TASK-005_SOURCE_AUDIT_REPORT.md). Roadmap alignment: Phase 6, Shared Ordinary Enemies.
+Task plan: [TASK-005_SHARED_ENEMY_AI.md](TASK-005_SHARED_ENEMY_AI.md). Execution workflow: [TASK-005_EXECUTION_PLAN.md](TASK-005_EXECUTION_PLAN.md). Phase A audit: [TASK-005_SOURCE_AUDIT_REPORT.md](TASK-005_SOURCE_AUDIT_REPORT.md). Bounded Phase B scope for G2: [TASK-005_IMPLEMENTATION_SCOPE.md](TASK-005_IMPLEMENTATION_SCOPE.md). Roadmap alignment: Phase 6, Shared Ordinary Enemies.
 
 ### Phase A outcome
 
@@ -23,9 +23,13 @@ Task plan: [TASK-005_SHARED_ENEMY_AI.md](TASK-005_SHARED_ENEMY_AI.md). Execution
 - Proposed session-only enemy snapshots/tombstones and sequenced damage/state events. Do not reuse UPDATE_TEAM_STATE for enemy state; it merges SaveContext/player-owned fields.
 - Full findings, source paths, protocol sketch, candidate comparison, limits, and G1 decisions are in the Phase A report.
 
+### Phase A / G1 outcome
+
+The owner approved the five G1 design items under D-078. Remote Shipwright branch [task-005-shared-enemy-ai](https://github.com/PCMan369/Shipwright/tree/task-005-shared-enemy-ai) was created at exact base SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8`.
+
 ### Immediate next action
 
-Owner reviews [TASK-005_SOURCE_AUDIT_REPORT.md](TASK-005_SOURCE_AUDIT_REPORT.md) and approves or revises the five G1 items listed there: generic core/adapter architecture, first enemy/area, area authority model, packet/snapshot contract, and accepted C5 source base. No source edits, branch creation, protocol changes, builds, or runtime tests until G1 is approved.
+Owner reviews [TASK-005_IMPLEMENTATION_SCOPE.md](TASK-005_IMPLEMENTATION_SCOPE.md) and approves or revises the bounded G2 implementation scope. No Shipwright source edits begin until G2 approval. The owner's local working tree has not been inspected; before fetching/checking out the remote task branch, verify the local C5 checkout is clean and its submodules are at the recorded pins.
 
 ### Active boundaries
 
