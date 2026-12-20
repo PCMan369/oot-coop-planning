@@ -2,6 +2,14 @@
 
 This is an ordering proposal based on the confirmed decisions and current repository audit. It is not authorization to begin every phase without review.
 
+## Latest development direction — C5 accepted; Enemy AI is next (2026-12-20)
+
+TASK-004 C5 is accepted under D-076 at Shipwright ba543490519985e9929ac0e6e6f8bb104ea96de8, with the platform, migration, and erase-test limitations recorded in TASK-004_CHECKPOINT5_FINAL_REVIEW.md. The owner has chosen to stop expanding save-system validation for now and move into gameplay development.
+
+The next task is TASK-005, Shared Ordinary Enemy Behavior (Enemy AI), aligned with Phase 6 below. Start with a source audit and a small two-client vertical slice using existing developer tools.
+
+C6 is deferred—not canceled—until after both core multiplayer and Enemy AI feature milestones are built. While C6 is deferred, normal split-format runtime writes remain disabled and migration remains default-OFF. Do not bypass this boundary from gameplay code.
+
 ## Latest planning checkpoint — D-039 field merge contract consolidated (2026-12-15)
 
 The paper-only D-039 planning checkpoint is complete. [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md) consolidates the approved merge rules and identifies the remaining source/schema gates. No implementation was started. The existing proposed sequence remains: TASK-004 Checkpoints 5/6 first (separate authorization required), then the smallest gameplay-hook spike, then network/relay and fixed-primary work; D-039 merge-engine implementation follows its claim/schema/area/milestone prerequisites and requires its own authorization.
