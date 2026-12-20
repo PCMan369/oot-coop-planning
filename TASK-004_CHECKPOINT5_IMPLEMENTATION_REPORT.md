@@ -229,3 +229,12 @@ C6, normal runtime split-save writes, platform durability certification, and Anc
 No tests or builds were run for d0de5602103cac1f884f7c0fd198e82e21bb34e4. Specifically, the expanded standalone host suite, targeted syntax-only compile, full game build/link, launch, and runtime/playability checks remain outstanding. The old 4/4 host test and 28/28 syntax compile results apply only to their earlier recorded SHAs, not this revision.
 
 **Next gate:** request explicit owner approval under D-075 to run the expanded standalone host-test suite at exact source revision d0de5602103cac1f884f7c0fd198e82e21bb34e4. Ask separately before the syntax-only compile and every later major stage.
+
+
+### Additional source-review note — M2 platform scope
+
+The source review confirmed M2 end-to-end wiring for the supported desktop atomic-write path (POSIX/Windows): asynchronous and synchronous INDETERMINATE results set the slot to invalid/damaged under saveMtx, do not publish new metadata or success hooks, and queue the uncertain-save popup for game-thread display.
+
+A known exception remains in the existing Switch/Wii U legacy-write path. When WriteFileSafely reports success, the code labels the outcome INDETERMINATE because durability is not verified, but the legacyPlatformWriteSucceeded special case still publishes metadata and skips the M2 warning/fail-closed status. This preserves the existing D-006 path and its no-durability-claim limitation. M2 is therefore implemented for the current CachyOS/Linux desktop target, not universal across Switch/Wii U. Do not claim cross-platform M2 parity without revisiting this separate platform path.
+
+This is a source-level finding only. No platform build or runtime check was run. It is not a blocker to the current Linux playable-build path.
