@@ -1107,3 +1107,13 @@ The owner approves the Phase A design recommendations and directs Phase B to beg
 The remote task branch was created at the exact approved base SHA. This records G1 approval and authorizes preparation of the bounded Phase B implementation scope. It does not by itself authorize Shipwright source edits: G2 approval of the named branch/base and bounded scope is still required before implementation starts.
 
 All D-076 limits remain in force: no C6 work, no normal split-format runtime writes, no migration, no persistent enemy state, no iOS/iPadOS qualification, and no PR or merge.
+
+
+## D-079 — TASK-005 Phase B implementation authorized
+
+**Status: Confirmed**  
+**Date: 2026-12-20**
+
+After approving the G1 design under D-078, the owner directed: "Begin phase B." This authorizes the bounded initial implementation of the shared red-Tektite vertical slice on `task-005-shared-enemy-ai`, based on accepted C5 SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8`.
+
+The implementation remains limited to one shared ordinary-enemy slice, session-only state, and local player drops/inventory. This authorization does **not** authorize formal full builds, runtime/two-client testing, C6 work, iOS/iPadOS qualification, a PR, or merge. Those remain gated by independent source review and the later test approvals.
