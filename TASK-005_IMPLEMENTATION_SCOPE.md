@@ -1,6 +1,6 @@
 # TASK-005 — Phase B bounded implementation scope
 
-**Status:** Initial implementation committed; frozen for independent Claude review. No build or runtime test has been run.  
+**Status:** First review fixes committed; frozen at fb6a518de6be7755c55a2c95da8d7e2cc79a0cd0 for independent Claude review. Focused host protocol test: 1/1 passed (45 assertions). No Shipwright game build or runtime test has been run.  
 **Date:** 2026-12-20  
 **Design authority:** G1 approved by the owner on 2026-12-20.  
 **Source base:** `ba543490519985e9929ac0e6e6f8bb104ea96de8`  
@@ -17,7 +17,7 @@ The first slice is one shared **red Tektite** in Death Mountain Trail (scene 96)
 - If Player B leaves and returns while Player A remains in the area, B sees the same live or defeated enemy state.
 - Single-player behavior remains unchanged when Anchor co-op is inactive.
 
-The exact test room and static actor-list index will be recorded from the in-game debug actor listing before runtime testing. They will not be guessed from the scene number.
+The exact test room and static actor-list index will be recorded from the in-game debug actor listing before runtime testing. They will not be guessed from the scene number. Sync stays inactive until both TestTektiteRoom and TestTektiteActorListIndex are configured to the observed values.
 
 ## 2. Approved architecture boundary
 
@@ -25,6 +25,7 @@ The exact test room and static actor-list index will be recorded from the in-gam
 - One common identity/lifecycle registry using ObjectExtension metadata; do not change the raw `Actor` structure layout.
 - One narrow red-Tektite adapter for the actor-specific state needed to mirror its movement, action, hit reaction, and death.
 - The area authority is the only client that advances authoritative Tektite AI and accepts damage outcomes. Other clients mirror its state.
+- Initial authority discovery uses a team request exchange before a 90-frame no-response claim. Once selected, authority remains sticky for that area session; there is no seamless authority handoff.
 - The initial two-client proof keeps the selected authority connected while the other player joins, leaves, and re-enters. Seamless authority handoff is not part of this slice; if the authority leaves, continuity is not guaranteed.
 - Actor/game state changes and packet handlers run on the game thread. Do not read or mutate live Actor state from the network thread.
 
@@ -42,7 +43,7 @@ Every message is bound to the exact team, session/area, and enemy identity. The 
 ## 4. Enemy identity and limits
 
 - First support is for statically placed red Tektites in the selected scene/room.
-- Static identity includes the session/area key, actor-list index, actor ID, and actor params.
+- Static identity includes the session/area key, actor-list index, actor ID, and actor params. The first slice requires the exact room and actor-list index via TestTektiteRoom and TestTektiteActorListIndex; unset values disable synchronization.
 - Dynamic/child-spawned enemies and blue Tektites are excluded from the first slice.
 - Keep defeated instances as session-only tombstones while the shared area encounter remains active. No SaveContext writes or persistent enemy world state.
 
@@ -56,7 +57,8 @@ Keep the diff to the smallest practical set, expected to be:
 - A single `EnemySyncManager` header/source pair under `soh/soh/Network/Anchor/`
 - One focused packet implementation under `soh/soh/Network/Anchor/Packets/` (or split only if it materially improves clarity)
 - `soh/src/overlays/actors/ovl_En_Tite/z_en_tite.c` and `.h` for the narrow adapter
-- Focused tests for pure identity, sequence, duplicate-request, tombstone, and stale-area logic, using the existing test setup where practical.
+- soh/soh/Network/Anchor/EnemySyncProtocol.h for reusable pure protocol checks.
+- enemy_sync_tests/CMakeLists.txt and enemy_sync_tests/tests/EnemySyncProtocolTest.cpp for standalone host tests of identity, area/pinned room, authority, sequence, duplicate request, and tombstone logic.
 
 Avoid changing `z64actor.h`, creating a new test framework, or adding a broad generic actor framework. The existing client-version check should be moved off the network-thread map-read path only if needed to safely process the new messages; do not turn this slice into a broad Anchor thread-safety rewrite.
 
@@ -73,7 +75,7 @@ Use EAI-01 through EAI-08 from the Phase A audit:
 - EAI-07: B leaves/re-enters while authority A stays; no duplicate or resurrection.
 - EAI-08: transition/unload does not apply old state to a later actor or leave stale actor references.
 
-Host-test the state/identity logic where possible. Formal full build and two-client runtime tests remain behind G4/G5 and are not authorized by G2 alone.
+Focused host protocol tests passed: 1/1 CTest test, 45 assertions, using GNU C++ 14.2.0. This does not compile the Shipwright game target or the new manager/Tektite adapter. Formal full build and two-client runtime tests remain behind G4/G5 and are not authorized by Phase B.
 
 ## 7. Explicit exclusions and stop conditions
 
