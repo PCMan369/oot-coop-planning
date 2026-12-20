@@ -120,7 +120,7 @@ Use locally supplied, legally acquired game data. Do not commit ROMs, ROM-derive
 |---|---|---|---|
 | C5-HOST-01 | Expanded standalone codec/storage/write-gate/atomic-save suite at ba54349 | PASS, 5/5 | CachyOS Linux x86_64; BH-008. |
 | C5-COMP-01 | Targeted syntax-only compilation at ba54349 | PASS, 29/29 | GCC 16.2.1; three implementation units plus 26 selected consumers; BH-009. |
-| C5-BUILD-01 | Full Linux game build and link at ba54349 | PASS | Linux x86_64 only; BH-005. |
+| C5-BUILD-01 | Full Linux game build/link at 7a730c5, followed by current-tip incremental rebuild/relink at ba54349 | PASS | Linux x86_64 only; the final changed modal translation unit was also syntax-checked at ba54349; BH-005. |
 | C5-RUNTIME-01 | M2 INDETERMINATE warning and same-session write refusal | PASS | One-shot sandbox-only directory-fsync error; not a power-loss test; BH-006. |
 | C5-RUNTIME-02 | Fresh-session slot reclassification and subsequent save | PASS | Disposable legacy save; BH-007. |
 | C5-RUNTIME-03 | Split-save startup warning appears in main game window and dismisses | PASS | Synthetic split fixture; migration OFF. |
