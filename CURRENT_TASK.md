@@ -4,7 +4,7 @@
 
 ## Active task — TASK-004 Checkpoint 5: SaveManager split-save integration
 
-**Status: IN PROGRESS — independent source review addressed; new host coverage and final syntax revalidation are pending. C5 is not accepted.**
+**Status: IN PROGRESS — M2/M3b owner policy approved; implementation and verification pending. Playable-build priority elevated. C5 is not accepted.**
 
 ### Source identity and authorization
 
@@ -32,8 +32,11 @@ C5 remains limited to the approved SaveManager split-writer, synchronous commit/
 - [x] M1: cache slot identity is invalidated before load; a candidate block is installed only after successful parse/classification.
 - [x] L2: save-handler mutations run transactionally and roll back the cached JSON if a handler throws.
 - [x] L3: vanilla legacy and split candidates pass `ExtractSlotMetaFromContainer` before replacement.
-- [x] M3: split-aware full/partial candidate construction is implemented in `save_codec/SplitSaveTestWriter.cpp`, which is included only by the standalone host-test CMake target and not by the game CMake source list; runtime split writes remain gated.
-- [x] M2 resolution recorded: retain fail-closed behavior on INDETERMINATE legacy writes; do not publish metadata/hooks or permit another write in the same session until the slot is re-read/reclassified.
+- [x] M3a: split-aware full/partial candidate construction is implemented in `save_codec/SplitSaveTestWriter.cpp`, which is included only by the standalone host-test CMake target and not by the game CMake source list; runtime split writes remain gated.
+- [x] M3b owner policy approved (D-074; not owner-verified): keep migration developer-only/default OFF and add clear pre-migration and post-success warnings that migrated slots are read-only in this version.
+- [ ] Implement and test the M3b warnings; do not enable normal runtime split writes.
+- [x] M2 owner policy approved (D-074; not owner-verified): retain fail-closed behavior on INDETERMINATE legacy writes and add an explicit user-visible uncertain-save / writes-blocked warning.
+- [ ] Implement and test the M2 user-visible warning and SaveManager-level fail-closed policy.
 - [x] L1 resolution recorded: reuse an existing backup only when it is independently valid, supported vanilla legacy data and passes startup metadata extraction; never overwrite it and do not require it to equal a newer current legacy snapshot.
 - [x] L5 hardening: compile-time slot-count assertion and gate/saveMtx lock-order comment added.
 - [ ] Run the expanded standalone host suite at the current source tip.
@@ -58,11 +61,13 @@ Follow-up implementation commits:
 - `51fb1ebe18fd4be16d1ca844b3e679879a5f4553` — adds the storage source to the game target, removes an unused helper, adds the slot-count assertion and lock-order documentation.
 - `73aa12b5ea9184121d2a2c57901544e66910e72c` — preserves split-only campaign metadata in the host writer and extends its regression tests.
 
-### Blockers and next action
+### Priority and deferred work
 
-**Blocker:** owner-run execution of the expanded five-test host suite and selected syntax compilation at `73aa12b` remain outstanding.
+**Immediate priority:** complete the owner-approved M2 and M3b user-facing behavior, then move toward a playable build with the smallest necessary verification path. The owner explicitly prefers practical play/testing feedback over resolving speculative save-sharing concerns in advance.
 
-**Next exact action:** fast-forward the clean host-test and compile checkouts to `73aa12b`; reconfigure the standalone `save_codec` build with the planning repo's `tools/golden` directory; run the full host suite; regenerate the game compile database and rerun the selected syntax-only translation units, adding `SaveFileStorage.cpp` to the selection. Keep the runtime split-write gate and migration default OFF. Stop and reconcile any unexpected local modifications rather than resetting or overwriting them.
+**Deferred from Claude's re-review:** correct the host-only writer's `world.revision` increment semantics against RFC-001; add SaveManager-level M2 policy coverage; add split-copy identity and erase-versus-queued-save race tests; clarify/revisit migration backup-created-but-verification-failed retry handling; confirm update semantics for split-only `completion` and `gsConsumed`; and assess the cost of deep-copying the full JSON save block during mutation. These are recorded for later, not immediate blockers to the M2/M3b warning work unless implementation exposes a direct dependency.
+
+**Next exact action:** implement M2's explicit uncertain-save warning and M3b's pre-/post-migration read-only warnings without changing the fail-closed policy, migration default, or runtime split-write gate. Then run the focused host tests and targeted syntax compilation at the current source tip. Keep C6, full game build/link/launch/runtime integration, PR, and merge behind their existing separate authorization boundaries. Stop and reconcile unexpected local modifications rather than resetting or overwriting them.
 
 ---
 
@@ -73,3 +78,8 @@ Follow-up implementation commits:
 - [TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md](TASK-004_CHECKPOINT4_OWNER_VERIFICATION.md) — accepted C4 owner build/runtime evidence.
 - [D039_MERGE_CONTRACT.md](D039_MERGE_CONTRACT.md) — paper-only D-039 constraints; no merge implementation is authorized by this task.
 - [DECISIONS.md](DECISIONS.md) — authoritative owner decisions and authorization boundaries.
+
+
+### Owner direction update — 2026-12-19
+
+D-074 records owner approval of the M2 and M3b policy, explicitly **not owner-verified**. M2 remains fail-closed and needs a visible uncertain-save warning. M3b remains developer-only/default OFF and needs clear pre-migration and post-success read-only warnings. The owner has reprioritized the task toward a playable build quickly; the additional theoretical findings listed above are deferred for later review rather than expanded into the immediate scope.
