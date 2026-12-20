@@ -17,6 +17,8 @@ The first slice is one shared **red Tektite** in Death Mountain Trail (scene 96)
 - If Player B leaves and returns while Player A remains in the area, B sees the same live or defeated enemy state.
 - Single-player behavior remains unchanged when Anchor co-op is inactive.
 
+**First-slice limitation — owner confirmation required:** the Tektite actively targets only the area-authority player's Link. The other player sees the shared enemy and can hit it, but the Tektite does not independently chase or attack that player. This is a deliberate limit of the single-writer first slice, not full co-op aggro. Do not expand it silently; the owner must accept this limit or approve a target-selection scope change before feature acceptance.
+
 The exact test room and static actor-list index will be recorded from the in-game debug actor listing before runtime testing. They will not be guessed from the scene number. Sync stays inactive until both TestTektiteRoom and TestTektiteActorListIndex are configured to the observed values.
 
 ## 2. Approved architecture boundary
@@ -38,7 +40,7 @@ Use the four approved message types:
 3. `ENEMY_DAMAGE_REQUEST` — a client reports a locally detected hit for validation/application by the area authority. Each request has a unique request ID.
 4. `ENEMY_STATE_UPDATE` — the authority publishes sequenced changes, including accepted damage, Tektite state/transform updates, spawn/removal, and defeat.
 
-Every message is bound to the exact team, session/area, and enemy identity. The authority rejects duplicate request IDs, stale sequence numbers, wrong-area requests, and requests for an already-defeated instance. Transform updates are throttled; do not add unconditional full per-frame replication. A snapshot is sent by the live area authority; do not reuse `UPDATE_TEAM_STATE` or rely on durable relay storage.
+Every message is bound to the exact team, session/area, and enemy identity. The authority rejects duplicate request IDs, stale sequence numbers, wrong-area requests, and requests for an already-defeated instance. Damage requests are acknowledged and retried with bounded attempts; duplicate retries receive the stored outcome without applying damage again. The authority samples state each game frame but suppresses unchanged state broadcasts. A snapshot is sent by the live area authority; do not reuse `UPDATE_TEAM_STATE` or rely on durable relay storage.
 
 ## 4. Enemy identity and limits
 
@@ -85,4 +87,4 @@ Stop and return to the owner if correct Tektite mirroring requires a broad actor
 
 ## 8. Phase B implementation status
 
-The owner authorized Phase B under D-079. The initial source slice is committed on `task-005-shared-enemy-ai` and frozen at `92b234e3f279222ffb01139818a9676795af7402` for independent review. See [TASK-005_CLAUDE_REVIEW.md](TASK-005_CLAUDE_REVIEW.md). The follower-side enemy attack collision and authority target-selection behavior are explicit review questions. No build, host test, game launch, or two-client runtime test has been run. Formal build/runtime testing, PR, and merge remain gated.
+The owner authorized Phase B under D-079. The implementation and first-review fixes are committed on `task-005-shared-enemy-ai` and frozen at `fb6a518de6be7755c55a2c95da8d7e2cc79a0cd0` for a second independent review. See [TASK-005_CLAUDE_REVIEW_2.md](TASK-005_CLAUDE_REVIEW_2.md). The pure-protocol host suite passed 1/1 with 45 assertions; this is not a Shipwright game build. No game launch or two-client runtime test has been run. Formal build/runtime testing, PR, and merge remain gated.
