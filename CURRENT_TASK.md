@@ -4,14 +4,14 @@
 
 ## Active task — TASK-004 Checkpoint 5: SaveManager split-save integration
 
-**Status: IN PROGRESS — M2/M3b warning implementation published and source-reviewed; current-tip tests/compile await owner approval. C5 is not accepted.**
+**Status: IN PROGRESS — M2/M3b warning implementation published and source-reviewed; Stage 1 host tests approved by owner but not yet run. C5 is not accepted.**
 
 ### Source identity and authorization
 
 - Planning repository: `PCMan369/oot-coop-planning`, branch `main`.
 - Source repository: [`PCMan369/Shipwright`](https://github.com/PCMan369/Shipwright), branch `task-004-split-save`.
 - Accepted Checkpoint 4 baseline: `477696e33992be6fd1ae50c1c72e47cd55c8d488`.
-- Current C5 source tip: `d0de5602103cac1f884f7c0fd198e82e21bb34e4` (22 commits ahead, 0 behind the accepted baseline; 15 changed paths).
+- Current C5 source tip: `6689507c9bc6b9e22cdd40403d5ca37475484a83` (23 commits ahead, 0 behind the accepted baseline; 16 changed paths). The only change after `d0de560` is the README platform-limitation note.
 - C5 implementation was explicitly authorized by the owner on 2026-12-15. See [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md) and D-036/D-040–D-052 in [DECISIONS.md](DECISIONS.md).
 
 ### Scope and hard boundaries
@@ -51,7 +51,7 @@ C5 remains limited to the approved SaveManager split-writer, synchronous commit/
 - **Previous targeted syntax compile:** 28/28 selected translation units passed at earlier source revision `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`, using generated project compile commands and GCC 16.2.1. This included `SaveManager.cpp`, `AtomicSaveFile.cpp`, and direct `SaveManager.h` consumers.
 - **New coverage added but not yet run:** `save_file_storage_test` now covers M1/L2 cache failure and rollback, partial sibling preservation, L3 invalid metadata rejection for both legacy and split candidates before replacement, host-only full/partial split candidate construction and identity/sibling preservation, M2 typed INDETERMINATE behavior for a legacy replacement, and L1 valid older-backup reuse plus invalid-backup refusal. The standalone suite now has five tests when configured with `OOT_GOLDEN_DIR`.
 - `SaveFileStorage.cpp` is included in both the standalone host target and the game source list. No object generation, linking, full-game build, or runtime integration was performed for the new source changes.
-- The new host test and syntax compile have **not** yet been run at `d0de560`. No new CI status checks are present for that commit.
+- The expanded host suite and syntax compile have **not** yet been run at `6689507`. The owner approved Stage 1 host tests at this exact SHA on 2026-12-19. No test result is claimed.
 - [TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md](TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md) and [BUILD_HISTORY.md](BUILD_HISTORY.md) contain detailed implementation and test evidence.
 
 ### Latest checkpoint — 2026-12-19
@@ -70,7 +70,7 @@ Follow-up implementation commits:
 
 **Deferred from Claude's re-review:** correct the host-only writer's `world.revision` increment semantics against RFC-001; add SaveManager-level M2 policy coverage; add split-copy identity and erase-versus-queued-save race tests; clarify/revisit migration backup-created-but-verification-failed retry handling; confirm update semantics for split-only `completion` and `gsConsumed`; and assess the cost of deep-copying the full JSON save block during mutation. These are recorded for later, not immediate blockers to the M2/M3b warning work unless implementation exposes a direct dependency.
 
-**Next exact action:** request owner approval to run the expanded standalone host-test suite at exact source revision `d0de5602103cac1f884f7c0fd198e82e21bb34e4`. No host tests, syntax compile, full game build, link, launch or runtime checks have been run on this revision. Follow D-075: after this Stage 1 approval, ask separately before targeted syntax-only compilation, full game build/link, launch/runtime checks, final C5 acceptance, PR creation and merge. Fix definite blockers; defer theoretical or unproven concerns. Keep C6 and normal runtime split writes unauthorized. Stop and reconcile unexpected local modifications rather than resetting or overwriting them.
+**Next exact action:** run the approved expanded standalone host-test suite at exact source revision `6689507c9bc6b9e22cdd40403d5ca37475484a83` on the owner's CachyOS/Linux x86_64 environment. The current assistant execution environment has no Shipwright checkout and cannot resolve external GitHub hosts from its shell, so the tests cannot be executed here; no result is claimed. Use a detached temporary Git worktree and the planning repo's `tools/golden` directory so existing local changes remain untouched. After Stage 1 results are reviewed, request separate approval before targeted syntax-only compilation, full game build/link, launch/runtime checks, final C5 acceptance, PR creation and merge. Fix definite blockers; defer theoretical or unproven concerns. Keep C6 and normal runtime split writes unauthorized.
 
 ---
 
@@ -112,4 +112,9 @@ The M2 warning/fail-closed wiring covers the supported desktop atomic-write path
 
 **Known platform exception:** under the existing Switch/Wii U preprocessor path, a successful legacy WriteFileSafely operation is represented as INDETERMINATE for unverified durability, but legacyPlatformWriteSucceeded takes the special path that publishes metadata and suppresses the new M2 warning/fail-closed status. This retains the pre-existing D-006 platform writer and its explicit no-durability-claim boundary. Therefore M2 should be described as source-implemented for the current desktop path, not universal across Switch/Wii U. This is not a blocker to the current Linux playable target; revisit before claiming M2 parity on those platforms.
 
-The user has not approved Stage 1 host tests yet. No tests or compilation have been run at d0de560.
+Stage 1 host tests were approved by the owner on 2026-12-19 for source SHA `6689507c9bc6b9e22cdd40403d5ca37475484a83`, but have not yet been run. A push-triggered `generate-builds` GitHub Actions run (ID `50569234086`) started from the README-only commit and includes full platform builds; that workflow is outside Stage 1 and is not accepted as host-test evidence. The current connection does not expose a workflow-cancel action; the owner should cancel it manually.
+
+
+### README platform limitation — 2026-12-19
+
+The source branch README now prominently states that the experimental TASK-004 split-save work is desktop-only (Windows/Linux/macOS). Nintendo Switch and Wii U are not supported by this work; those builds retain the legacy save-write path and do not receive the desktop M2 fail-closed handling for indeterminate writes. This documentation-only commit is `6689507c9bc6b9e22cdd40403d5ca37475484a83`.
