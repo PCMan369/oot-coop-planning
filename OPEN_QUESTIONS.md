@@ -117,10 +117,20 @@ The following remain technical work, not pending owner policy:
 3. Implement and exhaustively run the host-only simulator specified by RFC-004 §§10 and 13, including conditional-liveness assumptions.
 4. Prove TASK-004 Checkpoints 5 and 6: durable split-save writes, verified `.prev`, crash recovery, and platform flush semantics.
 5. Prove the smallest gameplay-hook path (one small-key door plus one chest) before broad event coverage; ordinary category-B rupee/ammo/refill events remain critical meanwhile.
-6. Establish one compatible desktop/iOS Shipwright source line and complete physical iOS lifecycle/reconnect testing before cross-platform protocol work.
+6. Establish one compatible desktop/iOS Shipwright source line and complete physical iOS lifecycle/reconnect testing before cross-platform protocol work. iOS/iPadOS validation was explicitly carried as a C5 acceptance limitation under D-076 and is deferred, not treated as complete.
 7. Rewrite and test Anchor transport/queue/authority behavior; the existing whole-save team sync, network-worker state access, ignored partial send result, and relay volatility do not satisfy the RFC.
 8. Measure finalized worst-case full snapshots against the provisional 1 MiB cap; the current ~65 KB estimate is not empirical.
 9. Complete RFC-002 room/area clock mapping, scene/room alternate-header behavior, reconnect-grace timing/races, and area-clock cadence.
 10. Production relay hosting, maximum roster/resource limits, and some schema/protocol compatibility details remain open. A self-hosted relay is approved for local development/testing only.
 
 No implementation item above is authorized by D-072. The next candidate task is the deterministic host-only simulator and requires explicit authorization.
+
+
+## D-076 — C5 closeout and deferred verification (2026-12-20)
+
+- C5 is accepted at Shipwright ba543490519985e9929ac0e6e6f8bb104ea96de8 with the evidence and limitations in TASK-004_CHECKPOINT5_FINAL_REVIEW.md.
+- iOS/iPadOS target compilation/device verification and in-game legacy-to-split migration are intentionally not being tested in this stage; both remain documented limitations.
+- Legacy copy was runtime-tested on Linux and passed, including source preservation and destination sidecar cleanup. The in-game legacy erase action was not run and remains explicitly unverified.
+- C6 is deferred until after core multiplayer and Enemy AI features are built. This is a sequencing decision, not cancellation.
+- Ordinary split-format runtime writes remain disabled and migration remains default-OFF until later authorized work resolves the save-system hardening gate.
+- The next development task is TASK-005 Shared Ordinary Enemy Behavior (Enemy AI).
