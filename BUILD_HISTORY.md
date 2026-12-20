@@ -140,3 +140,24 @@ Update this matrix only when evidence exists for the exact compatible source/pro
 - **Not verified by this build:** iOS/iPadOS compilation/device behavior, M2 uncertain-write warning behavior, real save/load/copy/erase semantics, or platform durability/power-loss guarantees.
 - **Logs / artifacts:** owner-provided terminal output in the TASK-004 C5 conversation; no full build log artifact saved.
 - **Related report:** `TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md`.
+
+
+### BH-006 — Owner-run M2 SaveManager uncertain-write runtime verification (no new build)
+
+- **Execution date:** December 19, 2026 (CachyOS local time, UTC-08:00); injected failure logged at 22:59:55.263 and blocked follow-up save logged at 23:02:12.120.
+- **Repository / branch / commit:** `PCMan369/Shipwright`, `task-004-split-save`, `ba543490519985e9929ac0e6e6f8bb104ea96de8`.
+- **Source pins:** reused the existing checkout, configured build, and previously linked executable; no submodule or source changes.
+- **Platform:** CachyOS Linux rolling, x86_64, owner's MacBook.
+- **Toolchain:** no compilation/build in this verification. Reused executable previously built with GCC/G++ 16.2.1, CMake 4.5.2, and Ninja 1.13.2.
+- **Runtime command/environment:** launched `build-c5/soh/soh.elf` with `SHIP_HOME=build-c5/stage4-sandbox` and `LD_PRELOAD=/tmp/c5-m2-fsync-shim.so`.
+- **Fixture:** disposable slot 2 copy of an iPad-originated vanilla legacy save. Original input SHA-256 and untouched reference-copy SHA-256: `f51e2d664438aaccce70d383822488ec92304eeabfb75a5ff0e72970a3ac9869`. The save was confirmed legacy (`fileType: 0`, base section version 4, no world/player sections) and loaded into Kokiri Forest. Original and reference copies remained unchanged.
+- **Failure injection:** a temporary one-shot `LD_PRELOAD` shim was independently tested. It allowed regular-file `fsync`, and injected `EIO` only for a directory descriptor resolving exactly to the disposable sandbox's `Save` directory. The trigger was armed immediately before one manual save; file-data sync and atomic replacement were not intercepted.
+- **Result:** **PASS for Linux M2 runtime behavior.** At 22:59:55.263, SaveManager reported slot 1 / sequence 1 as `INDETERMINATE` after replacement because parent-directory sync confirmation failed; the owner observed the **Save Could Not Be Confirmed** popup.
+- **Fail-closed follow-up:** at 23:02:12.120, a second same-session save attempt logged `SaveSection: refusing to write to slot 1 with non-OK status 4`. The save hash remained `b6e0eb4d385ef898bc0bb5e224e9e7ffd753be4e47608d0a9bbdccbef746a885`; no .temp file remained.
+- **Disk state:** replacement file remained valid legacy JSON. It differed from the original input; untouched reference copy retained the original SHA-256. No .temp, .prev, or .pre-split.bak sidecars remained. The one-shot trigger was consumed.
+- **Verified:** Linux SaveManager post-replacement INDETERMINATE result, visible warning, and subsequent same-session write refusal.
+- **Not verified:** actual storage/hardware failure or power-loss durability; independent runtime observation of success-hook/metadata suppression; fresh-session reclassification and save after re-read; iOS/iPadOS compilation/device behavior; broad runtime save/load/copy/erase coverage.
+- **Stage classification:** runtime verification only; **no build attempt** and no new executable produced. C5 remains IN PROGRESS / NOT ACCEPTED.
+- **Logs/artifacts:** owner-provided terminal output in the TASK-004 C5 conversation; no complete log or shim source was committed. Temporary shim and trigger lived under `/tmp`.
+- **Related report:** `TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md`.
+
