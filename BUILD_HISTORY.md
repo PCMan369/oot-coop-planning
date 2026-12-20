@@ -180,3 +180,25 @@ Update this matrix only when evidence exists for the exact compatible source/pro
 - **Stage classification:** runtime verification only; **no build attempt** and no new executable produced. This completes the fresh-session follow-up to BH-006, not overall C5 acceptance.
 - **Logs/artifacts:** owner-provided terminal output in the TASK-004 C5 conversation; no complete runtime log artifact saved.
 - **Related report:** `TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md`.
+
+
+
+### BH-008 — Current-tip expanded C5 standalone host-test rerun
+
+- **Execution date:** December 20, 2026 (CachyOS local date; exact execution time not separately captured).
+- **Repository / branch / commit:** `PCMan369/Shipwright`, `task-004-split-save`, `ba543490519985e9929ac0e6e6f8bb104ea96de8`.
+- **Source pins:** exact Shipwright SHA above; source checkout was clean before and after. Planning fixtures came from `PCMan369/oot-coop-planning` working checkout `~/Projects/oot-coop-planning-Stage1` at `9b8767a`.
+- **Platform:** CachyOS Linux rolling, x86_64, owner's MacBook.
+- **Toolchain:** GNU/G++ 16.2.1; CMake configured the standalone project in Release mode. Exact CMake version was not captured in the supplied output.
+- **Build directory:** reused `~/Projects/Shipwright-C5-Stage2/build-c5`; isolated host test build in `build-c5/host-tests`.
+- **Configure command:** `cmake -S "$SRC/save_codec" -B "$HOST_BUILD" -DOOT_GOLDEN_DIR="$PLAN/tools/golden" -DCMAKE_BUILD_TYPE=Release`.
+- **Build command:** `cmake --build "$HOST_BUILD" --parallel 2`.
+- **Test command:** `ctest --test-dir "$HOST_BUILD" --output-on-failure`.
+- **Fixtures:** `$PLAN/tools/golden`, 70 files present.
+- **Result:** **PASS — 5/5 tests, 0 failures**, total CTest time 19.37 seconds. Passed: `ootsplit_codec_golden` (10.51 s), `ootsplit_slot_golden` (8.76 s), `save_file_storage_test` (0.04 s), `save_write_gate_test` (0.06 s), `atomic_save_file_test` (0.00 s).
+- **CTest enumeration note:** `ctest -N` ran before compilation and printed expected executable-not-found notices while listing the five registered tests. All targets were then built successfully before the actual 5/5 CTest run.
+- **Verified:** current-tip standalone codec/classifier golden tests, SaveFileStorage host tests, save-write gate test, and atomic-save test all pass with warnings-as-errors configured by the standalone CMake project.
+- **Not verified:** game/SaveManager translation-unit compilation, full game build/link, launch, runtime save/load/copy/erase, iOS/iPadOS compile/device behavior, or platform durability/power-loss guarantees.
+- **Stage classification:** D-075 Stage 1 current-tip host-test rerun; no game build, launch, save-file operation, or source modification. Stage 2 remains a separate owner-approval gate.
+- **Logs/artifacts:** owner-supplied terminal output in the TASK-004 C5 conversation; no separate log artifact saved.
+- **Related report:** `TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md`.
