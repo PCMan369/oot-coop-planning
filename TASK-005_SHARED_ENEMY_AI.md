@@ -1,8 +1,8 @@
 # TASK-005 — Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: NEXT DEVELOPMENT TASK — owner-directed pivot from accepted TASK-004 C5 (D-076). Initial source audit and focused design are the next actions; no Enemy AI source implementation has started.**
+**Status: PLANNING / READ-ONLY SOURCE AUDIT AUTHORIZED — D-076/D-077 (2026-12-20). No Enemy AI source implementation, build, or runtime test has started.**
 
-## 1. Goal
+**Execution process:** [TASK-005_EXECUTION_PLAN.md](TASK-005_EXECUTION_PLAN.md) — ChatGPT implements, Claude independently reviews, ChatGPT verifies findings and fixes, then exact-SHA build and bounded runtime testing.
 
 Build the first practical co-op enemy feature so an ordinary enemy behaves as one shared world entity for all players in the same gameplay area. This corresponds to Phase 6, Shared Ordinary Enemies, in ROADMAP.md.
 
@@ -56,3 +56,15 @@ This is a candidate slice; finalize the exact enemy, scene, protocol messages, a
 The first milestone is a demonstrated shared ordinary-enemy encounter with two clients: one logical enemy identity, one authoritative damage/death outcome, consistent state on both clients, and no duplicate/resurrected enemy on area re-entry. Expand enemy types and edge cases only after this slice is stable.
 
 Detailed scenario coverage and implementation-stage approvals will be added after the source audit. This task does not reopen or alter D-076.
+
+## 7. Approved build/review/test workflow
+
+The owner approved the following responsibility split under D-077:
+
+- ChatGPT builds the implementation in small increments.
+- Claude independently reviews a frozen exact SHA and its evidence.
+- ChatGPT checks each Claude conclusion against the actual source and requirements, then makes justified in-scope fixes.
+- Formal compile/full build occurs after review/fixes stabilize; two-client runtime tests occur only after the exact build succeeds.
+- The owner reviews the evidence and accepts each feature milestone.
+
+See TASK-005_EXECUTION_PLAN.md for detailed phases, the proposed source baseline, test matrix, and approval gates. The current authorization covers planning and read-only source audit only.
