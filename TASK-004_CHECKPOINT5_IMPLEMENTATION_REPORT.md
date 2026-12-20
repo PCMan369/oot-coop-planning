@@ -1,7 +1,7 @@
 # TASK-004 Checkpoint 5 — implementation and review report
 
 **Date:** 2026-12-19  
-**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `d0de5602103cac1f884f7c0fd198e82e21bb34e4`, 22 commits ahead of the accepted Checkpoint 4 baseline. M2/M3b warning implementation is present but not tested or owner-verified. No PR or merge exists.
+**Status:** WIP implementation published to `PCMan369/Shipwright` branch `task-004-split-save`; not accepted. Current tip is `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`, 25 commits ahead of the accepted Checkpoint 4 baseline. Stage 1 expanded standalone host tests passed 5/5 with test-source fixes now published. M2/M3b UI/runtime behavior remains unverified. No PR or merge exists.
 
 ## Baseline and input package
 
@@ -245,3 +245,32 @@ This is a source-level finding only. No iOS/iPadOS platform build or device runt
 ### Owner target-platform clarification — 2026-12-19
 
 The Shipwright README now documents the correct intended C5 target platforms: desktop plus iOS/iPadOS. Switch and Wii U are excluded. The latest README-only commit is `a4181d6747a9ae2a4cceae294d8532b35d3b9ff1`; the Stage 1 host test remains pinned to the exact owner-approved source/test SHA `d0de5602103cac1f884f7c0fd198e82e21bb34e4`, because the intervening changes only touched README documentation. Stage 1 is approved but has not yet been executed; the owner is preparing a fresh sparse checkout on their CachyOS MacBook.
+
+
+## Owner-run Stage 1 expanded standalone host tests — 2026-12-19
+
+**Implementation base:** `d0de5602103cac1f884f7c0fd198e82e21bb34e4`  
+**Current source branch tip after test-source corrections:** [`7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`](https://github.com/PCMan369/Shipwright/commit/7a730c5fea21bfa60407a0f55adbcc38b3a88cb0)
+
+The owner ran the expanded standalone host suite from a fresh sparse checkout on CachyOS Linux running on their MacBook. The environment used GCC/G++ 16.2.1, CMake, `nlohmann-json 3.12.0-3`, and the planning repository's `tools/golden` fixtures.
+
+- All five host-test targets compiled successfully.
+- CTest result: **5/5 passed**, 100%, total 20.35 seconds:
+  - `ootsplit_codec_golden` — PASS, 11.18 s
+  - `ootsplit_slot_golden` — PASS, 9.07 s
+  - `save_file_storage_test` — PASS, 0.04 s
+  - `save_write_gate_test` — PASS, 0.06 s
+  - `atomic_save_file_test` — PASS, 0.00 s
+
+### Defects found and corrected during Stage 1
+
+1. `save_codec/tests/SaveFileStorageTest.cpp` used `ClassifySlot`, `SlotClass`, and `ExtractSlotMetaFromContainer` without directly including the headers that declare them. Added direct includes for `SlotClassifier.h` and `SlotMeta.h`.
+2. The test added an arbitrary `hostMarker` under `player.local.transient`. This was not classified as an allowed T-owned field, so the validator correctly rejected the synthetic split fixture. Removed the invalid field and replaced its preservation assertion with a whole-section equality check for the valid existing `player.local` data.
+
+Both defects were reproducible source/test defects, not machine-specific configuration issues. The corrections were committed together in [`7a730c5`](https://github.com/PCMan369/Shipwright/commit/7a730c5fea21bfa60407a0f55adbcc38b3a88cb0), changing only `save_codec/tests/SaveFileStorageTest.cpp`. No runtime/gameplay implementation changed.
+
+### Stage boundary
+
+This completes Stage 1 under D-075. The test suite validates the standalone codec, slot classifier, storage/migration helpers, write gate, and atomic-save helper. It does not compile the SaveManager/game translation units, validate M2/M3b popup behavior, perform a full game build/link, launch the game, or test runtime save/load/copy/erase. iOS/iPadOS target compilation and device-level save behavior remain unverified.
+
+**Next gate:** request separate explicit owner approval under D-075 before Stage 2 targeted syntax-only compilation at exact source tip `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`, including `SaveFileStorage.cpp`, `SaveManager.cpp`, `AtomicSaveFile.cpp`, and selected `SaveManager.h` consumers. A CachyOS/Linux host syntax check does not validate the iOS/iPadOS toolchain or device behavior. Full game build/link and launch/runtime testing remain separately gated. C5 is not accepted.

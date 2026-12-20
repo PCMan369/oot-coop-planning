@@ -4,14 +4,14 @@
 
 ## Active task — TASK-004 Checkpoint 5: SaveManager split-save integration
 
-**Status: IN PROGRESS — M2/M3b warning implementation published and source-reviewed; Stage 1 host tests approved by owner but not yet run. C5 is not accepted.**
+**Status: IN PROGRESS — Stage 1 expanded standalone host tests passed 5/5; Stage 2 syntax-only compile awaits separate owner approval. M2/M3b runtime behavior is not yet verified. C5 is not accepted.**
 
 ### Source identity and authorization
 
 - Planning repository: `PCMan369/oot-coop-planning`, branch `main`.
 - Source repository: [`PCMan369/Shipwright`](https://github.com/PCMan369/Shipwright), branch `task-004-split-save`.
 - Accepted Checkpoint 4 baseline: `477696e33992be6fd1ae50c1c72e47cd55c8d488`.
-- Current C5 source tip: `a4181d6747a9ae2a4cceae294d8532b35d3b9ff1` (24 commits ahead, 0 behind the accepted baseline; 16 changed paths). The commits after `d0de560` are README-only platform-scope documentation updates. Stage 1 remains pinned to the owner-approved code/test revision `d0de5602103cac1f884f7c0fd198e82e21bb34e4`; the `save_codec/` test sources are unchanged by the later README-only commits.
+- Current C5 source tip: `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0` (25 commits ahead, 0 behind the accepted baseline; 16 changed paths). This includes the desktop+iOS/iPadOS README clarification, the M2/M3b source implementation, and the focused Stage 1 test-source correction. Stage 1 was run against the `d0de560` implementation plus those two corrections; the README-only commits between `d0de560` and `a4181d6` did not change the test/code paths.
 - C5 implementation was explicitly authorized by the owner on 2026-12-15. See [TASK-004_SAVE_MANAGER_PLAN.md](TASK-004_SAVE_MANAGER_PLAN.md) and D-036/D-040–D-052 in [DECISIONS.md](DECISIONS.md).
 
 ### Scope and hard boundaries
@@ -41,17 +41,17 @@ C5 remains limited to the approved SaveManager split-writer, synchronous commit/
 - [ ] Verify M2 warning behavior through the separately approved stages; SaveManager-level policy test coverage remains deferred per D-074.
 - [x] L1 resolution recorded: reuse an existing backup only when it is independently valid, supported vanilla legacy data and passes startup metadata extraction; never overwrite it and do not require it to equal a newer current legacy snapshot.
 - [x] L5 hardening: compile-time slot-count assertion and gate/saveMtx lock-order comment added.
-- [ ] Run the expanded standalone host suite at the current source tip.
-- [ ] Rerun selected syntax compilation against current source tip `d0de560`, including the newly added `SaveFileStorage.cpp`.
+- [x] Stage 1 expanded standalone host suite passed 5/5 on the owner’s CachyOS MacBook environment. The two reproducible test-source defects discovered during the run are fixed in source commit `7a730c5`.
+- [ ] Stage 2 targeted syntax-only compilation at current source tip `7a730c5`, including `SaveFileStorage.cpp` and selected SaveManager consumers; requires separate owner approval.
 - [ ] Record owner-run results and obtain owner acceptance before treating C5 as complete.
 
 ### Latest verified evidence
 
 - **Previous standalone host tests:** 4/4 passed at source revision `63388ae9ebfad9a675e8691e772124c80cd6a794` (codec golden, slot golden, write gate, atomic file). These do not compile or exercise SaveManager integration.
 - **Previous targeted syntax compile:** 28/28 selected translation units passed at earlier source revision `a5bc9ce7c1d4b4159d04781c70f1b869d2ffb087`, using generated project compile commands and GCC 16.2.1. This included `SaveManager.cpp`, `AtomicSaveFile.cpp`, and direct `SaveManager.h` consumers.
-- **New coverage added but not yet run:** `save_file_storage_test` now covers M1/L2 cache failure and rollback, partial sibling preservation, L3 invalid metadata rejection for both legacy and split candidates before replacement, host-only full/partial split candidate construction and identity/sibling preservation, M2 typed INDETERMINATE behavior for a legacy replacement, and L1 valid older-backup reuse plus invalid-backup refusal. The standalone suite now has five tests when configured with `OOT_GOLDEN_DIR`.
+- **Stage 1 coverage executed:** `save_file_storage_test` covers M1/L2 cache failure and rollback, partial sibling preservation, L3 invalid metadata rejection for both legacy and split candidates before replacement, host-only full/partial split candidate construction and identity/sibling preservation, M2 typed INDETERMINATE behavior for a legacy replacement, and L1 valid older-backup reuse plus invalid-backup refusal. Together with codec golden, slot golden, save-write gate and atomic-save tests, all five passed.
 - `SaveFileStorage.cpp` is included in both the standalone host target and the game source list. No object generation, linking, full-game build, or runtime integration was performed for the new source changes.
-- The expanded host suite and syntax compile have **not** yet been run at `d0de560`. The owner approved Stage 1 host tests at this exact source SHA on 2026-12-19. No test result is claimed.
+- Stage 1 host tests were run from the owner’s fresh sparse checkout at implementation base `d0de560` with the two test-source fixes now published in `7a730c5`; the intervening commits before that test-fix commit changed only README platform documentation. Build succeeded and CTest passed **5/5**. No targeted syntax-only compile, full game build/link, launch, or runtime integration test has been performed at `7a730c5`.
 - [TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md](TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md) and [BUILD_HISTORY.md](BUILD_HISTORY.md) contain detailed implementation and test evidence.
 
 ### Latest checkpoint — 2026-12-19
@@ -70,7 +70,7 @@ Follow-up implementation commits:
 
 **Deferred from Claude's re-review:** correct the host-only writer's `world.revision` increment semantics against RFC-001; add SaveManager-level M2 policy coverage; add split-copy identity and erase-versus-queued-save race tests; clarify/revisit migration backup-created-but-verification-failed retry handling; confirm update semantics for split-only `completion` and `gsConsumed`; and assess the cost of deep-copying the full JSON save block during mutation. These are recorded for later, not immediate blockers to the M2/M3b warning work unless implementation exposes a direct dependency.
 
-**Next exact action:** run the approved expanded standalone host-test suite at exact source revision `6689507c9bc6b9e22cdd40403d5ca37475484a83` on the owner's CachyOS/Linux x86_64 environment. The current assistant execution environment has no Shipwright checkout and cannot resolve external GitHub hosts from its shell, so the tests cannot be executed here; no result is claimed. Use a detached temporary Git worktree and the planning repo's `tools/golden` directory so existing local changes remain untouched. After Stage 1 results are reviewed, request separate approval before targeted syntax-only compilation, full game build/link, launch/runtime checks, final C5 acceptance, PR creation and merge. Fix definite blockers; defer theoretical or unproven concerns. Keep C6 and normal runtime split writes unauthorized.
+**Next exact action:** request separate owner approval for Stage 2 targeted syntax-only compilation at exact source tip `7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`, including `SaveFileStorage.cpp`, `SaveManager.cpp`, `AtomicSaveFile.cpp`, and selected `SaveManager.h` consumers using real project compile flags. The planned run is host-side CachyOS/Linux syntax verification; it does not validate the iOS/iPadOS toolchain or device behavior. Do not begin Stage 2 until the owner explicitly approves. Full game build/link, launch/runtime checks, final C5 acceptance, PR and merge each remain separately gated. Fix definite blockers; defer theoretical or unproven concerns. Keep C6 and normal runtime split writes unauthorized.
 
 ---
 
@@ -122,3 +122,16 @@ The source branch README now prominently states that the experimental TASK-004 s
 ### Target platform clarification — 2026-12-19
 
 The owner clarified that C5 is intended for desktop **and iOS/iPadOS**, not desktop-only. The code's desktop/POSIX atomic-write path is intended to cover the Apple mobile target, but iOS/iPadOS target compilation and device-level save behavior have not yet been verified. Switch and Wii U remain excluded because their platform-specific legacy writer does not use the M2 desktop/iOS fail-closed path. The README explicitly records both the intended target platforms and these validation/exclusion boundaries.
+
+
+### Stage 1 host-test result — 2026-12-19
+
+**Tested implementation base:** `d0de5602103cac1f884f7c0fd198e82e21bb34e4`  
+**Published test-source correction/current branch tip:** [`7a730c5fea21bfa60407a0f55adbcc38b3a88cb0`](https://github.com/PCMan369/Shipwright/commit/7a730c5fea21bfa60407a0f55adbcc38b3a88cb0)
+
+- Environment: CachyOS Linux running on the owner's MacBook; GCC/G++ 16.2.1; CMake; `nlohmann-json 3.12.0-3`; planning repository `tools/golden` fixtures.
+- The standalone CMake project configured with all five tests registered. All five test targets compiled successfully after applying the two source fixes below.
+- CTest result: **5/5 passed** (100%, total 20.35 seconds): `ootsplit_codec_golden`, `ootsplit_slot_golden`, `save_file_storage_test`, `save_write_gate_test`, and `atomic_save_file_test`.
+- Two reproducible repository test-source defects were found and corrected: (1) `SaveFileStorageTest.cpp` called slot-classification and metadata-extraction APIs without directly including `SlotClassifier.h` and `SlotMeta.h`; (2) the test inserted an unclassified `hostMarker` into the player-local transient ownership tree, causing the split-save validator to correctly reject the fixture. The fixture now asserts preservation of the valid existing `local` section as a whole. These were not machine-specific issues and were published together in source commit `7a730c5`.
+- No runtime/gameplay code was changed by the test corrections. The branch comparison against accepted C4 baseline is **25 commits ahead, 0 behind, 16 changed paths**.
+- Scope limit: this run validates the standalone host-test targets only. It does **not** compile SaveManager/game translation units, perform a full game build/link, launch Shipwright, verify M2/M3b UI behavior, test runtime save/load/copy/erase, or validate iOS/iPadOS target compilation/device behavior. C5 remains unaccepted.
