@@ -29,7 +29,7 @@ The owner approved the five G1 design items under D-078. Remote Shipwright branc
 
 ### Phase B implementation status
 
-The owner authorized Phase B under D-079. Initial implementation is committed on [task-005-shared-enemy-ai](https://github.com/PCMan369/Shipwright/tree/task-005-shared-enemy-ai), frozen at `92b234e3f279222ffb01139818a9676795af7402` for independent Claude review. The review packet is [TASK-005_CLAUDE_REVIEW.md](TASK-005_CLAUDE_REVIEW.md). No build or runtime test has been run.
+The owner authorized Phase B under D-079. The implementation and first-review fixes are committed on [task-005-shared-enemy-ai](https://github.com/PCMan369/Shipwright/tree/task-005-shared-enemy-ai), frozen at `fb6a518de6be7755c55a2c95da8d7e2cc79a0cd0` for a second independent Claude review. The latest packet is [TASK-005_CLAUDE_REVIEW_2.md](TASK-005_CLAUDE_REVIEW_2.md). Focused pure-protocol host tests passed 1/1 (45 assertions); no Shipwright game build or runtime test has been run.
 
 ### Immediate next action
 
