@@ -571,3 +571,46 @@ The owner reran the targeted syntax-only compilation at the current C5 source ti
 - This is syntax-only verification. No object files, link, full game build, launch, or save-file operations occurred.
 - The source checkout remained unchanged and clean at the exact tested SHA.
 - **D-075 Stage 2 current-tip rerun: PASS.** This does not establish iOS/iPadOS target compilation or device behavior. C5 remains IN PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## Owner-run Stage 4 legacy-slot runtime verification — 2026-12-20
+
+**Exact Shipwright source revision:** ba543490519985e9929ac0e6e6f8bb104ea96de8  
+**Environment:** CachyOS Linux rolling, x86_64, owner's MacBook.  
+**Executable:** reused ~/Projects/Shipwright-C5-Stage2/build-c5/soh/soh.elf; no rebuild or source changes for this test group.  
+**Isolation:** separate disposable sandboxes under build-c5, each launched with SHIP_HOME pointing to its own sandbox.
+
+### Two-slot load isolation and partial-save preservation — PASS
+
+- Slot 1 and Slot 2 were loaded independently from stage4-multislot-sandbox; both reached gameplay. The owner confirmed the expected distinguishing values: **17 rupees** in Slot 1 and **29 rupees** in Slot 2.
+- The baseline files were valid legacy containers with sections base, hintTrackerData, itemTrackerData, sohStats, and trackerData.
+- Baseline SHA-256 values: Slot 1 84c267765386325ca3cea0b0296e1be4f7428650618aff20bbf4598fffd397b4; Slot 2 fda375055aab2127a241fd71ccc516015af1438c40c7cbf9d105b51f00761c88.
+- With Slot 1 active, the owner used Instant Age Change → Change Age. The age change worked in-game and triggered the entrance-discovery partial-save path.
+- After the game was closed, Slot 1's SHA-256 changed to 576c75b43ee0e59fe706d96469155d72f1cafaf9908275e99619448ef52d79cc. A JSON-section hash comparison found exactly one modified section: sohStats. No sections were added or removed.
+- Slot 2's complete file hash remained fda375055aab2127a241fd71ccc516015af1438c40c7cbf9d105b51f00761c88, proving it was byte-identical to baseline.
+- **Conclusion:** the tested legacy partial-save operation updated the intended parent section, preserved sibling sections, and did not modify the other slot.
+
+### New-slot creation and persistence — PASS
+
+- A fresh stage4-newslot-sandbox was made from the previous disposable test sandbox. Slot 1 was retained at SHA-256 576c75b43ee0e59fe706d96469155d72f1cafaf9908275e99619448ef52d79cc; Slot 2 was absent before launch.
+- The owner created a new game in Slot 2, collected a rupee, performed a normal in-game save, exited, and reloaded Slot 2. The collected rupee was still present after reload.
+- Slot 1 remained unchanged at SHA-256 576c75b43ee0e59fe706d96469155d72f1cafaf9908275e99619448ef52d79cc.
+- New Slot 2 was present as valid JSON (43,648 bytes) with sections base, hintTrackerData, itemTrackerData, sohStats, and trackerData; SHA-256 3ea7d269c1daece1ef5a8e1205cb845a86242c92a208a6c05ba2f88a86681119.
+- **Conclusion:** new legacy slot creation, ordinary save persistence, reload, and isolation from the existing slot passed on this Linux build.
+
+### Legacy copy/erase test fixture — prepared, actions pending
+
+- A third isolated sandbox, stage4-legacy-copyerase-sandbox, was created without modifying the previous test sandboxes.
+- The original iPad-originated legacy save at ~/Downloads/c5-m2-ipad-source.sav was verified at SHA-256 f51e2d664438aaccce70d383822488ec92304eeabfb75a5ff0e72970a3ac9869. Its disposable Slot 1 copy has the same hash. Slot 2 is absent.
+- Disposable sidecar sentinels were added for both slots: file1.sav.temp, file1.sav.prev, file1.sav.pre-split.bak, and the corresponding three file2.sav.* paths. Each sentinel is 27 bytes and contains only test text.
+- The in-game copy and erase actions have **not** been executed. The setup command's config search returned no explicit SplitSaveMigration entry; migration has not been invoked.
+- **Next:** copy Slot 1 to Slot 2 in the game, then verify byte identity/source preservation and destination-sidecar cleanup. Erase only the disposable copied Slot 2, then verify the main file and its sidecars are absent while Slot 1 remains unchanged.
+
+### Stage boundary
+
+- **Verified on this Linux runtime:** independent legacy Slot 1/Slot 2 loading, a partial-save section update with sibling/other-slot preservation, and new-slot creation/save/reload.
+- **Still pending in the agreed runtime sequence:** legacy copy and erase behavior.
+- **Not covered:** actual split-format runtime writes (still disabled), migration execution (left default-OFF), iOS/iPadOS target compilation/device behavior, actual power-loss durability, C6 recovery, atomic split-copy replacement, and copy/erase queued-save concurrency.
+- The source checkout and executable were not modified in this runtime group. C5 remains IN PROGRESS / NOT ACCEPTED.
