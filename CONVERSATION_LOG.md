@@ -406,3 +406,11 @@ The malformed 41-character Shipwright reference in earlier planning notes was a 
 - Explicit limitations: iOS/iPadOS target/device validation and in-game legacy-to-split migration are deferred; the in-game legacy erase action was not run; no hardware/power-loss durability certification is claimed.
 - C6 is deferred—not canceled—until after core multiplayer and Enemy AI feature milestones are built. Normal split-format runtime writes remain disabled and migration stays default-OFF.
 - Created TASK-005_SHARED_ENEMY_AI.md as the next task handoff. Its first step is a source audit and a focused two-client ordinary-enemy vertical-slice design. No Enemy AI source implementation was started by this planning update.
+
+## 2026-12-20 — D-077: TASK-005 Enemy AI development workflow approved
+
+- The owner approved beginning TASK-005 planning and the read-only source audit.
+- The agreed workflow is: ChatGPT implements in small increments; Claude independently reviews a frozen exact revision; ChatGPT verifies Claude's findings against source and evidence, classifies them, and implements justified in-scope fixes; formal builds and bounded runtime tests follow on an exact SHA.
+- Added TASK-005_EXECUTION_PLAN.md with source baseline observations, implementation/review loop, build and runtime stages, first-slice acceptance matrix, and major approval gates.
+- Current source refs were rechecked: accepted C5 Shipwright branch ba543490519985e9929ac0e6e6f8bb104ea96de8; Shipwright anchor-ios-networking ad4168a4e46be941e51965c6b9ad7ad891310030; HarkinianPad active build branch e0d0b63e59340627034c7ae11ae8e840a30bed34 (its lock pins Shipwright ad4168a..., libultraship 3aef..., Torch 2ab12...); Anchor main 55971905898c5716d9e14896034b02d676eeda36.
+- No Enemy AI source edits, branch creation, build, protocol change, or runtime test occurred. The current authorization is planning and read-only source audit; implementation requires review of the audit/design and an exact bounded scope.
