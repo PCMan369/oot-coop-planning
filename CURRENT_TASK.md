@@ -32,7 +32,7 @@ Audit the current Shipwright actor lifecycle and enemy behavior for one represen
 - Accepted Shipwright source: PCMan369/Shipwright, branch task-004-split-save, exact SHA ba543490519985e9929ac0e6e6f8bb104ea96de8.
 - D-075 Stage 1: expanded host suite 5/5 passed.
 - D-075 Stage 2: targeted syntax-only compilation 29/29 passed.
-- D-075 Stage 3: full Linux build/link passed.
+- D-075 Stage 3: full Linux build/link passed at 7a730c5; after the final modal viewport fix, the changed translation unit passed syntax-only compilation and the executable was incrementally rebuilt/relinked at ba54349.
 - Linux runtime: M2 uncertain-write warning/fail-closed and fresh-session reclassification passed; M3b startup warning/modal passed; independent legacy-slot loads, partial-save sibling/slot preservation, new-slot save/reload, and legacy copy/source/destination-sidecar checks passed.
 - The in-game legacy erase action was not run. This is recorded as unverified, not passed.
 - iOS/iPadOS compilation and device/runtime validation were not performed; legacy-to-split migration was not executed. Both are accepted C5 limitations.
