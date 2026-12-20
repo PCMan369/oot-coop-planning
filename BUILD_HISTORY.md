@@ -202,3 +202,21 @@ Update this matrix only when evidence exists for the exact compatible source/pro
 - **Stage classification:** D-075 Stage 1 current-tip host-test rerun; no game build, launch, save-file operation, or source modification. Stage 2 remains a separate owner-approval gate.
 - **Logs/artifacts:** owner-supplied terminal output in the TASK-004 C5 conversation; no separate log artifact saved.
 - **Related report:** `TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md`.
+
+
+
+### BH-009 — Current-tip C5 targeted syntax-only compilation rerun
+
+- **Execution date:** December 20, 2026 (CachyOS local date; exact execution time not separately captured).
+- **Repository / branch / commit:** `PCMan369/Shipwright`, `task-004-split-save`, `ba543490519985e9929ac0e6e6f8bb104ea96de8`.
+- **Source pins:** exact Shipwright SHA above; no source or submodule changes. Existing compile database came from `~/Projects/Shipwright-C5-Stage2/build-c5`.
+- **Platform:** CachyOS Linux rolling, x86_64, owner's MacBook.
+- **Toolchain:** GCC/G++ 16.2.1. Existing project CMake configuration and real compiler commands/flags were reused.
+- **Selection:** 29 translation units: `AtomicSaveFile.cpp`, `SaveFileStorage.cpp`, `SaveManager.cpp`, and 26 selected C/C++ consumers directly including `SaveManager.h`.
+- **Method:** ran each selected compile command with object/dependency-output options removed and `-fsyntax-only` appended.
+- **Result:** **PASS — 29/29 translation units, 0 failures.**
+- **Verified:** the three SaveManager/storage implementation units and all 26 selected C/C++ consumers pass syntax checking at the current source tip.
+- **Not verified:** object compilation, linking, full-game build, launch/runtime behavior, iOS/iPadOS target compilation or device behavior.
+- **Stage classification:** D-075 Stage 2 current-tip syntax-only rerun; no object files, binary, build/link, runtime save operation, or source modification.
+- **Logs/artifacts:** owner-supplied output in the TASK-004 C5 conversation; full compiler log preserved locally at `/tmp/c5-stage2-syntax-current.log`.
+- **Related report:** `TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md`.
