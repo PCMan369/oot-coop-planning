@@ -252,3 +252,17 @@ Update this matrix only when evidence exists for the exact compatible source/pro
 
 - **Stage classification:** D-075 Stage 4 Linux runtime work; the load/partial/new-slot group passed, while legacy copy/erase remains the next owner-run check. No build, link, source modification, migration, or split-format runtime write occurred.
 - **Related report:** TASK-004_CHECKPOINT5_IMPLEMENTATION_REPORT.md.
+
+
+### BH-011 — Owner-run legacy copy runtime verification and C5 closeout
+
+- **Execution date:** December 20, 2026 (CachyOS local date).
+- **Repository / branch / source SHA:** PCMan369/Shipwright, task-004-split-save, ba543490519985e9929ac0e6e6f8bb104ea96de8.
+- **Platform / executable:** CachyOS Linux x86_64; reused build-c5/soh/soh.elf; no rebuild or source edits.
+- **Sandbox:** stage4-legacy-copyerase-sandbox, launched with SHIP_HOME. The original downloaded iPad save remained untouched.
+- **Fixture:** Slot 1 was a disposable copy of the legacy fixture with SHA-256 f51e2d664438aaccce70d383822488ec92304eeabfb75a5ff0e72970a3ac9869. Slot 2 was empty before the in-game copy.
+- **Result:** PASS. After copying Slot 1 to Slot 2 in-game, both main files had the same SHA-256 as the original fixture. Slot 1 source content was unchanged. Destination Slot 2 .temp, .prev, and .pre-split.bak test sentinels were removed; Slot 1 source sentinels remained.
+- **Not run:** the in-game legacy erase action was not performed. Slot 1's disposable main file and sidecar sentinels remained after copy verification. Do not report erase as a runtime pass.
+- **Scope:** this verifies the legacy copy path and destination sidecar cleanup in this Linux runtime. It does not prove atomic split-copy replacement, erase concurrency, queued-save invalidation, crash recovery, or platform durability.
+- **Stage classification:** final D-075 Stage 4 focused runtime evidence. No source changes, build, migration, or normal split-format runtime write occurred.
+- **Disposition:** the owner accepted C5 with documented limitations under D-076. C6 testing is deferred until after core multiplayer and Enemy AI milestones.
