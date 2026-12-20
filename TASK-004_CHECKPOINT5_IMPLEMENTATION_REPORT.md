@@ -117,7 +117,7 @@ The published branch is based on the exact accepted baseline above. The owner's 
 
 ### Source commits
 
-The Shipwright branch `task-004-split-save` now points to `185291d8dc9606ed98cf176a67946f59badc182b`, 19 commits ahead and 0 behind accepted C4 baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`.
+The Shipwright branch `task-004-split-save` now points to `73aa12b5ea9184121d2a2c57901544e66910e72c`, 21 commits ahead and 0 behind accepted C4 baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`.
 
 - `80925eca0caa8a28bd71091965cfd663adece4be` — transactional cache/mutation helpers, host-testable save storage/migration preparation, verified candidate metadata, split full/partial candidate builder, and focused tests.
 - `51fb1ebe18fd4be16d1ca844b3e679879a5f4553` — includes `SaveFileStorage.cpp` in the game target, adds slot-count/lock-order hardening, and removes an unused helper.
@@ -131,4 +131,12 @@ The new host tests have been added but have **not** been executed in this enviro
 No full-game build/link/run, runtime integration test, platform durability verification, PR, or merge was performed. The C5 runtime split-write gate remains closed and migration remains default OFF.
 
 
-**Final source-tip correction:** after the initial review-resolution entry, commit `185291d8dc9606ed98cf176a67946f59badc182b` extended `SaveFileStorageTest.cpp` with two further checks: (1) a split container that classifies as Split but whose recombined legacy form fails startup metadata extraction must be rejected before replacing the existing file; and (2) a legacy write that is replaced but fails the injected parent-directory-sync confirmation must return INDETERMINATE while the replacement bytes remain present. The current source tip is therefore `185291d8dc9606ed98cf176a67946f59badc182b`, 19 commits ahead and 0 behind the accepted C4 baseline. These tests are authored but still await owner execution.
+**Final source-tip correction:** after the initial review-resolution entry, commit `185291d8dc9606ed98cf176a67946f59badc182b` extended `SaveFileStorageTest.cpp` with two further checks: (1) a split container that classifies as Split but whose recombined legacy form fails startup metadata extraction must be rejected before replacing the existing file; and (2) a legacy write that is replaced but fails the injected parent-directory-sync confirmation must return INDETERMINATE while the replacement bytes remain present. The current source tip is therefore `73aa12b5ea9184121d2a2c57901544e66910e72c`, 21 commits ahead and 0 behind the accepted C4 baseline. These tests are authored but still await owner execution.
+
+
+## Final host-writer isolation and tree-integrity verification — 2026-12-19
+
+- The split-aware full/partial candidate builder was moved out of `SaveFileStorage.cpp` into `save_codec/SplitSaveTestWriter.cpp`. The standalone `save_codec/CMakeLists.txt` compiles both files for host tests; `soh/CMakeLists.txt` includes only `SaveFileStorage.cpp`. Confirmed that `SplitSaveTestWriter.cpp` is not in the game target and there are no SaveManager runtime calls to `BuildSplitSaveCandidateForHostTest`. The runtime split-write refusal remains unchanged.
+- During that separation, a Git tree integrity check detected that an intermediate tree update had omitted unchanged repository paths. The source history was preserved; commit `73aa12b5ea9184121d2a2c57901544e66910e72c` restored the full tree from the intact preceding `51fb1eb` tree and overlaid the final storage, test and host-only writer files. The restored branch tree was independently read back: **26,050 entries, not truncated**.
+- Live compare against accepted C4 baseline `477696e33992be6fd1ae50c1c72e47cd55c8d488`: **21 commits ahead, 0 behind, 14 changed paths**. The resulting diff includes the C5 implementation plus the dedicated host-test writer; unchanged repository paths are present.
+- The tree restoration did not run any tests or builds. The new five-test host suite and targeted syntax-only compile at `73aa12b` remain owner-run verification tasks. No full-game build/link/run, PR, or merge was performed.
