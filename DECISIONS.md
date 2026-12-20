@@ -1045,7 +1045,7 @@ The owner elects to close TASK-004 Checkpoint 5 and pivot to Enemy AI developmen
 ### 1. C5 acceptance
 
 - Accept TASK-004 Checkpoint 5 at Shipwright branch task-004-split-save, exact source SHA  ba543490519985e9929ac0e6e6f8bb104ea96de8.
-- The acceptance is based on the Linux x86_64 evidence in TASK-004_CHECKPOINT5_FINAL_REVIEW.md: expanded host suite 5/5, targeted syntax compilation 29/29, full Linux build/link, M2/M3b runtime checks, independent legacy-slot loads, partial-save sibling/slot preservation, new-slot save/reload, and legacy copy/source/destination-sidecar verification.
+- The acceptance is based on the Linux x86_64 evidence in TASK-004_CHECKPOINT5_FINAL_REVIEW.md: expanded host suite 5/5, targeted syntax compilation 29/29, the full Linux build at 7a730c5 plus the current-tip incremental rebuild/relink at ba54349, M2/M3b runtime checks, independent legacy-slot loads, partial-save sibling/slot preservation, new-slot save/reload, and legacy copy/source/destination-sidecar verification.
 - Carry iOS/iPadOS target compilation and device/runtime verification as documented C5 acceptance limitations; do not perform those tests now.
 - Carry legacy-to-split migration runtime behavior as a documented C5 acceptance limitation; do not execute migration now. The migration setting remains developer-only and default OFF.
 - The legacy copy runtime path passed, but the in-game legacy erase action was not run. Record this as an additional unverified runtime item rather than claiming a pass; do not hold the C5 closeout for another test cycle.
