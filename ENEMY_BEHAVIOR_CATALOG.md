@@ -32,12 +32,13 @@
 | Scripted & Phase-Based | 17 |
 | Ambush & Evasive | 12 |
 | Reactive & Defensive | 6 |
-| Owner decision required / unclassified | 3 |
+| Owner decision required / unclassified | 2 |
 | Player-specific collectible track | 1 |
+| Ambient hazard / obstacle | 1 |
 | Deferred environmental hazards | 2 |
 | **Total source entries** | **84** |
 
-That leaves **78 provisionally classified** under the six agreed enemy behavior types. The three unclassified entries are Sharp the Elder, Flat the Younger, and Shabom. Gold Skulltula is retained for source-list reconciliation but belongs to the separate player-specific collectible track. Flying Tile and Flying Pot are retained in the source count but deferred to the separate environmental-hazard work.
+That leaves **78 provisionally classified** under the six agreed enemy behavior types. The two unclassified entries are Sharp the Elder and Flat the Younger. Shabom is moved to the separate Ambient Hazard / Obstacle bucket; Gold Skulltula remains in the player-specific collectible track. Flying Tile and Flying Pot remain deferred to the separately planned environmental-hazard work.
  
 ## Full 84-entry catalog
 
@@ -76,7 +77,7 @@ That leaves **78 provisionally classified** under the six agreed enemy behavior 
 | 31 | Stinger | Proximity Aggressors | Flying/underwater contact attacker that closes on nearby players. | Ordinary enemy |
 | 32 | Biri | Proximity Aggressors | Small electric jellyfish that threatens players by moving into contact range. | Ordinary enemy |
 | 33 | Bari | Proximity Aggressors | Larger electric jellyfish that threatens players by moving into contact range. | Ordinary enemy |
-| 34 | Shabom | OWNER DECISION REQUIRED | It follows random movement paths and threatens through contact, but does not pursue or select players and does not clearly match the other five behavior patterns. Do not force a category. | Ordinary enemy; owner classification needed |
+| 34 | Shabom (`En_Bubble`) | AMBIENT HAZARD / OBSTACLE | Bounces along random vectors without pursuing, selecting, or reacting to a player. It is not part of the six-type combat AI roster; multiplayer handling should make its ordinary collider interact with either player's hurtbox so either player can pop it or take contact damage. | Separate ambient hazard/obstacle track; not the environmental-trap catalog |
 | 35 | Tailpasaran | Proximity Aggressors | Aquatic enemy that moves around and closes on nearby players. | Ordinary enemy |
 | 36 | Ice Keese | Proximity Aggressors | Flying contact attacker that swoops toward nearby players. | Ordinary enemy |
 | 37 | Shell Blade | Reactive & Defensive | Protects its weak point with its shell and counterattacks when players approach. | Ordinary enemy |
@@ -117,7 +118,7 @@ That leaves **78 provisionally classified** under the six agreed enemy behavior 
 | 72 | Bongo Bongo | Scripted & Phase-Based | Boss encounter with a set arena, multi-part attack patterns, and vulnerability windows. | Boss |
 | 73 | Stalchild | Proximity Aggressors | Approaches and attacks nearby players when its spawn conditions are met. | Ordinary enemy |
 | 74 | Gold Skulltula | SEPARATE — PLAYER-SPECIFIC COLLECTIBLE | Its defeat/collection progress is tied to each player's save flags, not the shared ordinary-enemy combat catalog. Existing Anchor hooks check local Gold Skulltula flags for the relevant actor/token forms. | Separate collectible/progression track; no behavior type |
-| 75 | Skulltula | Ambush & Evasive | Uses elevated/web positioning and drops or descends to engage when a player enters its space. | Ordinary enemy |
+| 75 | Skulltula family — `En_St` ceiling Skulltula; `En_Sw` standard wall Skulltula | Ambush & Evasive | Both standard combat variants use elevated/wall or ceiling positioning and engage from that position. Classify by actor ID and params, not just the lore name. Exclude Gold `En_Sw` variants and `En_Si` Gold Skulltula Token from shared combat AI; those remain player-specific collectible/progression actors. | Ordinary combat variants: `En_St`, standard `En_Sw`; collectible variants: Gold `En_Sw` and `En_Si` |
 | 76 | Skullwalltula | Ambush & Evasive | Uses wall-clinging positioning and threatens players who approach or climb past it. | Ordinary enemy |
 | 77 | Peahat Larva | Proximity Aggressors | Small spawned attackers that pursue/close on nearby players. | Ordinary enemy |
 | 78 | Peahat | Proximity Aggressors | Flying enemy that pursues players and attacks at close range. | Ordinary enemy |
@@ -136,12 +137,6 @@ The 84-entry source includes both composer brothers. They are graveyard characte
 
 **Owner decision:** Keep both in this 84-entry tracking file as non-combat/special entries with no behavior type, or remove them from the enemy behavior roster while retaining a note that the source list includes them?
 
-### Shabom
-
-Shabom follows random movement paths and threatens through contact, but does not pursue or select a player. That does not clearly match Proximity Aggressors, which are active pursuers, or Reactive & Defensive, which react to a player trigger or action.
-
-**Owner decision:** Should Shabom remain unclassified until we define a better-fitting behavior, or do you consider its moving contact-attack pattern close enough to Proximity Aggressors?
-
 ## Additional variants and separate tracking
 
 ### Deku Baba variants not listed separately in the 84-entry source
@@ -150,6 +145,18 @@ Shabom follows random movement paths and threatens through contact, but does not
 - **Withered Deku Baba:** It remains rooted and only harms a player on contact; it does not lunge or pursue. Track it as a **Reactive & Defensive** variant, with contact-only behavior noted separately.
 
 These two variants are supplemental roster notes and do not change the 84-entry source count.
+
+### Shabom — ambient hazard / obstacle
+
+Shabom (`En_Bubble`) is not a combat-AI enemy. It moves along random vectors without targeting or reacting to players. Keep its movement independent of enemy target selection; multiplayer only needs its ordinary collider to interact with both players' hurtboxes so either player can pop it or take contact damage. This is distinct from the separate environmental-trap work (Blade Traps, Flying Pots, Floor Spikes, etc.).
+
+### Skulltula actor-family classification
+
+- `En_St` — ceiling Skulltula: **Ambush & Evasive**.
+- `En_Sw` — standard wall Skulltula: **Ambush & Evasive**.
+- `En_Sw` Gold variant and `En_Si` Gold Skulltula Token: **player-specific collectible / progression**, not shared combat AI.
+
+Classify these by actor ID and params, not by lore name alone. Existing Anchor handling of `En_Sw` / `En_Si` collected state does not imply that standard `En_St` or standard `En_Sw` combat variants are already synchronized.
 
 ### Gold Skulltula — already handled separately
 
