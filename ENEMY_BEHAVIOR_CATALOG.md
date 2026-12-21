@@ -9,6 +9,7 @@
 - This file preserves the source's **84 entries**, not a claim that OoT has exactly 84 unique enemy actor archetypes. The source splits some location-specific appearances/variants into separate entries (for example, Stalfos, Iron Knuckles, Leevers, Bubbles, and False Doors). Those are retained separately so the source roster can be reconciled without silently dropping anything.
 - The source list includes ordinary enemies, minibosses, bosses, and special entries. Classification does **not** pull bosses/minibosses into TASK-005's current ordinary-enemy implementation scope.
 - These are proposed primary classifications based on each entry's most characteristic combat loop. Secondary mechanics are noted in the rationale, but do not create extra primary types.
+- Environmental traps/hazards are a separate future design track, not a seventh enemy behavior type. Entries in this 84-item source that are clearly trap-like are retained for count/reconciliation but marked deferred rather than forced into an enemy category. Blade Traps and Floor Spikes are not entries in this particular 84-item list; they belong in the later hazard inventory.
 - The six types describe **how an enemy behaves in co-op**, not six networking architectures. All types must still support both players as valid combat participants.
 - No enemy is to be forced into a category. Entries marked **OWNER DECISION REQUIRED** remain unclassified until the owner decides how to handle them.
 
@@ -27,10 +28,12 @@
 - **Sticky Duelists:** 0 entries
 - **Ranged & Area-Control:** 8 entries
 - **Scripted & Phase-Based:** 16 entries
-- **Ambush & Evasive:** 15 entries
-- **Reactive & Defensive:** 5 entries
-- **Owner decision required / unclassified:** 2 entries.
-- **Total source entries:** 84.
+- **Ambush & Evasive:** 13 entries
+- **Reactive & Defensive:** 4 entries
+- **Owner decision required / unclassified:** 3 entries.
+- **Deferred environmental hazards:** 2 entries.
+- **Deferred environmental hazards:** 2 entries (Flying Tile, Flying Pot).
+- **Total source entries:** 84; 79 provisionally classified under the six enemy types, 3 require owner decisions, and 2 are deferred hazards.
 
 ## Full 84-entry catalog
 
@@ -59,7 +62,7 @@
 | 21 | Red Bubble | Proximity Aggressors | A roaming flame-skull contact attacker; its basic threat is approaching/ crossing the player's space. | Ordinary enemy |
 | 22 | Red Tektite | Proximity Aggressors | Jumps toward nearby players and attacks at close range. | Ordinary enemy |
 | 23 | Dodongo | Proximity Aggressors | Engages nearby players with close-range movement and attacks. | Ordinary enemy |
-| 24 | Flying Tile | Ambush & Evasive | Environmental object that launches at the player when triggered. | Ordinary enemy |
+| 24 | Flying Tile | DEFERRED — ENVIRONMENTAL HAZARD | Triggered environmental object that launches at a player; keep out of the six enemy behavior types pending the separate hazard track. | Hazard — deferred |
 | 25 | False Door (Fire Temple) | Ambush & Evasive | Mimic door that reveals its threat when approached/interacted with. | Ordinary enemy |
 | 26 | Dinolfos | Sticky Duelists | Armored melee fighter that deliberately engages one opponent. | Ordinary enemy |
 | 27 | Flare Dancer | Scripted & Phase-Based | Miniboss built around repeated movement, exposure, and vulnerability cycles. | Miniboss |
@@ -85,7 +88,7 @@
 | 47 | Leever (Mirage Desert) | Ambush & Evasive | Burrows underground and reappears near the player; hit-and-run ambush behavior. | Ordinary enemy |
 | 48 | Green Bubble (Forest Temple) | Proximity Aggressors | Roaming flame-skull contact attacker; its main threat is moving through player space. | Ordinary enemy |
 | 49 | Guay | Proximity Aggressors | Flying enemy that swoops toward nearby players. | Ordinary enemy |
-| 50 | Flying Pot | Ambush & Evasive | Triggered environmental object that launches at a player. | Ordinary enemy |
+| 50 | Flying Pot | DEFERRED — ENVIRONMENTAL HAZARD | Disguised pot that launches at the player when triggered; keep out of the six enemy behavior types pending the separate hazard track. | Hazard — deferred |
 | 51 | White Bubble | Proximity Aggressors | Roaming skull contact attacker; its main threat is moving through player space. | Ordinary enemy |
 | 52 | Like Like | Proximity Aggressors | Slowly closes on a player and attacks at close range by swallowing them. | Ordinary enemy |
 | 53 | Anubis | Reactive & Defensive | Its movement and fire attacks respond to the player's movement/actions, making reaction rules its defining behavior. | Ordinary enemy |
@@ -125,11 +128,17 @@
 
 ### Sharp the Elder and Flat the Younger
 
-The 84-entry source includes both composer brothers, but the Zelda Central enemy guide says the brothers are not a fight: they appear as graveyard ghosts, are spoken to, explain the Sun's Song, and disappear. They do not have an obvious combat-AI behavior type.
+### Gold Skulltula
+
+The 84-entry source includes both composer brothers, but the Zelda Central enemy guide describes them as interaction characters rather than combat encounters. They do not have an obvious combat-AI behavior type.
 
 **Owner decision:** Keep both in this 84-entry tracking file as non-combat/special entries with no behavior type, or remove them from the enemy behavior roster while retaining a note that the source list includes them?
 
-No type has been guessed for either entry.
+### Gold Skulltula
+
+Gold Skulltulas are stationary collectible targets associated with Skulltula Tokens, rather than ordinary combat opponents. Their inclusion in an enemy index does not establish that they need one of the six co-op combat behavior types.
+
+**Owner decision:** Keep Gold Skulltula in this catalog as a special non-combat enemy/collectible, or track it separately with collectible interactions. No behavior type has been assigned.
 
 ## How to maintain this file
 
@@ -146,6 +155,7 @@ When an enemy is reviewed:
 - [Zelda Central — Ocarina of Time Enemies](https://zeldacentral.com/games/ocarina-of-time/enemies/) — identifies the Composer Brothers (Flat and Sharp) as a non-combat interaction.
 - [Zelda Dungeon — Skull Kid](https://www.zeldadungeon.net/wiki/Skull_Kid) — supports the combination of projectile attacks and evasive repositioning.
 - [Zelda Dungeon — Shell Blade](https://www.zeldadungeon.net/wiki/Shell_Blade) — describes the defensive shell/weak-point and counterattack behavior.
+- [Zelda Dungeon — Ocarina of Time Enemies](https://zeldadungeon.net/wiki/Ocarina_of_Time_Enemies) — separately groups Flying Pot and Flying Tile under traps, supporting their deferral from enemy combat types.
 - [Triforce Wiki — Spike](https://triforcewiki.com/wiki/Spike_%28enemy%29) — describes Spike retracting its needles after being attacked.
 
 **Roster-count caveat:** Other community enemy indexes group variants differently and include additional traps or environmental hazards, so their page counts differ. This catalog's number 84 is explicitly tied to the GameWith list above, not presented as a universal official count.
