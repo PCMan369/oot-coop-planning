@@ -15,35 +15,36 @@
 
 ## The six agreed primary behavior types
 
-1. **Proximity Aggressors:** Enemies that engage nearby players and close distance or attack through proximity. Target choice can vary by enemy.
+1. **Proximity Aggressors:** Mobile enemies that actively pursue or close on nearby players, with target choice that can change during the encounter. A rooted enemy that only triggers an attack when a player enters its range belongs under Reactive & Defensive instead.
 2. **Sticky Duelists:** Enemies that deliberately commit to one opponent for a meaningful stretch of combat.
 3. **Ranged & Area-Control:** Enemies that primarily threaten players with projectiles, beams, gaze/scream effects, or control of space.
 4. **Scripted & Phase-Based:** Bosses and special encounters driven by authored sequences, phases, telegraphs, and vulnerability windows.
 5. **Ambush & Evasive:** Enemies that hide, burrow, drop in, teleport, disappear, retreat, or attack opportunistically.
-6. **Reactive & Defensive:** Enemies whose defining behavior is responding to player actions/proximity, guarding, countering, or changing vulnerability.
+6. **Reactive & Defensive:** Enemies that hold a position or follow a fixed routine, then react when a player enters a trigger range or performs a relevant action; guarding, countering, and changing vulnerability are also included. They do not primarily pursue a selected player.
 
 ## Classification summary
 
 | Status / primary type | Entries |
 |---|---:|
-| Proximity Aggressors | 25 |
-| Sticky Duelists | 13 |
-| Ranged & Area-Control | 8 |
-| Scripted & Phase-Based | 16 |
-| Ambush & Evasive | 13 |
-| Reactive & Defensive | 4 |
+| Proximity Aggressors | 23 |
+| Sticky Duelists | 11 |
+| Ranged & Area-Control | 9 |
+| Scripted & Phase-Based | 17 |
+| Ambush & Evasive | 12 |
+| Reactive & Defensive | 6 |
 | Owner decision required / unclassified | 3 |
+| Player-specific collectible track | 1 |
 | Deferred environmental hazards | 2 |
 | **Total source entries** | **84** |
 
-That leaves **79 provisionally classified** under the six agreed enemy behavior types. The three unclassified entries are Sharp the Elder, Flat the Younger, and Gold Skulltula. Flying Tile and Flying Pot are retained in the source count but deferred to the separate environmental-hazard work.
+That leaves **78 provisionally classified** under the six agreed enemy behavior types. The three unclassified entries are Sharp the Elder, Flat the Younger, and Shabom. Gold Skulltula is retained for source-list reconciliation but belongs to the separate player-specific collectible track. Flying Tile and Flying Pot are retained in the source count but deferred to the separate environmental-hazard work.
  
 ## Full 84-entry catalog
 
 | # | Source entry | Proposed primary behavior type | Why this is the best fit | Scope note |
 |---:|---|---|---|---|
 | 1 | Mad Scrub | Ranged & Area-Control | Hides and attacks with a projectile, then withdraws. | Ordinary enemy |
-| 2 | Deku Baba | Proximity Aggressors | A rooted enemy that bites or lunges when a player gets close. | Ordinary enemy |
+| 2 | Deku Baba | Reactive & Defensive | Rooted in place; it waits for a player to enter its trigger range, then lunges. It does not pursue or dynamically select a target. | Ordinary enemy; see Big and Withered variants below |
 | 3 | Gohma Larva | Proximity Aggressors | Small enemies that close in and attack nearby players. | Ordinary enemy |
 | 4 | Deku Scrub | Ranged & Area-Control | Uses cover and spits projectiles rather than pursuing in melee. | Ordinary enemy |
 | 5 | Skull Kid | Ambush & Evasive | Uses projectile attacks but its distinctive combat pattern is sudden repositioning around the player. | Ordinary enemy |
@@ -75,7 +76,7 @@ That leaves **79 provisionally classified** under the six agreed enemy behavior 
 | 31 | Stinger | Proximity Aggressors | Flying/underwater contact attacker that closes on nearby players. | Ordinary enemy |
 | 32 | Biri | Proximity Aggressors | Small electric jellyfish that threatens players by moving into contact range. | Ordinary enemy |
 | 33 | Bari | Proximity Aggressors | Larger electric jellyfish that threatens players by moving into contact range. | Ordinary enemy |
-| 34 | Shabom | Proximity Aggressors | Floating contact hazard/enemy whose main threat comes from occupying and moving through player space. | Ordinary enemy |
+| 34 | Shabom | OWNER DECISION REQUIRED | It follows random movement paths and threatens through contact, but does not pursue or select players and does not clearly match the other five behavior patterns. Do not force a category. | Ordinary enemy; owner classification needed |
 | 35 | Tailpasaran | Proximity Aggressors | Aquatic enemy that moves around and closes on nearby players. | Ordinary enemy |
 | 36 | Ice Keese | Proximity Aggressors | Flying contact attacker that swoops toward nearby players. | Ordinary enemy |
 | 37 | Shell Blade | Reactive & Defensive | Protects its weak point with its shell and counterattacks when players approach. | Ordinary enemy |
@@ -111,35 +112,36 @@ That leaves **79 provisionally classified** under the six agreed enemy behavior 
 | 67 | Big Poe | Ambush & Evasive | Evasive ghost encounter; its primary pattern is appearing, withdrawing, and avoiding direct engagement. | Ordinary enemy / special encounter |
 | 68 | Poe (Hyrule Field) | Ambush & Evasive | Ghost enemy that uses evasive movement/vanishing and opportunistic attacks. | Ordinary enemy |
 | 69 | Flat the Younger | OWNER DECISION REQUIRED | The cited enemy database includes him, but another OoT enemy guide describes the composer brothers as non-combat characters who explain the Sun's Song. No combat behavior type assigned. | Non-combat / scope review |
-| 70 | Dead Hand | Ambush & Evasive | Uses buried/hidden positioning and grabbing hands to initiate an ambush before emerging. | Miniboss |
+| 70 | Dead Hand | Scripted & Phase-Based | Its encounter follows a defined sequence: the hands initiate a grab, the body emerges, it approaches the held player, exposes its head, then retreats and repeats. The hands are linked encounter mechanics. | Miniboss |
 | 71 | Stalfos (Shadow Temple) | Sticky Duelists | Same deliberate melee duel pattern as the Forest Temple Stalfos entry. | Ordinary enemy |
 | 72 | Bongo Bongo | Scripted & Phase-Based | Boss encounter with a set arena, multi-part attack patterns, and vulnerability windows. | Boss |
 | 73 | Stalchild | Proximity Aggressors | Approaches and attacks nearby players when its spawn conditions are met. | Ordinary enemy |
-| 74 | Gold Skulltula | OWNER DECISION REQUIRED | A stationary collectible target associated with Skulltula Tokens, not a normal combat opponent. It does not clearly fit any of the six combat behavior types. | Scope review — unclassified |
+| 74 | Gold Skulltula | SEPARATE — PLAYER-SPECIFIC COLLECTIBLE | Its defeat/collection progress is tied to each player's save flags, not the shared ordinary-enemy combat catalog. Existing Anchor hooks check local Gold Skulltula flags for the relevant actor/token forms. | Separate collectible/progression track; no behavior type |
 | 75 | Skulltula | Ambush & Evasive | Uses elevated/web positioning and drops or descends to engage when a player enters its space. | Ordinary enemy |
 | 76 | Skullwalltula | Ambush & Evasive | Uses wall-clinging positioning and threatens players who approach or climb past it. | Ordinary enemy |
 | 77 | Peahat Larva | Proximity Aggressors | Small spawned attackers that pursue/close on nearby players. | Ordinary enemy |
 | 78 | Peahat | Proximity Aggressors | Flying enemy that pursues players and attacks at close range. | Ordinary enemy |
-| 79 | Moblin | Sticky Duelists | Patrolling guard that commits to a detected player with a direct charge/melee attack. | Ordinary enemy |
-| 80 | Great Moblin | Sticky Duelists | Heavy melee variant with direct attacks and a shockwave; primarily engages one opponent. | Ordinary / elite enemy |
+| 79 | Moblin | Reactive & Defensive | Patrols a defined route and charges when it detects a player in its lane; this is a conditional guard response, not a committed melee duel. | Ordinary enemy; distinct from the Club/Great Moblin |
+| 80 | Great Moblin | Ranged & Area-Control | The OoT Club Moblin variant holds a position and uses club shockwaves to control the approach lane; it is not a mobile duelist. | Ordinary / elite enemy; Club Moblin variant |
 | 81 | Business Scrub | Ranged & Area-Control | Uses cover and ranged nut attacks to keep players at a distance. | Ordinary enemy |
 | 82 | Iron Knuckle (Ganondorf's Castle) | Sticky Duelists | Same heavy, committed melee pattern as the other Iron Knuckle entries. | Ordinary / elite enemy |
 | 83 | Ganondorf | Scripted & Phase-Based | Final boss encounter with authored stages, attack cycles, and transitions. | Boss |
 | 84 | Ganon | Scripted & Phase-Based | Final boss encounter with authored stages, attack cycles, and transitions. | Boss |
 
-## Owner decisions needed
+## Additional variants and separate tracking
 
-### Sharp the Elder and Flat the Younger
+### Deku Baba variants not listed separately in the 84-entry source
 
-The 84-entry source includes both composer brothers. They are graveyard characters encountered through an interaction, rather than ordinary combat opponents, so they do not clearly fit any of the six behavior types.
+- **Big Deku Baba:** Its attack pattern is reported to match the standard Deku Baba, so it shares the **Reactive & Defensive** classification.
+- **Withered Deku Baba:** It remains rooted and only harms a player on contact; it does not lunge or pursue. Track it as a **Reactive & Defensive** variant, with contact-only behavior noted separately.
 
-**Owner decision:** Keep both in this 84-entry tracking file as non-combat/special entries with no behavior type, or remove them from the enemy behavior roster while retaining a note that the source list includes them?
+These two variants are supplemental roster notes and do not change the 84-entry source count.
 
-### Gold Skulltula
+### Gold Skulltula — already handled separately
 
-Gold Skulltulas are stationary collectible targets associated with Skulltula Tokens. Their inclusion in an enemy index does not establish that they need one of the six co-op combat behavior types.
+The current project branch already has player-local Gold Skulltula checks in Anchor's `ShouldActorUpdate` hooks for `ACTOR_EN_SW` and `ACTOR_EN_SI`, using the local save's `GET_GS_FLAGS`. `En_Sw` covers Skullwalltula and Gold Skulltula forms; `En_Si` is the Gold Skulltula Token actor. This is player-specific collected-state/visibility handling, not shared combat AI. Keep Gold Skulltula out of the six-type classification decision.
 
-**Owner decision:** Keep Gold Skulltula in this catalog as a special non-combat enemy/collectible, or track it separately with collectible interactions? No behavior type has been assigned.
+The ordinary ceiling Skulltula (`En_St`) is a separate actor from `En_Sw`; this existing Gold Skulltula handling should not be generalized to every Skulltula enemy.
 
 ## How to maintain this file
 
@@ -158,5 +160,11 @@ When an enemy is reviewed:
 - [Zelda Dungeon — Shell Blade](https://www.zeldadungeon.net/wiki/Shell_Blade) — describes the defensive shell/weak-point and counterattack behavior.
 - [Zelda Dungeon — Ocarina of Time Enemies](https://zeldadungeon.net/wiki/Ocarina_of_Time_Enemies) — separately groups Flying Pot and Flying Tile under traps, supporting their deferral from enemy combat types.
 - [Triforce Wiki — Spike](https://triforcewiki.com/wiki/Spike_%28enemy%29) — describes Spike retracting its needles after being attacked.
+- [Zelda Wiki — Deku Baba](https://www.zeldawiki.wiki/wiki/Deku_Baba) — distinguishes standard, Big, and Withered variants and documents their attack differences.
+- [Zelda Dungeon — Shabom](https://www.zeldadungeon.net/wiki/Shabom) — describes Shabom's random movement paths and contact threat.
+- [Zelda Wiki — Moblin](https://zeldawiki.wiki/wiki/Molblin) and [Club Moblin](https://zeldawiki.wiki/wiki/Club_Moblin) — distinguish maze-patrolling charging Moblins from stationary shockwave Club Moblins.
+- [Zelda Dungeon — Dead Hand](https://www.zeldadungeon.net/wiki/Dead_Hand) — documents the grab/emergence behavior; [Bottom of the Well walkthrough](https://www.zeldadungeon.net/wiki/Walkthrough%3ABottom_of_the_Well_%28Ocarina_of_Time%29) describes the repeated hand/body vulnerability sequence.
+- [CloudModding — Skulltula actor variants](https://wiki.cloudmodding.com/oot/Skulltulas) — distinguishes ceiling `En_St` from wall/Gold `En_Sw`; [Gold token actor](https://wiki.cloudmodding.com/oot/En_Si) documents the token actor.
+- [Project source — Anchor player-local Skulltula checks](https://github.com/PCMan369/Shipwright/blob/task-005-shared-enemy-ai/soh/soh/Network/Anchor/HookHandlers.cpp#L360-L380) and [En_Sw actor initialization](https://github.com/PCMan369/Shipwright/blob/task-005-shared-enemy-ai/soh/src/overlays/actors/ovl_En_Sw/z_en_sw.c#L230-L245).
 
 **Roster-count caveat:** Other community enemy indexes group variants differently and include additional traps or environmental hazards, so their page counts differ. This catalog's number 84 is explicitly tied to the GameWith list above, not presented as a universal official count.
