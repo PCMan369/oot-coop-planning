@@ -4,7 +4,7 @@
 
 ## Active task — TASK-005: Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: PHASE B REVIEW FIXES COMMITTED; FROZEN FOR SECOND CLAUDE REVIEW — D-079. Focused protocol host test passed 1/1 (45 assertions). No Shipwright game build or runtime test has been run.**
+**Status: REVISED TEKTITE TARGETING IMPLEMENTED; FROZEN FOR THIRD CLAUDE REVIEW — D-080. Previous host test passed 1/1 (45 assertions); latest two solo-target assertions remain unrun. No Shipwright game build/runtime test has been run.**
 
 ### Objective
 
@@ -29,11 +29,11 @@ The owner approved the five G1 design items under D-078. Remote Shipwright branc
 
 ### Phase B implementation status
 
-The owner authorized Phase B under D-079. The implementation and first-review fixes are committed on [task-005-shared-enemy-ai](https://github.com/PCMan369/Shipwright/tree/task-005-shared-enemy-ai), frozen at `fb6a518de6be7755c55a2c95da8d7e2cc79a0cd0` for a second independent Claude review. The latest packet is [TASK-005_CLAUDE_REVIEW_2.md](TASK-005_CLAUDE_REVIEW_2.md). Focused pure-protocol host tests passed 1/1 (45 assertions); no Shipwright game build or runtime test has been run.
+The owner authorized Phase B under D-079. After the original authority-only target limitation was rejected, the Tektite implementation was revised under the single-player/independent-encounter requirement recorded in D-080. The current implementation is committed on [task-005-shared-enemy-ai](https://github.com/PCMan369/Shipwright/tree/task-005-shared-enemy-ai) at `e027bd59ac4f09f51c135952790612c06bf14486`, frozen for third independent Claude review. The latest packet is [TASK-005_CLAUDE_REVIEW_3.md](TASK-005_CLAUDE_REVIEW_3.md). The previous pure-protocol host test passed 1/1 (45 assertions); the two newly added solo-target assertions have not yet been rerun. No Shipwright game build or runtime test has been run.
 
 ### Immediate next action
 
-Have Claude perform the read-only review at the exact frozen SHA in [TASK-005_CLAUDE_REVIEW_2.md](TASK-005_CLAUDE_REVIEW_2.md). ChatGPT will independently check each finding and make justified fixes before any focused game-target compile. The owner has rejected the authority-only targeting limitation as incompatible with a proper co-op enemy experience; the frozen implementation is a prototype, not an accepted gameplay design. The six-type behavior catalog is now tracked in [ENEMY_BEHAVIOR_CATALOG.md](ENEMY_BEHAVIOR_CATALOG.md). Before feature acceptance, the Tektite design must allow both players to participate as valid targets and combatants. This catalog is planning work and does not itself authorize source changes or a build. The owner's local working tree remains uninspected; before fetching/checking out the remote task branch, verify the local C5 checkout is clean and its submodules are at the recorded pins.
+Have Claude perform the read-only review at the exact frozen SHA in [TASK-005_CLAUDE_REVIEW_3.md](TASK-005_CLAUDE_REVIEW_3.md). ChatGPT will independently check each finding and make justified fixes. After review/fixes stabilize, rerun the host suite and proceed to the focused game-target compile under the existing gates. Required behavior: native single-player fallback when no remote teammate is in the area; one player can fight an enemy alone during a multiplayer session; if multiple eligible players are in the area, select the nearest living target without requiring a party-wide encounter. Remote enemy attacks must reach the selected remote player's damage collider even when PvP is disabled, while teammate weapon damage remains disabled in that mode. The six-type behavior catalog is tracked in [ENEMY_BEHAVIOR_CATALOG.md](ENEMY_BEHAVIOR_CATALOG.md). Before local branch checkout/build, inspect the owner's C5 working tree and submodule pins; do not overwrite local work.
 
 ### Active boundaries
 

@@ -1117,3 +1117,22 @@ All D-076 limits remain in force: no C6 work, no normal split-format runtime wri
 After approving the G1 design under D-078, the owner directed: "Begin phase B." This authorizes the bounded initial implementation of the shared red-Tektite vertical slice on `task-005-shared-enemy-ai`, based on accepted C5 SHA `ba543490519985e9929ac0e6e6f8bb104ea96de8`.
 
 The implementation remains limited to one shared ordinary-enemy slice, session-only state, and local player drops/inventory. This authorization does **not** authorize formal full builds, runtime/two-client testing, C6 work, iOS/iPadOS qualification, a PR, or merge. Those remain gated by independent source review and the later test approvals.
+
+
+## D-080 — TASK-005 single-player and independent player encounters
+
+**Status: Owner requirement confirmed for the Tektite implementation and all future shared-enemy adapters**  
+**Date: 2026-12-21**
+
+The owner requires shared enemy behavior to preserve ordinary single-player gameplay and to support one player fighting an enemy independently during a multiplayer session. An enemy must not require both/all players to be nearby, engage the fight, or remain present for its AI/combat to function.
+
+1. When Anchor co-op is inactive, preserve the original local enemy AI, targeting, and combat path.
+2. When only one player is eligible in an area, that player is a complete valid target. A multiplayer session with only one player in the enemy's area must behave like a normal one-player encounter.
+3. When several living teammates are present in the same team/scene/room, the authoritative enemy selects one eligible target by proximity. It does not wait for the party or require simultaneous engagement. Target choice may change as player positions change.
+4. Players outside the enemy's exact shared area, dead, disconnected, or without a live remote-player actor are not eligible targets.
+5. The area authority remains the sole AI/state writer. Its attack must be able to hit the selected remote player even when player-versus-player combat is disabled; this must not enable teammate weapon damage in that mode.
+6. Each local/remote player's encounter remains independent of other players' intent to participate. A teammate may remain away from the encounter while another player fights.
+
+For TASK-005's Tektite slice, retain the native local-player AI path when no remote teammate is present in the area. When a teammate is present, select the nearest eligible living player, including the local player, and apply target metrics only during the authoritative Tektite AI action. Continue using one shared enemy authority and the approved four-message state/damage protocol.
+
+This is a gameplay requirement, not approval for authority handoff, broad player collision redesign, persistent state, additional enemy types, full build/runtime testing, PR, or merge. Existing D-076 through D-079 boundaries and G3/G4/G5 gates remain in force.
