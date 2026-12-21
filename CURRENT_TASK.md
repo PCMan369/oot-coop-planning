@@ -33,7 +33,7 @@ The owner authorized Phase B under D-079. The implementation and first-review fi
 
 ### Immediate next action
 
-Have Claude perform the read-only review at the exact frozen SHA in [TASK-005_CLAUDE_REVIEW_2.md](TASK-005_CLAUDE_REVIEW_2.md). ChatGPT will independently check each finding and make justified fixes before any focused game-target compile. Owner review is still needed on the documented first-slice limitation: the Tektite targets only the authority player's Link. The owner's local working tree remains uninspected; before fetching/checking out the remote task branch, verify the local C5 checkout is clean and its submodules are at the recorded pins.
+Have Claude perform the read-only review at the exact frozen SHA in [TASK-005_CLAUDE_REVIEW_2.md](TASK-005_CLAUDE_REVIEW_2.md). ChatGPT will independently check each finding and make justified fixes before any focused game-target compile. The owner has rejected the authority-only targeting limitation as incompatible with a proper co-op enemy experience; the frozen implementation is a prototype, not an accepted gameplay design. The six-type behavior catalog is now tracked in [ENEMY_BEHAVIOR_CATALOG.md](ENEMY_BEHAVIOR_CATALOG.md). Before feature acceptance, the Tektite design must allow both players to participate as valid targets and combatants. This catalog is planning work and does not itself authorize source changes or a build. The owner's local working tree remains uninspected; before fetching/checking out the remote task branch, verify the local C5 checkout is clean and its submodules are at the recorded pins.
 
 ### Active boundaries
 
