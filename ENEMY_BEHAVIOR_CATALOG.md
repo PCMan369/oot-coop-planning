@@ -6,7 +6,7 @@
 
 ## Important scope notes
 
-- This file preserves the source's **84 entries**, not a claim that OoT has exactly 84 unique enemy actor archetypes. The source splits some location-specific appearances/variants into separate entries (for example, Stalfos, Iron Knuckles, Leerers, Bubbles, and False Doors). Those are retained separately so the source roster can be reconciled without silently dropping anything.
+- This file preserves the source's **84 entries**, not a claim that OoT has exactly 84 unique enemy actor archetypes. The source splits some location-specific appearances/variants into separate entries (for example, Stalfos, Iron Knuckles, Leevers, Bubbles, and False Doors). Those are retained separately so the source roster can be reconciled without silently dropping anything.
 - The source list includes ordinary enemies, minibosses, bosses, and special entries. Classification does **not** pull bosses/minibosses into TASK-005's current ordinary-enemy implementation scope.
 - These are proposed primary classifications based on each entry's most characteristic combat loop. Secondary mechanics are noted in the rationale, but do not create extra primary types.
 - The six types describe **how an enemy behaves in co-op**, not six networking architectures. All types must still support both players as valid combat participants.
@@ -37,8 +37,8 @@
 | # | Source entry | Proposed primary behavior type | Why this is the best fit | Scope note |
 |---:|---|---|---|---|
 | 1 | Mad Scrub | Ranged & Area-Control | Hides and attacks with a projectile, then withdraws. | Ordinary enemy |
-| 2 | Deku Baba | Proximity Aggressor | A rooted enemy that bites or lunges when a player gets close. | Ordinary enemy |
-| 3 | Gohma Larva | Proximity Aggressor | Small enemies that close in and attack nearby players. | Ordinary enemy |
+| 2 | Deku Baba | Proximity Aggressors | A rooted enemy that bites or lunges when a player gets close. | Ordinary enemy |
+| 3 | Gohma Larva | Proximity Aggressors | Small enemies that close in and attack nearby players. | Ordinary enemy |
 | 4 | Deku Scrub | Ranged & Area-Control | Uses cover and spits projectiles rather than pursuing in melee. | Ordinary enemy |
 | 5 | Skull Kid | Ambush & Evasive | Uses projectile attacks but its distinctive combat pattern is sudden repositioning around the player. | Ordinary enemy |
 | 6 | Wallmaster | Ambush & Evasive | Drops in from above to grab a player and retreat with them. | Ordinary enemy |
@@ -46,59 +46,59 @@
 | 8 | Beth, Third Born | Scripted & Phase-Based | Poe Sister encounter; uses a defined encounter pattern rather than ordinary roaming AI. | Miniboss |
 | 9 | Jo, Second Born | Scripted & Phase-Based | Poe Sister encounter; uses a defined encounter pattern rather than ordinary roaming AI. | Miniboss |
 | 10 | Floormaster | Ambush & Evasive | Uses concealment/repositioning and can split into smaller hands that pursue players. | Ordinary enemy |
-| 11 | Wolfos | Sticky Duelist | Circles a target and commits to close-range attacks. | Ordinary enemy |
+| 11 | Wolfos | Sticky Duelists | Circles a target and commits to close-range attacks. | Ordinary enemy |
 | 12 | Meg, Firstborn | Scripted & Phase-Based | Poe Sister encounter; uses a defined encounter pattern rather than ordinary roaming AI. | Miniboss |
-| 13 | Stalfos (Forest Temple) | Sticky Duelist | A deliberate melee opponent that blocks, counters, and commits to one player. | Ordinary enemy |
+| 13 | Stalfos (Forest Temple) | Sticky Duelists | A deliberate melee opponent that blocks, counters, and commits to one player. | Ordinary enemy |
 | 14 | Gohma | Scripted & Phase-Based | Boss encounter with distinct attack and vulnerability phases. | Boss |
 | 15 | Phantom Ganon | Scripted & Phase-Based | Boss encounter with authored tells, attack cycles, and phase changes. | Boss |
 | 16 | Beamos | Ranged & Area-Control | Stationary ranged threat that tracks players and controls a line/area with its beam. | Ordinary enemy |
 | 17 | Armos | Reactive & Defensive | Activates when disturbed, then reacts to the player's proximity with defensive/aggressive movement. | Ordinary enemy |
-| 18 | Torch Slug | Proximity Aggressor | Closes distance and attacks through contact/flame pressure. | Ordinary enemy |
-| 19 | Baby Dodongo | Proximity Aggressor | Rushes toward nearby players and attacks through contact/explosion. | Ordinary enemy |
-| 20 | Fire Keese | Proximity Aggressor | Flying contact attacker that swoops toward nearby players. | Ordinary enemy |
-| 21 | Red Bubble | Proximity Aggressor | A roaming flame-skull contact attacker; its basic threat is approaching/ crossing the player's space. | Ordinary enemy |
-| 22 | Red Tektite | Proximity Aggressor | Jumps toward nearby players and attacks at close range. | Ordinary enemy |
-| 23 | Dodongo | Proximity Aggressor | Engages nearby players with close-range movement and attacks. | Ordinary enemy |
+| 18 | Torch Slug | Proximity Aggressors | Closes distance and attacks through contact/flame pressure. | Ordinary enemy |
+| 19 | Baby Dodongo | Proximity Aggressors | Rushes toward nearby players and attacks through contact/explosion. | Ordinary enemy |
+| 20 | Fire Keese | Proximity Aggressors | Flying contact attacker that swoops toward nearby players. | Ordinary enemy |
+| 21 | Red Bubble | Proximity Aggressors | A roaming flame-skull contact attacker; its basic threat is approaching/ crossing the player's space. | Ordinary enemy |
+| 22 | Red Tektite | Proximity Aggressors | Jumps toward nearby players and attacks at close range. | Ordinary enemy |
+| 23 | Dodongo | Proximity Aggressors | Engages nearby players with close-range movement and attacks. | Ordinary enemy |
 | 24 | Flying Tile | Ambush & Evasive | Environmental object that launches at the player when triggered. | Ordinary enemy |
 | 25 | False Door (Fire Temple) | Ambush & Evasive | Mimic door that reveals its threat when approached/interacted with. | Ordinary enemy |
-| 26 | Dinolfos | Sticky Duelist | Armored melee fighter that deliberately engages one opponent. | Ordinary enemy |
+| 26 | Dinolfos | Sticky Duelists | Armored melee fighter that deliberately engages one opponent. | Ordinary enemy |
 | 27 | Flare Dancer | Scripted & Phase-Based | Miniboss built around repeated movement, exposure, and vulnerability cycles. | Miniboss |
-| 28 | Lizalfos | Sticky Duelist | Agile melee fighter that engages a specific opponent and trades attacks. | Ordinary enemy |
+| 28 | Lizalfos | Sticky Duelists | Agile melee fighter that engages a specific opponent and trades attacks. | Ordinary enemy |
 | 29 | King Dodongo | Scripted & Phase-Based | Boss with a repeating telegraphed attack cycle and vulnerability windows. | Boss |
 | 30 | Volvagia | Scripted & Phase-Based | Boss whose attacks and target choices are tied to authored emergence/attack cycles. | Boss |
-| 31 | Stinger | Proximity Aggressor | Flying/underwater contact attacker that closes on nearby players. | Ordinary enemy |
-| 32 | Biri | Proximity Aggressor | Small electric jellyfish that threatens players by moving into contact range. | Ordinary enemy |
-| 33 | Bari | Proximity Aggressor | Larger electric jellyfish that threatens players by moving into contact range. | Ordinary enemy |
-| 34 | Shabom | Proximity Aggressor | Floating contact hazard/enemy whose main threat comes from occupying and moving through player space. | Ordinary enemy |
-| 35 | Tailpasaran | Proximity Aggressor | Aquatic enemy that moves around and closes on nearby players. | Ordinary enemy |
-| 36 | Ice Keese | Proximity Aggressor | Flying contact attacker that swoops toward nearby players. | Ordinary enemy |
+| 31 | Stinger | Proximity Aggressors | Flying/underwater contact attacker that closes on nearby players. | Ordinary enemy |
+| 32 | Biri | Proximity Aggressors | Small electric jellyfish that threatens players by moving into contact range. | Ordinary enemy |
+| 33 | Bari | Proximity Aggressors | Larger electric jellyfish that threatens players by moving into contact range. | Ordinary enemy |
+| 34 | Shabom | Proximity Aggressors | Floating contact hazard/enemy whose main threat comes from occupying and moving through player space. | Ordinary enemy |
+| 35 | Tailpasaran | Proximity Aggressors | Aquatic enemy that moves around and closes on nearby players. | Ordinary enemy |
+| 36 | Ice Keese | Proximity Aggressors | Flying contact attacker that swoops toward nearby players. | Ordinary enemy |
 | 37 | Shell Blade | Reactive & Defensive | Protects its weak point with its shell and counterattacks when players approach. | Ordinary enemy |
-| 38 | Blue Tektite | Proximity Aggressor | Jumps toward nearby players and attacks at close range. | Ordinary enemy |
+| 38 | Blue Tektite | Proximity Aggressors | Jumps toward nearby players and attacks at close range. | Ordinary enemy |
 | 39 | Freezard | Ranged & Area-Control | Controls space with a freezing breath/area attack rather than pursuing one target in melee. | Ordinary enemy |
 | 40 | Spike | Reactive & Defensive | Rolls toward players but retracts its spikes and becomes temporarily inert when struck. | Ordinary enemy |
 | 41 | Octorok | Ranged & Area-Control | Uses projectiles from range and makes players manage cover/positioning. | Ordinary enemy |
-| 42 | White Wolfos | Sticky Duelist | Variant of Wolfos with the same committed close-range duel pattern. | Ordinary enemy |
-| 43 | Dark Link | Sticky Duelist | The defining encounter is a direct one-on-one duel that mirrors the player's combat. | Miniboss |
+| 42 | White Wolfos | Sticky Duelists | Variant of Wolfos with the same committed close-range duel pattern. | Ordinary enemy |
+| 43 | Dark Link | Sticky Duelists | The defining encounter is a direct one-on-one duel that mirrors the player's combat. | Miniboss |
 | 44 | Big Octo | Scripted & Phase-Based | Miniboss with a fixed arena pattern, movement cycle, and exposed weak-point window. | Miniboss |
 | 45 | Barinade | Scripted & Phase-Based | Boss encounter with distinct stages and attack/vulnerability cycles. | Boss |
 | 46 | Morpha | Scripted & Phase-Based | Boss encounter built around tentacle attacks, target selection, and vulnerability windows. | Boss |
 | 47 | Leever (Mirage Desert) | Ambush & Evasive | Burrows underground and reappears near the player; hit-and-run ambush behavior. | Ordinary enemy |
-| 48 | Green Bubble (Forest Temple) | Proximity Aggressor | Roaming flame-skull contact attacker; its main threat is moving through player space. | Ordinary enemy |
-| 49 | Guay | Proximity Aggressor | Flying enemy that swoops toward nearby players. | Ordinary enemy |
+| 48 | Green Bubble (Forest Temple) | Proximity Aggressors | Roaming flame-skull contact attacker; its main threat is moving through player space. | Ordinary enemy |
+| 49 | Guay | Proximity Aggressors | Flying enemy that swoops toward nearby players. | Ordinary enemy |
 | 50 | Flying Pot | Ambush & Evasive | Triggered environmental object that launches at a player. | Ordinary enemy |
-| 51 | White Bubble | Proximity Aggressor | Roaming skull contact attacker; its main threat is moving through player space. | Ordinary enemy |
-| 52 | Like Like | Proximity Aggressor | Slowly closes on a player and attacks at close range by swallowing them. | Ordinary enemy |
+| 51 | White Bubble | Proximity Aggressors | Roaming skull contact attacker; its main threat is moving through player space. | Ordinary enemy |
+| 52 | Like Like | Proximity Aggressors | Slowly closes on a player and attacks at close range by swallowing them. | Ordinary enemy |
 | 53 | Anubis | Reactive & Defensive | Its movement and fire attacks respond to the player's movement/actions, making reaction rules its defining behavior. | Ordinary enemy |
 | 54 | False Door (Spirit Temple) | Ambush & Evasive | Mimic door that reveals its threat when approached/interacted with. | Ordinary enemy |
 | 55 | Leever (#2) | Ambush & Evasive | Same burrow/reappear hit-and-run pattern as the Mirage Desert Leever entry. | Ordinary enemy |
-| 56 | Iron Knuckle (Spirit Temple) | Sticky Duelist | Heavy armored melee opponent that commits to one player and attacks deliberately. | Ordinary / elite enemy |
-| 57 | Iron Knuckle (#2) | Sticky Duelist | Same heavy, committed melee pattern as the other Iron Knuckle entries. | Ordinary / elite enemy |
-| 58 | Gerudo Thief | Sticky Duelist | Close-range fighter who directly engages the player in a duel. | Ordinary enemy |
+| 56 | Iron Knuckle (Spirit Temple) | Sticky Duelists | Heavy armored melee opponent that commits to one player and attacks deliberately. | Ordinary / elite enemy |
+| 57 | Iron Knuckle (#2) | Sticky Duelists | Same heavy, committed melee pattern as the other Iron Knuckle entries. | Ordinary / elite enemy |
+| 58 | Gerudo Thief | Sticky Duelists | Close-range fighter who directly engages the player in a duel. | Ordinary enemy |
 | 59 | Twinrova | Scripted & Phase-Based | Boss encounter with coordinated, authored attack phases and target cues. | Boss |
 | 60 | Gibdo | Ranged & Area-Control | Its gaze/paralysis effect controls player movement at range, followed by a close-range grab. | Ordinary enemy |
-| 61 | Blue Bubble | Proximity Aggressor | Roaming contact attacker; its main threat is moving through player space and applying its effect on contact. | Ordinary enemy |
-| 62 | Green Bubble (Bottom of the Well) | Proximity Aggressor | Same roaming flame-skull contact pattern as the Forest Temple entry. | Ordinary enemy |
-| 63 | Keese | Proximity Aggressor | Flying enemy that swoops toward nearby players. | Ordinary enemy |
+| 61 | Blue Bubble | Proximity Aggressors | Roaming contact attacker; its main threat is moving through player space and applying its effect on contact. | Ordinary enemy |
+| 62 | Green Bubble (Bottom of the Well) | Proximity Aggressors | Same roaming flame-skull contact pattern as the Forest Temple entry. | Ordinary enemy |
+| 63 | Keese | Proximity Aggressors | Flying enemy that swoops toward nearby players. | Ordinary enemy |
 | 64 | ReDead | Ranged & Area-Control | Its scream/gaze controls players in range, then it closes for a grab. | Ordinary enemy |
 | 65 | Sharp the Elder | OWNER DECISION REQUIRED | The cited enemy database includes him, but another OoT enemy guide describes the composer brothers as non-combat characters who explain the Sun's Song. No combat behavior type assigned. | Non-combat / scope review |
 | 66 | Poe (Graveyard) | Ambush & Evasive | Ghost enemy that uses evasive movement/vanishing and opportunistic attacks. | Ordinary enemy |
@@ -106,18 +106,18 @@
 | 68 | Poe (Hyrule Field) | Ambush & Evasive | Ghost enemy that uses evasive movement/vanishing and opportunistic attacks. | Ordinary enemy |
 | 69 | Flat the Younger | OWNER DECISION REQUIRED | The cited enemy database includes him, but another OoT enemy guide describes the composer brothers as non-combat characters who explain the Sun's Song. No combat behavior type assigned. | Non-combat / scope review |
 | 70 | Dead Hand | Ambush & Evasive | Uses buried/hidden positioning and grabbing hands to initiate an ambush before emerging. | Miniboss |
-| 71 | Stalfos (Shadow Temple) | Sticky Duelist | Same deliberate melee duel pattern as the Forest Temple Stalfos entry. | Ordinary enemy |
+| 71 | Stalfos (Shadow Temple) | Sticky Duelists | Same deliberate melee duel pattern as the Forest Temple Stalfos entry. | Ordinary enemy |
 | 72 | Bongo Bongo | Scripted & Phase-Based | Boss encounter with a set arena, multi-part attack patterns, and vulnerability windows. | Boss |
-| 73 | Stalchild | Proximity Aggressor | Approaches and attacks nearby players when its spawn conditions are met. | Ordinary enemy |
+| 73 | Stalchild | Proximity Aggressors | Approaches and attacks nearby players when its spawn conditions are met. | Ordinary enemy |
 | 74 | Gold Skulltula | Reactive & Defensive | A stationary/attached target that turns and attacks when approached; its behavior is triggered by player proximity. | Ordinary enemy / collectible enemy |
 | 75 | Skulltula | Ambush & Evasive | Uses elevated/web positioning and drops or descends to engage when a player enters its space. | Ordinary enemy |
 | 76 | Skullwalltula | Ambush & Evasive | Uses wall-clinging positioning and threatens players who approach or climb past it. | Ordinary enemy |
-| 77 | Peahat Larva | Proximity Aggressor | Small spawned attackers that pursue/close on nearby players. | Ordinary enemy |
-| 78 | Peahat | Proximity Aggressor | Flying enemy that pursues players and attacks at close range. | Ordinary enemy |
-| 79 | Moblin | Sticky Duelist | Patrolling guard that commits to a detected player with a direct charge/melee attack. | Ordinary enemy |
-| 80 | Great Moblin | Sticky Duelist | Heavy melee variant with direct attacks and a shockwave; primarily engages one opponent. | Ordinary / elite enemy |
+| 77 | Peahat Larva | Proximity Aggressors | Small spawned attackers that pursue/close on nearby players. | Ordinary enemy |
+| 78 | Peahat | Proximity Aggressors | Flying enemy that pursues players and attacks at close range. | Ordinary enemy |
+| 79 | Moblin | Sticky Duelists | Patrolling guard that commits to a detected player with a direct charge/melee attack. | Ordinary enemy |
+| 80 | Great Moblin | Sticky Duelists | Heavy melee variant with direct attacks and a shockwave; primarily engages one opponent. | Ordinary / elite enemy |
 | 81 | Business Scrub | Ranged & Area-Control | Uses cover and ranged nut attacks to keep players at a distance. | Ordinary enemy |
-| 82 | Iron Knuckle (Ganondorf's Castle) | Sticky Duelist | Same heavy, committed melee pattern as the other Iron Knuckle entries. | Ordinary / elite enemy |
+| 82 | Iron Knuckle (Ganondorf's Castle) | Sticky Duelists | Same heavy, committed melee pattern as the other Iron Knuckle entries. | Ordinary / elite enemy |
 | 83 | Ganondorf | Scripted & Phase-Based | Final boss encounter with authored stages, attack cycles, and transitions. | Boss |
 | 84 | Ganon | Scripted & Phase-Based | Final boss encounter with authored stages, attack cycles, and transitions. | Boss |
 
