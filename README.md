@@ -23,7 +23,7 @@ Follow [START_HERE.md](START_HERE.md) for the short onboarding sequence and reco
 | Independent pre-implementation review | `CLAUDE_FEASIBILITY_REVIEW_PACKET.md` plus every linked source/RFC/evidence document |
 | Save architecture/schema | `SAVE_SYSTEM_AUDIT.md`, approved `RFC-001_SAVE_SCHEMA.md`, and any linked unapproved amendment proposal such as `RFC-001_AMENDMENT_PROPOSAL_A9_CLAIM_OWNERSHIP_AND_OUTCOMES.md` |
 | Source/code implementation | `CURRENT_TASK.md`, applicable approved task plan and execution plan, `REPO_MAP.md`, relevant audit/RFC, `DECISIONS.md`, `TEST_MATRIX.md`; verify source pins live |
-| TASK-005 Enemy AI | `TASK-005_SHARED_ENEMY_AI.md`, `TASK-005_EXECUTION_PLAN.md`, `CURRENT_TASK.md`, `DECISIONS.md`; verify all source pins live |
+| TASK-005 Enemy AI | `TASK-005_SHARED_ENEMY_AI.md`, `TASK-005_EXECUTION_PLAN.md`, `ENEMY_BEHAVIOR_CATALOG.md`, `CURRENT_TASK.md`, `DECISIONS.md`; verify all source pins live |
 | Platform/build work | `BUILD_MATRIX.md`, `REPO_MAP.md`, `BUILD_HISTORY.md`, `TROUBLESHOOTING.md` |
 | Testing or regression work | `TEST_MATRIX.md`, relevant RFC/task report; update build/troubleshooting logs when applicable |
 | Historical investigation | `REPO_AUDIT.md`, `CONVERSATION_LOG.md` — only when chronology or old evidence matters |
@@ -53,6 +53,7 @@ Follow [START_HERE.md](START_HERE.md) for the short onboarding sequence and reco
 | `CONVERSATION_LOG.md` | Concise chronology; `DECISIONS.md` remains authoritative for requirements. |
 | `SIMULATOR_REPORT.md` | Host-only RFC-004 simulator results, safety/conditional-liveness interpretation, and explicit limits. |
 | `D039_MERGE_CONTRACT.md` | Paper-only field-specific D-039 merge contract, operational evidence handling, and remaining prerequisites. |
+| `ENEMY_BEHAVIOR_CATALOG.md` | 84-entry OoT source roster and proposed primary co-op enemy behavior classifications; records unresolved and deferred entries. |
 
 ## Project goal
 
