@@ -1136,3 +1136,14 @@ The owner requires shared enemy behavior to preserve ordinary single-player game
 For TASK-005's Tektite slice, retain the native local-player AI path when no remote teammate is present in the area. When a teammate is present, select the nearest eligible living player, including the local player, and apply target metrics only during the authoritative Tektite AI action. Continue using one shared enemy authority and the approved four-message state/damage protocol.
 
 This is a gameplay requirement, not approval for authority handoff, broad player collision redesign, persistent state, additional enemy types, full build/runtime testing, PR, or merge. Existing D-076 through D-079 boundaries and G3/G4/G5 gates remain in force.
+
+
+## D-081 — Preserve native enemy targeting rules (2026-12-21)
+
+**Decision:** Shared Enemy AI should preserve each enemy's default target eligibility rules and behavior as closely as possible. The primary intended change is which eligible player the enemy evaluates as its target, not the enemy's native detection ranges, vertical tolerances, facing-angle gates, attack ranges, action transitions, or combat logic.
+
+For each supported enemy, shared targeting must feed the selected player's position/distance/direction into every relevant native player-relative AI and reaction check. Existing thresholds and rules remain unchanged unless a small, justified adjustment is needed for natural gameplay feel. Such adjustments must be limited, documented, and reviewed; they must not turn target selection into unconditional aggro or otherwise bypass native behavior.
+
+Single-player behavior must remain the native path when Anchor is inactive or no eligible remote player participates in the encounter area. The selected target's metrics must be restored before unrelated actor update work.
+
+**Implementation consequence for Tektite:** The selected target is now applied before `EnTite_CheckDamage()` and remains in effect through the native action function. This makes the existing player-distance checks, including the hammer-ground proximity reaction, evaluate the same selected player. The original distance and angle thresholds are not changed.
