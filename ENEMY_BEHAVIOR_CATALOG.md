@@ -128,6 +128,20 @@ That leaves **78 provisionally classified** under the six agreed enemy behavior 
 | 83 | Ganondorf | Scripted & Phase-Based | Final boss encounter with authored stages, attack cycles, and transitions. | Boss |
 | 84 | Ganon | Scripted & Phase-Based | Final boss encounter with authored stages, attack cycles, and transitions. | Boss |
 
+## Owner decisions needed
+
+### Sharp the Elder and Flat the Younger
+
+The 84-entry source includes both composer brothers. They are graveyard characters encountered through an interaction, rather than ordinary combat opponents, so they do not clearly fit any of the six behavior types.
+
+**Owner decision:** Keep both in this 84-entry tracking file as non-combat/special entries with no behavior type, or remove them from the enemy behavior roster while retaining a note that the source list includes them?
+
+### Shabom
+
+Shabom follows random movement paths and threatens through contact, but does not pursue or select a player. That does not clearly match Proximity Aggressors, which are active pursuers, or Reactive & Defensive, which react to a player trigger or action.
+
+**Owner decision:** Should Shabom remain unclassified until we define a better-fitting behavior, or do you consider its moving contact-attack pattern close enough to Proximity Aggressors?
+
 ## Additional variants and separate tracking
 
 ### Deku Baba variants not listed separately in the 84-entry source
