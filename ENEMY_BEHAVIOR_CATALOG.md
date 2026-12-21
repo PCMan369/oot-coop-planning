@@ -24,17 +24,20 @@
 
 ## Classification summary
 
-- **Proximity Aggressors:** 0 entries
-- **Sticky Duelists:** 0 entries
-- **Ranged & Area-Control:** 8 entries
-- **Scripted & Phase-Based:** 16 entries
-- **Ambush & Evasive:** 13 entries
-- **Reactive & Defensive:** 4 entries
-- **Owner decision required / unclassified:** 3 entries.
-- **Deferred environmental hazards:** 2 entries.
-- **Deferred environmental hazards:** 2 entries (Flying Tile, Flying Pot).
-- **Total source entries:** 84; 79 provisionally classified under the six enemy types, 3 require owner decisions, and 2 are deferred hazards.
+| Status / primary type | Entries |
+|---|---:|
+| Proximity Aggressors | 25 |
+| Sticky Duelists | 13 |
+| Ranged & Area-Control | 8 |
+| Scripted & Phase-Based | 16 |
+| Ambush & Evasive | 13 |
+| Reactive & Defensive | 4 |
+| Owner decision required / unclassified | 3 |
+| Deferred environmental hazards | 2 |
+| **Total source entries** | **84** |
 
+That leaves **79 provisionally classified** under the six agreed enemy behavior types. The three unclassified entries are Sharp the Elder, Flat the Younger, and Gold Skulltula. Flying Tile and Flying Pot are retained in the source count but deferred to the separate environmental-hazard work.
+ 
 ## Full 84-entry catalog
 
 | # | Source entry | Proposed primary behavior type | Why this is the best fit | Scope note |
@@ -112,7 +115,7 @@
 | 71 | Stalfos (Shadow Temple) | Sticky Duelists | Same deliberate melee duel pattern as the Forest Temple Stalfos entry. | Ordinary enemy |
 | 72 | Bongo Bongo | Scripted & Phase-Based | Boss encounter with a set arena, multi-part attack patterns, and vulnerability windows. | Boss |
 | 73 | Stalchild | Proximity Aggressors | Approaches and attacks nearby players when its spawn conditions are met. | Ordinary enemy |
-| 74 | Gold Skulltula | Reactive & Defensive | A stationary/attached target that turns and attacks when approached; its behavior is triggered by player proximity. | Ordinary enemy / collectible enemy |
+| 74 | Gold Skulltula | OWNER DECISION REQUIRED | A stationary collectible target associated with Skulltula Tokens, not a normal combat opponent. It does not clearly fit any of the six combat behavior types. | Scope review — unclassified |
 | 75 | Skulltula | Ambush & Evasive | Uses elevated/web positioning and drops or descends to engage when a player enters its space. | Ordinary enemy |
 | 76 | Skullwalltula | Ambush & Evasive | Uses wall-clinging positioning and threatens players who approach or climb past it. | Ordinary enemy |
 | 77 | Peahat Larva | Proximity Aggressors | Small spawned attackers that pursue/close on nearby players. | Ordinary enemy |
@@ -128,17 +131,15 @@
 
 ### Sharp the Elder and Flat the Younger
 
-### Gold Skulltula
-
-The 84-entry source includes both composer brothers, but the Zelda Central enemy guide describes them as interaction characters rather than combat encounters. They do not have an obvious combat-AI behavior type.
+The 84-entry source includes both composer brothers. They are graveyard characters encountered through an interaction, rather than ordinary combat opponents, so they do not clearly fit any of the six behavior types.
 
 **Owner decision:** Keep both in this 84-entry tracking file as non-combat/special entries with no behavior type, or remove them from the enemy behavior roster while retaining a note that the source list includes them?
 
 ### Gold Skulltula
 
-Gold Skulltulas are stationary collectible targets associated with Skulltula Tokens, rather than ordinary combat opponents. Their inclusion in an enemy index does not establish that they need one of the six co-op combat behavior types.
+Gold Skulltulas are stationary collectible targets associated with Skulltula Tokens. Their inclusion in an enemy index does not establish that they need one of the six co-op combat behavior types.
 
-**Owner decision:** Keep Gold Skulltula in this catalog as a special non-combat enemy/collectible, or track it separately with collectible interactions. No behavior type has been assigned.
+**Owner decision:** Keep Gold Skulltula in this catalog as a special non-combat enemy/collectible, or track it separately with collectible interactions? No behavior type has been assigned.
 
 ## How to maintain this file
 
