@@ -1146,7 +1146,7 @@ For each supported enemy, shared targeting must feed the selected player's posit
 
 Single-player behavior must remain the native path when Anchor is inactive or no eligible remote player participates in the encounter area. The selected target's metrics must be restored before unrelated actor update work.
 
-**Implementation consequence for Tektite:** The selected target is now applied before `EnTite_CheckDamage()` and remains in effect through the native action function. This makes the existing player-distance checks, including the hammer-ground proximity reaction, evaluate the same selected player. The original distance and angle thresholds are not changed.
+**Implementation consequence for Tektite:** The selected target metrics must drive the native AI action function, while preserving the native context of player-local events. Engine-source review clarified that the hammer-ground reaction is triggered by the local player's `actorCtx.unk_02` event, and its 400-unit proximity check is natively measured from that local hammerer. Therefore, the hammer branch must retain/use the local player's distance rather than substituting the selected remote AI target's distance. Ordinary Tektite AI targeting still uses the selected eligible player, with the original distance and angle thresholds unchanged. A remote follower's hammer-ground event is not currently transmitted to the authority and remains a separate design question; do not imply that follower hammer flips are supported.
 
 
 ## D-082 — Automatic enemy discovery before expanding enemy support
