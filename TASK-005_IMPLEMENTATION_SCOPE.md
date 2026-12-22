@@ -1,6 +1,6 @@
 # TASK-005 — Phase B bounded implementation scope
 
-**Status:** Revised shared-target implementation committed at `d904f0c3fa23ce0e89430d22331d9728d8db08c6`; frozen for third independent Claude review. The previous host test passed 1/1 at 45 assertions; two solo-target assertions have since been added and have not yet been rerun. No Shipwright game build or runtime test has been run.  
+**Status:** Tektite prototype at `d904f0c3fa23ce0e89430d22331d9728d8db08c6` has passed full `soh` builds on both CachyOS systems, standalone EnemySyncProtocol host tests, and an initial two-client runtime test. A focused follow-up reproduced the remote-player zero-damage issue (H1). A Tektite-only corrective pass for H1–H4 is next; no source changes have been made since the tested commit.  
 **Date:** 2026-12-20  
 **Design authority:** G1 approved by the owner on 2026-12-20.  
 **Source base:** `ba543490519985e9929ac0e6e6f8bb104ea96de8`  
@@ -85,7 +85,7 @@ Use EAI-01 through EAI-08 from the Phase A audit:
 - EAI-11: in one shared area, one player can fight while a teammate stays distant; the enemy targets the nearest eligible living player without waiting for the teammate.
 - EAI-12: when the remote teammate is the nearest eligible target, the Tektite attacks that player and the player receives enemy damage with PvP disabled, while teammate weapon damage remains blocked.
 
-At the prior frozen revision, the host protocol test passed 1/1 with 45 assertions using GNU C++ 14.2.0. Two solo-target assertions have since been added; the current 47-assertion suite has not yet been rerun. This host test does not compile the Shipwright game target or the manager/Tektite/DummyPlayer adapter. Formal build and two-client runtime tests remain behind G4/G5 and are not authorized yet.
+Verification at `d904f0c3fa23ce0e89430d22331d9728d8db08c6`: the full `soh` target built successfully on both the CachyOS MacBook and desktop; standalone EnemySyncProtocol host tests passed. The two-client runtime test confirmed both clients connected, identified the same red Tektite, observed shared targeting and movement/state, and observed shared enemy damage/death state. A focused follow-up reproduced H1: the remote player receives the hit reaction but loses no health, while the authority-side player takes normal Tektite damage. H4's authority-camera/culling scenario and H3's hammer-distance scenario have not yet been runtime-tested. These results validate the tested prototype scenario, not automatic enemy discovery or broader enemy support. No source changes were made during testing.
 
 ## 7. Explicit exclusions and stop conditions
 
@@ -93,6 +93,29 @@ Out of scope: other enemy types, blue Tektites, bosses/minibosses, seamless auth
 
 Stop and return to the owner if correct Tektite mirroring requires a broad actor-engine rewrite, a change to the approved authority/message contract, durable save writes, or a larger network-thread redesign.
 
-## 8. Phase B implementation status
+## 8. Phase B implementation and test status
 
-The owner authorized Phase B under D-079 and then confirmed the single-player/independent-encounter requirement under D-080. The revised implementation is committed on `task-005-shared-enemy-ai` at `d904f0c3fa23ce0e89430d22331d9728d8db08c6` and frozen for a third independent review. See [TASK-005_CLAUDE_REVIEW_3.md](TASK-005_CLAUDE_REVIEW_3.md). The previous host test passed 1/1 with 45 assertions; two single-player/solo-target assertions were added afterward and the current suite has not yet been rerun. No Shipwright game build or runtime test has been run. Formal build/runtime testing, PR, and merge remain gated.
+The owner authorized Phase B under D-079 and confirmed the single-player/independent-encounter requirement under D-080. The revised implementation is committed on `task-005-shared-enemy-ai` at `d904f0c3fa23ce0e89430d22331d9728d8db08c6`. The exact tested revision built successfully on both CachyOS systems, passed the standalone EnemySyncProtocol host tests, and passed the initial two-client shared-targeting/movement/enemy-damage-and-death test. A focused follow-up confirmed that a remote player can receive the Tektite hit reaction without losing health (H1). The code review and engine-source checks are recorded in [TASK-005_CLAUDE_REVIEW_3.md](TASK-005_CLAUDE_REVIEW_3.md) and the subsequent review notes. No source modifications have been made since the tested commit. The prototype remains deliberately limited to a manually pinned red Tektite in scene 96; automatic discovery/registration is not implemented.
+
+
+## 9. Focused Tektite corrective pass — next work
+
+Keep this pass restricted to the existing red-Tektite prototype. Preserve its working shared targeting, movement/state mirroring, enemy damage/death synchronization, single-player fallback, and native targeting thresholds.
+
+- **H1 — remote-player damage (confirmed by runtime follow-up):** the dummy collision reaches the victim and produces a hit reaction, but the packet carries zero health damage. Correct the enemy-hit payload using the actual Tektite toucher data and the packet receiver's damage scaling. Do not derive enemy damage from the dummy's player-weapon damage table.
+- **H2 — collision scope (confirmed code-scope issue):** enemy collision acceptance must be enabled only for the active, registered, pinned Tektite encounter when this client is the area authority and the exact area/client conditions are met. Also filter the post-collision attacker before sending a remote damage packet. The post-hit filter alone is insufficient because an unrelated enemy can still react to the dummy collision. The residual possibility of other enemies in the pinned room making the dummy reactive is an explicitly accepted prototype limitation; unrelated scenes/rooms must not be enabled.
+- **H3 — hammer reaction (confirmed code issue):** keep the native 400-unit hammer-ground reaction check tied to the local player who generated the hammer event, rather than the currently selected remote AI target. A remote follower's hammer-ground event not reaching the authority is a separate design gap; do not add a new packet/message contract without separately reviewing that scope.
+- **H4 — authority camera culling (source-confirmed; focused runtime case still pending):** verify the case where the authority looks away from or moves far from the Tektite while the teammate fights it. Ensure the registered shared Tektite can register its attack independently of the authority camera's draw/culling state, without globally changing actor culling behavior. Also verify whether the remote dummy's collider continues updating in this case.
+- **M1 — linkage:** the successful full builds on both systems resolve the earlier include/linkage concern for the tested revision.
+- **H5 — authority handoff:** remains explicitly out of scope for this slice.
+- **H6 — target switching/eligibility polish:** leave the current nearest-target behavior unchanged for now; revisit only if later runtime testing demonstrates a real problem.
+
+After the correction pass, rerun the standalone host tests and full builds, then run focused two-client tests for remote health loss, unrelated-enemy collision isolation, hammer reaction, authority-camera culling, and the already-passing shared targeting/damage/death path. Keep the exact source SHA frozen for each review/test gate.
+
+## 10. Deferred visual cleanup
+
+**Low priority; does not block functional work.** On the remote client's view, the red Tektite's shadow followed the Tektite horizontally but remained at approximately the Tektite's starting height. The Tektite's shadow appeared correct on the authority/local player's view. Track this for a later visual-cleanup pass: investigate remote Tektite floor/background-height updates and correct the shadow's vertical tracking. Do not spend time on this while the functional H1–H4 corrections and automatic enemy synchronization work remain outstanding.
+
+## 11. Automatic enemy discovery/registration prerequisite
+
+Per D-082, do not expand support to additional enemy types until an automatic enemy discovery, identity, and registration system has been designed and implemented/validated using the red Tektite as the test enemy. The current manually configured scene/room/actor-list CVar pin is prototype-only. The future system must remove that manual runtime configuration; its identity, lifecycle, authority, and supported static/dynamic spawn behavior must be designed before implementation. Tektites remain the test case while this system is developed.
