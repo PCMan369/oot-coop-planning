@@ -238,3 +238,12 @@ Detailed proposed fields, ordering, election, identity, spawn reconciliation, an
 - **Pause-status transport:** the leading design is an optional pause-only variant of the existing routed `PLAYER_UPDATE`, sent from a newly registered `OnKaleidoUpdate` hook and cleared by the first ordinary update after resume. Verify existing server relay forwarding and receiver ordering; avoid a new message type or full pose payload spam.
 
 No new enemy type, persistent enemy save state, broad Anchor redesign, PR, or merge is included in this plan.
+
+
+## Implementation status — 2026-12-22
+
+The owner approved this proposal and authorized implementation. The resulting candidate is on [`task-005-auto-discovery-handoff`](https://github.com/PCMan369/Shipwright/tree/task-005-auto-discovery-handoff) at `50bd464f2bded2b8ce79358d6f8426724b649839`. It adds pause-status signaling/persistence, pause-aware target/collision eligibility, portable Tektite action/animation restoration, same-epoch authority takeover with monotonically increasing terms, automatic static red-Tektite registration, and authority-issued dynamic identity/reconciliation for red Tektites spawned by `EnEncount1` Tektite spawners. The scene/room/actor-index CVar pin is removed from the manager. The existing four enemy packet types remain unchanged.
+
+Static source-consistency checks passed. No full game build, host-test execution, or two-client runtime test has been performed on this candidate SHA. The implementation is therefore an unverified source candidate, not a completed or accepted feature. Build both CachyOS systems and run the host suite first; then execute the pause, authority handoff, automatic discovery, late-join, dynamic spawn, single-player fallback, and H2–H4 acceptance matrix. Claude review remains deferred until the candidate builds and runtime tests have been run and any failures corrected.
+
+The initial adapter remains red Tektites from static actor lists and the native EnEncount1 Tektite spawner only. Do not add other enemy types until this path passes runtime validation. The follower-only shadow defect remains deferred.

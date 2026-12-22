@@ -1,6 +1,6 @@
 # TASK-005 — Phase B bounded implementation scope
 
-**Status:** Candidate `task-005-tektite-corrections` at `b68a18c8e6a0c74c68015afdd70e62429480912a` built successfully on both CachyOS systems. Remote Tektite health damage and knockback passed runtime testing in both authority directions. H2–H4 focused runtime checks remain open. Authority continuity (D-083), pause-aware simulation/target eligibility (D-084), and automatic discovery/identity/registration (D-082) are the next required system work. The baseline branch remains unchanged.
+**Status:** The previous `task-005-tektite-corrections` candidate at `b68a18c` passed both CachyOS builds and two-direction remote damage/knockback runtime checks. The new approved-design implementation candidate is `task-005-auto-discovery-handoff` at `50bd464f2bded2b8ce79358d6f8426724b649839`; it has passed static source-consistency inspection but has NOT been built or runtime-tested. See the December 22 implementation report for the exact state and required gates. The baseline and previous candidate branches remain unchanged.
 **Date:** 2026-12-20  
 **Design authority:** G1 approved by the owner on 2026-12-20.  
 **Source base:** `ba543490519985e9929ac0e6e6f8bb104ea96de8`  
@@ -173,3 +173,16 @@ Required behavior under D-084:
 - A paused authority that resumes after a takeover reconciles as a follower; it must not overwrite the new authority's state. The initial source candidate is to publish pause state through the existing PLAYER_UPDATE routing path using the pause-menu OnKaleidoUpdate hook, but relay and ordering must be confirmed.
 
 Add runtime coverage for authority pause/resume, follower pause both while blinking red and while not blinking red, reverse roles, and both clients paused/resumed. D-084 extends D-083 and is part of the same coordinated implementation; it is not a separate pause-only authority system.
+
+
+## 8. December 22 implementation candidate — pause, handoff, and automatic discovery
+
+The owner approved `TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md` and authorized implementation on 2026-12-22. The source candidate is [`task-005-auto-discovery-handoff`](https://github.com/PCMan369/Shipwright/tree/task-005-auto-discovery-handoff), exact HEAD `50bd464f2bded2b8ce79358d6f8426724b649839`, based on the previously tested corrective SHA `b68a18c8e6a0c74c68015afdd70e62429480912a`.
+
+The candidate implements pause-state signaling and persistence, paused-player target/collision exclusion, portable Tektite action/animation state for authority promotion, authority terms and same-area takeover, static red-Tektite registration, authority-issued dynamic IDs for red Tektites created by supported `EnEncount1` Tektite spawners, follower-side spawn suppression/reconciliation, and teardown-safe live-state retention. The existing four enemy packet types are retained. The manual scene/room/actor-index CVar pin is removed from the manager. Scope remains intentionally limited to red Tektites and the native EnEncount1 Tektite-spawner path; it is not a generic adapter for all enemy types.
+
+Static source-consistency inspection checked the key declarations and call paths, verified there is one `OnSceneSpawnActors` definition, verified the old test CVar pin is absent from the manager, and verified pause persistence, authority-term checks, static/dynamic registration, portable AI metadata, teardown handling, and host-test additions. **These are source inspection results only. No full build, host-test execution, or two-client runtime test has been performed at this candidate SHA.**
+
+The previous runtime evidence at `b68a18c` is not automatically transferable to this candidate. The candidate must first build on both CachyOS systems and pass the standalone host suite. Then run pause/resume and both authority departure/disconnect/return tests; verify follower pause behavior in both hit-flashing states; verify automatic static and dynamic discovery without test CVars, late join, spawn counters/no duplicates, and death/removal across handoff; re-run single-player/no-peer behavior and the open H2–H4 checks. Only after those gates pass should the exact frozen SHA be sent to Claude for read-only review. The follower-only shadow defect remains deferred.
+
+See [TASK-005_IMPLEMENTATION_CANDIDATE_2026-12-22.md](TASK-005_IMPLEMENTATION_CANDIDATE_2026-12-22.md) for changed files, limitations, and the complete runtime matrix.

@@ -4,7 +4,7 @@
 
 ## Active task — TASK-005: Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: Candidate `task-005-tektite-corrections` at `b68a18c8e6a0c74c68015afdd70e62429480912a` built successfully on both CachyOS systems. Remote Tektite health damage and knockback passed in both authority directions. H2–H4 focused runtime checks remain open. Authority departure and local pause both freeze shared simulation; follower pause produces stale combat-target state. D-083/D-084 continuity and pause handling, coordinated with D-082 automatic discovery/identity/registration, are the next required system work.**
+**Status: New implementation candidate `task-005-auto-discovery-handoff` at `50bd464f2bded2b8ce79358d6f8426724b649839` implements the approved pause, authority-continuity, and automatic red-Tektite discovery design. Static source-consistency checks passed. This candidate has NOT been built or runtime-tested. The earlier `task-005-tektite-corrections` candidate at `b68a18c` remains the latest build/runtime-verified source.**
 
 ### Objective
 
@@ -33,19 +33,23 @@ The owner authorized Phase B under D-079. The baseline prototype at `d904f0c3fa2
 
 ### Immediate next action
 
-The coordinated source/design audit is recorded in [TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md](TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md). Pause runtime evidence and source findings are in [TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md](TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md).
+The owner approved [TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md](TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md) on 2026-12-22 and authorized implementation. The resulting source candidate is on [`task-005-auto-discovery-handoff`](https://github.com/PCMan369/Shipwright/tree/task-005-auto-discovery-handoff) at exact HEAD `50bd464f2bded2b8ce79358d6f8426724b649839`. Detailed implementation and verification status: [TASK-005_IMPLEMENTATION_CANDIDATE_2026-12-22.md](TASK-005_IMPLEMENTATION_CANDIDATE_2026-12-22.md).
 
-Source audit conclusions:
-- Explicit disconnect is already reflected through the server-driven `ALL_CLIENT_STATE` roster; the handler removes clients no longer present. Normal `PLAYER_UPDATE` refreshes scene/room membership.
-- Local pause stops gameplay actor updates and normal `PLAYER_UPDATE`; `OnKaleidoUpdate` runs during pause and is the best existing hook to publish pause status.
-- The existing follower snapshot omits the executable Tektite `actionFunc` and continuation-critical `SkelAnime` state. A new authority needs an adapter-level promotion path, not `EnTite_ResumeLocalBehavior()`, which resets to idle.
-- Static enemies can be discovered after actor-list indexing. Dynamic red Tektites are spawned as children by `EnEncount1` using randomized/player-relative spawn logic, so they need authority-issued IDs/transforms and a narrowly scoped follower-side suppression/reconciliation path.
+Implemented in the candidate:
+- Pause-only `PLAYER_UPDATE` signaling from the existing pause-menu hook, plus pause persistence through `UPDATE_CLIENT_STATE` / `ALL_CLIENT_STATE` so late joiners receive paused status.
+- Paused players are excluded from shared AI target selection and remote enemy-contact collision/damage. Resume publishes the active state again.
+- Same-area authority takeover uses a monotonically increasing authority term, the existing area epoch, and a portable red-Tektite action/animation checkpoint. Receivers reject lower/equal-term authority state.
+- Static red Tektites are automatically registered by scene/room/actor-list identity. Red Tektites spawned by supported `EnEncount1` Tektite spawners receive authority-issued dynamic IDs; followers suppress independent spawns and reconcile the authoritative child/counters.
+- Live enemy state is retained when actors are destroyed as part of an area teardown, avoiding a false removal tombstone during authority departure.
 
-Before implementation, review the proposed contract and settle: stable scope for `room == -1` actors, the EnEncount1 follower spawn suppression/counter path, exact portable Tektite action/SkelAnime checkpoint fields (the struct fields have now been audited), pause-only `PLAYER_UPDATE` receiver/queue ordering (the server's targetClientId route is now source-verified), and whether a lease is needed for silent network stalls beyond server-reported disconnects. The proposal is deliberately separate from confirmed D-082–D-084 requirements; owner approval is needed before protocol/source changes.
+**Verification status:** static source-consistency checks passed, including removal of the prototype scene/room/actor-index CVar pin from the manager. No full game build, standalone host-test run, or runtime test has been performed on this new SHA. Do not treat it as build-verified. The prior `b68a18c` candidate's two-direction health-damage/knockback test remains valid only for that prior SHA.
 
-Keep H2 unrelated-collision isolation, H3 hammer-distance, and H4 off-camera/culling runtime tests open and tied to exact SHA `b68a18c8e6a0c74c68015afdd70e62429480912a`. Do not send the review packet to Claude until the remaining runtime checks and coordinated system design are ready.
+Next gates:
+1. Inspect the local working tree before switching branches; preserve any local work. Build the new exact SHA on both CachyOS systems and run `enemy_sync_tests`.
+2. After builds pass, run the focused two-client matrix: authority pause/resume; authority room departure and disconnect; former-authority return; follower pause while hit-flashing and while not hit-flashing; automatic static Tektite discovery in different rooms/scenes without CVars; dynamic EnEncount1 child spawn/no-duplicate/counter behavior; late join; death/removal across handoff; single-player/no-peer fallback; and the still-open H2–H4 collision, hammer-range, and off-camera cases.
+3. Fix failures and retest on a frozen SHA. Only then send one read-only Claude review packet. Do not spend Claude review budget on this unbuilt candidate.
 
-The tested baseline branch `task-005-shared-enemy-ai` at `d904f0c3fa23ce0e89430d22331d9728d8db08c6` remains unchanged. Before any local branch checkout/build, inspect the owner's working tree and submodule pins; do not overwrite local work.
+The tested baseline and previous corrective branches remain unchanged. The follower-only red-Tektite shadow defect remains low-priority and deferred.
 
 ### Active boundaries
 

@@ -1203,3 +1203,19 @@ The owner requires pause handling to be integrated with shared enemy simulation:
 Pause must be modeled separately from area membership, disconnect, death, and encounter lifecycle. It affects simulation-authority eligibility and combat-target eligibility, not whether the player remains part of the area session.
 
 The source-supported findings and acceptance cases are recorded in [TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md](TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md) and integrated into [TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md](TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md). This extends D-083; it does not authorize a broad Anchor/relay redesign or an unreviewed packet-contract change.
+
+
+## D-085 — Approval of coordinated pause, authority-continuity, and discovery implementation
+
+**Status: Owner-approved design and source implementation**  
+**Date: 2026-12-22**
+
+The owner explicitly approved `TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md` and directed implementation. This authorizes the coordinated source work for:
+
+1. Communicating and persisting local pause status so paused players remain area members but are excluded from active combat-target and remote enemy-contact eligibility.
+2. Transferring shared-enemy simulation authority to an eligible unpaused participant when the current authority pauses, leaves the area, or disconnects, while preserving the current encounter state and rejecting stale authority updates.
+3. Reconstructing the supported red Tektite's executable action/animation state from portable identifiers and state, rather than transmitting process-local function pointers.
+4. Automatically identifying/registering static red Tektites and dynamically spawned red Tektites from the native `EnEncount1` Tektite-spawner path, including follower-side spawn suppression/reconciliation and lifecycle state.
+5. Retaining the existing four enemy packet types and keeping this first adapter limited to red Tektites. No additional enemy type, broad Actor/Anchor rewrite, PR, or merge is authorized by this decision.
+
+The resulting candidate is `PCMan369/Shipwright`, branch `task-005-auto-discovery-handoff`, exact SHA `50bd464f2bded2b8ce79358d6f8426724b649839`. It has passed static source-consistency inspection only. Both CachyOS builds, host tests, two-client pause/handoff/automatic-discovery runtime tests, and the remaining H2–H4 checks are still required. Claude review is deferred until the candidate has been built and runtime-tested and in-scope failures have been corrected. This decision authorizes implementation, not acceptance or merge.
