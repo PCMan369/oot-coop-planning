@@ -1,6 +1,6 @@
 # TASK-005 — Proposed protocol extensions for automatic discovery, handoff, and pause
 
-**Status:** Design proposal only. No Shipwright source or relay changes are authorized by this document.  
+**Status:** Design proposal only. The existing Anchor server relay path for targeted `PLAYER_UPDATE` payloads has now been source-verified; no server/relay changes appear necessary for pause status. No Shipwright source changes are authorized by this document.  
 **Date:** 2026-12-22  
 **Base candidate:** `PCMan369/Shipwright` / `task-005-tektite-corrections` / `b68a18c8e6a0c74c68015afdd70e62429480912a`  
 **Related owner requirements:** D-082 (automatic discovery), D-083 (authority continuity), D-084 (pause handling).
@@ -54,7 +54,7 @@ The receiver must detect `pauseStatusOnly` first and update only `AnchorClient.i
 
 Add `isPaused` to `AnchorClient` with a false default and read it with a defaulted `value()` in `JsonConversions.hpp`, so older `ALL_CLIENT_STATE` snapshots remain parseable.
 
-**Verification gate:** confirm that the existing Anchor server forwards an optional pause-only `PLAYER_UPDATE` with `targetClientId` through the same route. If it does not, stop and present the minimal relay change separately; do not silently introduce a new packet type.
+**Relay verification — passed by source inspection:** the current Anchor server `client.go` checks for `targetClientId` before `targetTeamId` or room broadcast, forwards the packet directly to that client in the same room, and returns. It does not validate the packet type or require a full `PLAYER_UPDATE` payload. Therefore a pause-only variant with `targetClientId` can use the existing server relay without a server change. This verifies routing semantics, not runtime end-to-end behavior; the client receiver must still branch on `pauseStatusOnly` before reading normal pose fields. Source: [Anchor client.go](https://github.com/garrettjoecox/anchor/blob/main/client.go#L65-L100).
 
 ## 3. Enemy session identity and authority generation
 
@@ -191,7 +191,7 @@ Before the new authority executes its first AI frame:
 
 This is a proposal, not source authorization. Before implementation:
 
-1. Verify the existing server routes optional pause-only `PLAYER_UPDATE` payloads.
+1. Implement and runtime-test the pause-only `PLAYER_UPDATE` variant using the already verified target-client relay route.
 2. Finalize room-independent actor scope and the narrow EnEncount1 follower spawn suppression/counter behavior.
 3. Audit exact SkelAnime fields and action-function mapping.
 4. Review the authorityTerm/takeover-snapshot and damage-deduplication extension against the existing packet code.
