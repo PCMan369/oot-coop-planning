@@ -1147,3 +1147,19 @@ For each supported enemy, shared targeting must feed the selected player's posit
 Single-player behavior must remain the native path when Anchor is inactive or no eligible remote player participates in the encounter area. The selected target's metrics must be restored before unrelated actor update work.
 
 **Implementation consequence for Tektite:** The selected target is now applied before `EnTite_CheckDamage()` and remains in effect through the native action function. This makes the existing player-distance checks, including the hammer-ground proximity reaction, evaluate the same selected player. The original distance and angle thresholds are not changed.
+
+
+## D-082 — Automatic enemy discovery before expanding enemy support
+
+**Status: Owner requirement confirmed**  
+**Date: 2026-12-22**
+
+Before supporting additional enemy types, the project must design and build an automatic enemy discovery, identity, and registration system. The existing manual scene/room/actor-list CVar pin is prototype-only and must not become the intended workflow.
+
+1. Continue using the red Tektite as the test enemy while designing, implementing, and validating automatic discovery and registration.
+2. Do not add another enemy type adapter until the automatic system works for the Tektite without manual scene/room/actor-list CVar configuration.
+3. The design must define how supported enemies are discovered, identified consistently across clients, registered to the shared encounter/area authority, and tracked through spawn, removal, defeat, area transitions, and late joins.
+4. The design must explicitly define the supported static and dynamic/child-spawned enemy cases before implementation; do not assume that the current static actor-list index scheme is sufficient for all enemy types.
+5. This requirement does not change the current one-authority model, approved Tektite message contract, or other existing TASK-005 boundaries. It is a prerequisite to expanding enemy coverage, not authorization for a broad actor-engine or network rewrite.
+
+The low-priority visual issue with the remote red Tektite's shadow height is tracked separately in [TASK-005_IMPLEMENTATION_SCOPE.md](TASK-005_IMPLEMENTATION_SCOPE.md) and does not block functional work.
