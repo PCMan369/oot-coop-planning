@@ -103,7 +103,7 @@ The owner authorized Phase B under D-079 and confirmed the single-player/indepen
 Keep this pass restricted to the existing red-Tektite prototype. Preserve its working shared targeting, movement/state mirroring, enemy damage/death synchronization, single-player fallback, and native targeting thresholds.
 
 Candidate source branch: `task-005-tektite-corrections`  
-Candidate SHA: `+candidate+`  
+Candidate SHA: `b68a18c8e6a0c74c68015afdd70e62429480912a`  
 Baseline branch/SHA remains unchanged: `task-005-shared-enemy-ai` / `d904f0c3fa23ce0e89430d22331d9728d8db08c6`.  
 Read-only independent review packet: [TASK-005_CLAUDE_REVIEW_4.md](TASK-005_CLAUDE_REVIEW_4.md).
 
@@ -130,9 +130,9 @@ Per D-082, do not expand support to additional enemy types until an automatic en
 
 ## 12. Required authority continuity after owner leaves area
 
-**Runtime failure reproduced/observed; required functional correction.** During two-client testing, the current area authority left the shared area. The remaining client (Player 2) retained follower status and its Tektite stopped updating completely. The current sticky authority assignment is therefore not sufficient for the D-080 requirement that a player can continue an encounter independently.
+**Runtime failure reproduced/observed; required functional correction.** During two-client testing, the current area authority left the shared area. The remaining client (Player 2) retained follower status and its Tektite stopped updating completely. A separate pause test confirmed that pausing the current authority produces the same shared freeze even though it remains online and in the area. The current sticky authority assignment is therefore insufficient for D-080/D-083/D-084.
 
-This supersedes the earlier acceptance of no authority handoff as an initial-slice limitation. A remaining eligible player must be able to assume authority and continue the same logical enemy from its latest mirrored state rather than freezing, creating an independent duplicate, or resurrecting a defeated enemy. The candidate now builds on both CachyOS systems, and remote damage/knockback has passed in both authority directions; H2–H4 focused runtime checks remain open. Authority continuity is the next required functional system fix and must be completed before declaring the Tektite slice complete. This is not authorization for a broad Anchor redesign; keep the handoff protocol bounded to the active enemy area/session and add explicit disconnect, room-leave, late-return, and re-entry tests.
+This supersedes the earlier acceptance of no authority handoff as an initial-slice limitation. A remaining eligible player must be able to assume authority and continue the same logical enemy from its latest mirrored state rather than freezing, creating an independent duplicate, or resurrecting a defeated enemy. The candidate now builds on both CachyOS systems, and remote damage/knockback has passed in both authority directions; H2–H4 focused runtime checks remain open. Authority continuity and pause-aware simulation are required functional system fixes and must be completed before declaring the Tektite slice complete. This is not authorization for a broad Anchor redesign; keep the handoff protocol bounded to the active enemy area/session and add explicit disconnect, room-leave, pause, resume, late-return, and re-entry tests.
 
 
 ## 13. Runtime validation update — 2026-12-22
