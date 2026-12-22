@@ -114,7 +114,21 @@ An adapter must declare which mode it supports. Unclassified dynamic spawns rema
 - Introduce an authority generation/term or equivalent fencing rule so updates from the former authority are rejected even if it later reconnects. A returning former authority becomes a follower and applies the current authority's snapshot; it must not reclaim the encounter or resurrect stale state.
 - If every participant leaves the area, the current session-only encounter ends. A future visit follows the normal game spawn path; no persistence is added.
 
-### 3.4 Promotion state requirements for Tektite
+#### 3.4 Pause-aware authority and combat eligibility
+
+Treat pause as a third availability dimension, separate from area membership and alive/connected state.
+
+- The current pause gate in `z_play.c` stops gameplay-frame advancement, collision processing, and `Actor_UpdateAll()` on that client. A paused area authority therefore cannot continue running the enemy adapter even if Anchor networking remains connected.
+- A remote follower's ordinary `PLAYER_UPDATE` is emitted from `OnPlayerUpdate`, which is called at the end of `Player_Update()`. That actor path does not run during local pause. Its last pose, `stateFlags1`, and `invincibilityTimer` therefore remain stale on other clients; there is currently no pause field in `PLAYER_UPDATE`.
+- Add an explicit pause-status signal using a confirmed existing relay path or a minimal reviewed packet. `OnKaleidoUpdate` runs during the pause-menu update and is a candidate to announce paused status; the first ordinary player update after resume can clear it. Verify the hook and relay ordering before implementation.
+- A paused follower remains an area member but is excluded from enemy target selection and enemy-contact collision eligibility. Resume restores eligibility from fresh player state.
+- If the current authority pauses and another area member remains unpaused, perform the same fenced handoff as D-083, using the most recent mirrored enemy checkpoint. The paused old authority remains a member and later rejoins as a follower.
+- If all participants are paused, retain the shared state without requiring any client to simulate until one resumes. Do not destroy the encounter or treat pause as area exit.
+- The authority's state heartbeat/lease must distinguish paused status from network failure; do not infer disconnect from a paused actor that is intentionally not updating.
+
+Runtime observation details: [TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md](TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md).
+
+## 3.5 Promotion state requirements for Tektite
 
 Before the follower is allowed to run Tektite AI as the new authority, the adapter must restore enough data to continue the current phase correctly. Audit and test at least:
 
@@ -140,7 +154,7 @@ A cleanly defined phase-boundary resume may be acceptable only if it demonstrabl
 7. With only one participant remaining, the encounter continues as a normal one-player encounter.
 8. Delayed/stale updates from the old authority cannot overwrite the new authority's state.
 
-### Automatic discovery and identity
+4. A follower pauses while not blinking red; it is excluded from target/collision eligibility until resume.\n5. A follower pauses while blinking red after a previous hit; it is likewise excluded, with no phantom collision difference.\n6. Reverse the authority/follower roles and test both pause cases; pause both clients and confirm state is retained until resume.\n\n### Automatic discovery and identity
 
 1. Red Tektite discovery works in scene 96 without either test CVar.
 2. Every supported static Tektite in a room is discovered, not only one configured index.
@@ -159,18 +173,18 @@ The candidate's two-direction H1 result does not close the remaining runtime ver
 
 ## 5. Proposed work sequence
 
-1. **Finish the current candidate's remaining H2–H4 focused runtime checks** or explicitly record any case that cannot yet be tested. Keep the tested candidate SHA frozen.
-2. **Complete the coordinated design/source audit** for authority terms, roster liveness, full Tektite promotion state, static identity, dynamic/child spawn modes, and room-independent actors. Do not start a second enemy adapter.
-3. **Implement the automatic registry foundation using Tektite only.** Remove the scene/room/index CVar dependency; discover all supported static Tektites and establish the selected dynamic/child spawn policy. Keep actor-specific behavior in the adapter.
-4. **Implement bounded authority continuity on that stable registry.** Add deterministic replacement, state takeover/promotion, fencing of old-owner packets, and return/rejoin handling.
-5. Add pure protocol/identity regression tests, build the exact candidate on both CachyOS systems, and run the two-client matrix above.
-6. Follow the owner's workflow: ChatGPT implementation/build/runtime validation first; then one read-only Claude review of the frozen tested SHA; ChatGPT independently checks the findings and fixes only justified issues before another exact-SHA build/test.
+1. **Record and design for the confirmed pause failures** alongside D-083; include pause state in the simulation/target eligibility model. Pause runtime checks are now required acceptance tests.\n2. Finish the current candidate's remaining H2–H4 focused runtime checks or explicitly record any case that cannot yet be tested. Keep the tested candidate SHA frozen.
+3. **Complete the coordinated design/source audit** for authority terms, roster liveness, full Tektite promotion state, static identity, dynamic/child spawn modes, and room-independent actors. Do not start a second enemy adapter.
+4. **Implement the automatic registry foundation using Tektite only.** Remove the scene/room/index CVar dependency; discover all supported static Tektites and establish the selected dynamic/child spawn policy. Keep actor-specific behavior in the adapter.
+5. **Implement bounded authority continuity and pause-aware ownership on that stable registry.** Add deterministic replacement, state takeover/promotion, fencing of old-owner packets, and return/rejoin handling.
+6. Add pure protocol/identity/pause regression tests, build the exact candidate on both CachyOS systems, and run the two-client matrix above.
+7. Follow the owner's workflow: ChatGPT implementation/build/runtime validation first; then one read-only Claude review of the frozen tested SHA; ChatGPT independently checks the findings and fixes only justified issues before another exact-SHA build/test.
 
 ## 6. Decisions required before source implementation
 
 - **Authority election:** confirm the deterministic candidate ordering (the current initial tie helper favors lower client ID) and whether the Anchor roster is sufficiently prompt for disconnect detection or needs an explicit lease.
 - **Dynamic/child spawn support:** confirm which spawn mode is required for the first automatic-registration milestone. The design must specify both deterministic mirrored and authority-issued behavior, but the first implementation can remain limited to the explicitly selected supported case if the other is deliberately documented as local-only until enabled.
 - **Room-independent actors:** define whether `room == -1` enemies are synchronized as scene-wide encounters or assigned to a room-specific encounter based on player/actor location.
-- **Protocol change:** if a new claim, heartbeat, or takeover-checkpoint message is necessary, present its exact fields, ordering, and rejection rules before editing the packet contract.
+- **Protocol change:** if a new claim, heartbeat, takeover-checkpoint, or pause-status message is necessary, present its exact fields, ordering, and rejection rules before editing the packet contract.\n- **Pause-status transport:** confirm whether the existing routed `PLAYER_UPDATE` or client-state path can carry pause/resume cleanly, or whether a dedicated small status message is needed. Avoid sending a full pose update repeatedly just to announce a pause.
 
 No new enemy type, persistent enemy save state, broad Anchor redesign, PR, or merge is included in this plan.
