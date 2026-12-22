@@ -148,8 +148,8 @@ Proposed behavior:
 2. Only the area authority advances the supported Tektite-spawn logic for that spawner.
 3. On spawn, the authority assigns a monotonic area-session entity ID and publishes a spawn event in the existing `ENEMY_STATE_UPDATE` stream. The record contains child actor ID/params, parent spawner entity ID, room, world position/rotation, and initial captured state.
 4. The follower locates the matching spawner by its stable source ID and creates/reconciles the child through `Actor_SpawnAsChild()`, preserving the parent relationship needed by `EnTite_Destroy()`.
-5. The follower must suppress its local speculative EnEncount1 Tektite spawn routine; do not allow duplicate randomized children to survive.
-6. The follower-side spawn/despawn counters must stay consistent with authority-issued children. Define a narrow adapter for the relevant EnEncount1 spawn type/counters rather than syncing every EnEncount1 behavior.
+5. Add a narrow guard inside `EnEncount1_SpawnTektites()` so a non-authority follower still runs `EnEncount1_Update()` and its ordinary timer cadence, but skips only the local randomized child-spawn decision. Do not freeze the entire `EnEncount1` actor with `ShouldActorUpdate`; that would also stop its timer and any unrelated update behavior.
+6. On the authority, the existing function increments `curNumSpawn` and `totalNumSpawn` after a successful child spawn. When a follower processes the authoritative spawn record, it creates the matching child with `Actor_SpawnAsChild()` and increments those same two counters exactly once. The existing `EnTite_Destroy()` decrements the parent's `curNumSpawn` on each local child destruction, keeping concurrent-child accounting aligned. Define duplicate-event protection so retries cannot increment counters twice.
 
 Because `Actor_SpawnAsChild()` assigns `parent` after `Actor_Spawn()` returns, use `OnActorInit` or an equivalent post-parent-link callback for child registration. The early `OnActorSpawn` callback is too early to read the final parent relationship.
 
@@ -161,7 +161,7 @@ A takeover must make the follower's Tektite executable, not just visually simila
 
 The mirrored state needs a portable `actionFuncId`; never serialize a raw function pointer. This is required because the action byte is not sufficient: the flip-on-back and flip-upright setup functions change the active function without necessarily changing the action byte.
 
-The Tektite adapter must also capture/reconstruct the continuation-critical `SkelAnime` state, including animation identity, current frame, play speed, playback mode, and morph/transition state, in addition to the existing transform, velocity, health, action variables, flip/stun/recoil state, and pose tables. Audit actual field requirements in the relevant engine structs before coding.
+The `SkelAnime` struct audit in `soh/include/z64animation.h` identifies the relevant portable fields: `mode`, an adapter-defined `animationId` in place of the local `animation` pointer, `startFrame`, `endFrame`, `animLength`, `curFrame`, `playSpeed`, `morphWeight`, `morphRate`, an adapter-defined `updateModeId` in place of the local `update` function pointer, `movementFlags`, `prevRot`, `prevTransl`, and `baseTransl`. `skeleton`, `skeletonHeader`, `jointTable`, and `morphTable` are local pointers/arrays; never serialize pointer values. The existing pose arrays should continue to be copied by value. Build a finite animation-ID map from the Tektite's actual referenced animation headers (including idle, attack, lunge phases, recoil/stun and flip animations), then reconstruct the local pointers/update routine using those IDs. Keep transform, velocity, health, action variables, flip/stun/recoil state, and pose tables too.
 
 When health reaches zero and defeat is committed, preserve the defeat tombstone and let the per-client local death/BodyBreak/effect path complete. Do not transfer live AI or re-run a fresh death/loot spawn on takeover.
 
@@ -192,7 +192,7 @@ Before the new authority executes its first AI frame:
 This is a proposal, not source authorization. Before implementation:
 
 1. Implement and runtime-test the pause-only `PLAYER_UPDATE` variant using the already verified target-client relay route.
-2. Finalize room-independent actor scope and the narrow EnEncount1 follower spawn suppression/counter behavior.
+2. Finalize room-independent actor scope and the EnEncount1 follower guard/counter reconciliation; keep the parent actor updating while suppressing only its local Tektite spawn branch.
 3. Audit exact SkelAnime fields and action-function mapping.
 4. Review the authorityTerm/takeover-snapshot and damage-deduplication extension against the existing packet code.
 5. Owner approves this contract before source edits. Any requirement for a new message type or broader relay redesign returns separately.
