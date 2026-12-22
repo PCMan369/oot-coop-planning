@@ -89,7 +89,7 @@ Verification at `d904f0c3fa23ce0e89430d22331d9728d8db08c6`: the full `soh` targe
 
 ## 7. Explicit exclusions and stop conditions
 
-Out of scope: other enemy types, blue Tektites, bosses/minibosses, seamless authority failover, shared loot/inventory/rewards, persistent enemy saves, SaveContext/split-save changes, C6, mobile qualification, four-player testing, broad Anchor/relay redesign, and PR/merge.
+Out of scope for the current Tektite slice: other enemy adapters, blue Tektites, bosses/minibosses, shared loot/inventory/rewards, persistent enemy saves, SaveContext/split-save changes, C6, mobile qualification, four-player qualification, broad Anchor/relay redesign, and PR/merge. Bounded authority continuity is now required work under D-083, not an exclusion. Automatic discovery/identity/registration is required before expanding enemy support under D-082.
 
 Stop and return to the owner if correct Tektite mirroring requires a broad actor-engine rewrite, a change to the approved authority/message contract, durable save writes, or a larger network-thread redesign.
 
@@ -117,11 +117,11 @@ Read-only independent review packet: [TASK-005_CLAUDE_REVIEW_4.md](TASK-005_CLAU
 
 **Current verification:** the standalone EnemySyncProtocol host suite passes with 63 assertions under GNU C++ 14.2.0 using `-Wall -Wextra -Wpedantic -Werror`. This was a host-only test of the exact protocol/test logic, not a Shipwright game-target build. No candidate full game build or H1–H4 corrective runtime test has been run. Claude's read-only independent review of the exact SHA is the next gate.
 
-After review and any justified revisions, build the candidate on both CachyOS systems and run focused two-client tests for: (1) remote health loss equals a half-heart Tektite hit; (2) unrelated enemy collisions do not forward damage; (3) PvP-on player-aligned damage still works and PvP-off teammate weapons remain blocked; (4) hammer reaction uses the local hammerer's distance; (5) authority-off-camera remote target still receives Tektite attacks; and (6) existing shared targeting/state/death behavior remains intact. Keep exact source SHAs frozen for each gate.
+The candidate build and the two-direction H1 damage/knockback runtime check are now complete. Before treating the corrective pass as fully verified, run the remaining focused two-client checks: (1) unrelated enemy collisions do not forward damage; (2) PvP-on player-aligned damage still works and PvP-off teammate weapons remain blocked; (3) hammer reaction uses the local hammerer's distance; (4) authority-off-camera remote target still receives Tektite attacks; and (5) existing shared targeting/state/death behavior remains intact. Keep exact source SHAs frozen for each gate. The next required system work is bounded authority continuity and the design/implementation of automatic enemy discovery/identity/registration; coordinate their designs so handoff state uses the eventual stable enemy identity and lifecycle model.
 
 ## 10. Deferred visual cleanup
 
-**Low priority; does not block functional work.** On the remote client's view, the red Tektite's shadow followed the Tektite horizontally but remained at approximately the Tektite's starting height. The Tektite's shadow appeared correct on the authority/local player's view. Track this for a later visual-cleanup pass: investigate remote Tektite floor/background-height updates and correct the shadow's vertical tracking. Do not spend time on this while the functional H1–H4 corrections and automatic enemy synchronization work remain outstanding.
+**Low priority; does not block functional work.** The owner confirms the red Tektite shadow-height defect is consistently present on the second player's/follower's view and never on the first player's/authority's view in the tested two-client setup. The shadow follows the Tektite horizontally but remains at approximately its starting height. Track this for a later visual-cleanup pass: investigate remote Tektite floor/background-height updates and correct the shadow's vertical tracking. Do not spend time on this while authority continuity and automatic enemy discovery/registration remain outstanding.
 
 ## 11. Automatic enemy discovery/registration prerequisite
 
@@ -132,4 +132,24 @@ Per D-082, do not expand support to additional enemy types until an automatic en
 
 **Runtime failure reproduced/observed; required functional correction.** During two-client testing, the current area authority left the shared area. The remaining client (Player 2) retained follower status and its Tektite stopped updating completely. The current sticky authority assignment is therefore not sufficient for the D-080 requirement that a player can continue an encounter independently.
 
-This supersedes the earlier acceptance of no authority handoff as an initial-slice limitation. A remaining eligible player must be able to assume authority and continue the same logical enemy from its latest mirrored state rather than freezing, creating an independent duplicate, or resurrecting a defeated enemy. The current request prioritizes H1–H4 corrections first; authority continuity is the next required functional fix and must be completed before declaring the Tektite slice complete or beginning additional enemy adapters. This is not authorization for a broad Anchor redesign; keep the handoff protocol bounded to the active enemy area/session and add explicit disconnect, room-leave, and re-entry tests.
+This supersedes the earlier acceptance of no authority handoff as an initial-slice limitation. A remaining eligible player must be able to assume authority and continue the same logical enemy from its latest mirrored state rather than freezing, creating an independent duplicate, or resurrecting a defeated enemy. The candidate now builds on both CachyOS systems, and remote damage/knockback has passed in both authority directions; H2–H4 focused runtime checks remain open. Authority continuity is the next required functional system fix and must be completed before declaring the Tektite slice complete. This is not authorization for a broad Anchor redesign; keep the handoff protocol bounded to the active enemy area/session and add explicit disconnect, room-leave, late-return, and re-entry tests.
+
+
+## 13. Runtime validation update — 2026-12-22
+
+The exact candidate `task-005-tektite-corrections` / `b68a18c8e6a0c74c68015afdd70e62429480912a` built successfully on both the desktop and Chromebook (Jasper Lake). The owner tested the remote-player damage and knockback correction in both directions:
+
+- Desktop authority, Chromebook target: actual remote health decreased and knockback/slide reaction occurred.
+- Chromebook authority, Desktop target: the same remote health-loss and knockback behavior worked after roles were reversed.
+
+This is a two-direction runtime pass for H1's remote damage delivery and associated hit reaction. It does not quantify the exact health decrement. The detailed report is [TASK-005_RUNTIME_TEST_REPORT_2026-12-22.md](TASK-005_RUNTIME_TEST_REPORT_2026-12-22.md).
+
+The owner also confirms that the remote shadow-height defect consistently affects the second player's/follower's view and never the first player's/authority's view. It remains deferred visual cleanup.
+
+**Current priority after this validation:**
+
+1. Design and implement bounded authority continuity under D-083. The new authority must continue the same encounter from the latest valid mirrored state, preserve defeat/removal tombstones and sequence ordering, reject stale updates from a former authority, and handle departure, disconnect, and former-authority return without duplicate or resurrection.
+2. Design and implement automatic enemy discovery, stable identity, and lifecycle registration under D-082. The current scene/room/actor-list-index CVar pin is prototype-only. Keep the red Tektite as the test adapter and do not add another enemy type until discovery/registration works without manual per-scene/per-enemy commands.
+3. Coordinate both designs before source implementation so authority transfer, enemy identity, snapshots, registration, and lifecycle ownership do not require competing temporary systems. Keep the implementation bounded; any material new packet contract or broad Anchor redesign returns for owner review.
+
+H2 collision-isolation, H3 hammer-distance, and H4 off-camera/culling runtime checks are still explicitly unverified. Do not imply they passed from the H1 two-direction result.
