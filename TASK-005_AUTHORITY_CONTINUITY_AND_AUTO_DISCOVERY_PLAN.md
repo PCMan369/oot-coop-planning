@@ -62,6 +62,39 @@ Do not add a new packet type or change the packet contract silently. If the desi
 
 Relevant code: [z_actor.c](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/src/code/z_actor.c), [HookHandlers.cpp](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/Network/Anchor/HookHandlers.cpp), [ObjectExtension.h](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/ObjectExtension/ObjectExtension.h), [ActorListIndex.cpp](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/ObjectExtension/ActorListIndex.cpp).
 
+### 2.5 Area-member liveness and the pause signal
+
+The current Anchor roster has an existing explicit departure path:
+
+- The server sends `ALL_CLIENT_STATE` to connected clients when someone connects or disconnects. `HandlePacket_AllClientState()` updates the roster and removes client IDs no longer present.
+- Scene/room membership is refreshed by `PLAYER_UPDATE`, which includes `sceneNum` and `curRoomNum` and is normally sent each player-update frame. `UPDATE_CLIENT_STATE` also carries scene/room data on scene-state events.
+- `AnchorClient.online`, `isSaveLoaded`, `teamId`, `sceneNum`, and `curRoomNum` are already used by the manager to determine exact area membership.
+- The manager currently does not revisit a nonzero authority ID when the member leaves the area or disappears from the roster. Authority reelection must check the existing roster continuously and separately check whether a present client is paused.
+
+Source: [AllClientState.cpp](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/Network/Anchor/Packets/AllClientState.cpp), [PlayerUpdate.cpp](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/Network/Anchor/Packets/PlayerUpdate.cpp), [UpdateClientState.cpp](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/Network/Anchor/Packets/UpdateClientState.cpp).
+
+Pause is not represented in `AnchorClient` or either player/client-state packet today. The default `JsonConversions.hpp` conversion for `AnchorClient` uses safe `value(..., default)` reads, so a new optional `isPaused` field can remain backward-compatible with older cached client-state snapshots. A normal `PLAYER_UPDATE` could carry `isPaused=false`; a pause-only `PLAYER_UPDATE` variant can update just that field without resetting the last valid pose/animation fields.
+
+`KaleidoScopeCall_Update()` calls `GameInteractor_ExecuteOnKaleidoUpdate()` while the pause menu is updating, but Anchor currently has no `OnKaleidoUpdate` registration. Add a narrowly scoped hook to publish pause status once on pause entry (not a full pose payload every frame). The first normal player update after resume clears the state. Verify the existing server relay accepts this optional same-type payload, and ensure the receiver handles the pause-only variant before parsing ordinary pose fields.
+
+Sources: [z_kaleido_scope_call.c](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/src/code/z_kaleido_scope_call.c#L56-L64), [GameInteractor_HookTable.h](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/Enhancements/game-interactor/GameInteractor_HookTable.h#L84-L90), [HookHandlers.cpp](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/Network/Anchor/HookHandlers.cpp#L57-L115), [JsonConversions.hpp](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/Network/Anchor/JsonConversions.hpp).
+
+### 2.6 Tektite action-state and runtime child-spawn findings
+
+The current follower snapshot does not contain enough executable Tektite state for a safe promotion:
+
+- `BuildTektiteState()` serializes the `action` byte, action variables, pose arrays, and ordinary Actor transforms, but not the active `actionFunc` identity.
+- `ApplyTektiteState()` copies the action byte and joint/morph tables but not `actionFunc` or the `SkelAnime` animation identity/current frame/play speed/morph state. The new authority therefore cannot assume the mirrored actor's visible state describes a runnable continuation.
+- This matters even beyond the action byte: `EnTite_SetupFlipOnBack()` and `EnTite_SetupFlipUpright()` change the active function through `EnTite_SetupAction()` without updating the `action` byte. The byte alone cannot select the correct function.
+- A Tektite adapter needs a portable action-function ID (never serialize a raw function pointer) and the continuation-critical animation state. The promotion function must map the ID to the correct local function pointer before AI resumes.
+- When health reaches zero, the encounter is marked defeated and clients run their own local death effects/BodyBreak/drop behavior. A takeover must preserve the defeated tombstone and must not restart normal AI or resurrect the actor. Treat this as a terminal shared lifecycle state rather than transferring live AI ownership once defeat is committed.
+
+Sources: [EnemySyncManager.cpp](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/Network/Anchor/EnemySyncManager.cpp), [z_en_tite.c](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/src/overlays/actors/ovl_En_Tite/z_en_tite.c).
+
+The existing `EnEncount1` Tektite spawner also creates red Tektites dynamically via `Actor_SpawnAsChild()`. It chooses spawn timing based on the local player's distance and obtains a spawn point using a randomized offset plus a floor raycast. This is not a safe deterministic-mirror assumption. For the first supported dynamic Tektite child case, use an authority-issued spawn identity and transform; followers must suppress/reconcile speculative local child spawns rather than independently adopting a different randomized child. The spawner is the parent actor, so child registration should occur after parent linkage (e.g. `OnActorInit`, not the early `OnActorSpawn` callback). The design still needs a narrow way to identify the spawner's stable source ID and prevent non-authoritative spawner updates from creating duplicate children.
+
+Source: [z_en_encount1.c — dynamic Tektite spawn](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/src/overlays/actors/ovl_En_Encount1/z_en_encount1.c#L191-L212), [z_actor.c — child parent is set after Actor_Spawn returns](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/src/code/z_actor.c#L3406-L3445), [z_actor.c — ActorListIndex and scene-spawn ordering](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/src/code/z_actor.c#L2580-L2607).
+
 ## 3. Target architecture
 
 ### 3.1 Adapter-driven discovery, not “sync every enemy actor”
@@ -78,6 +111,8 @@ Use a small opt-in adapter registry keyed by actor type (and, where needed, para
 This keeps one shared registry/protocol while avoiding assumptions that every actor in `ACTORCAT_ENEMY` has the same state or lifecycle.
 
 ### 3.2 Stable identity and lifecycle
+
+The first supported runtime child case should be red Tektites spawned by `EnEncount1`'s Tektite spawner. Because the spawner uses randomized/player-relative spawning, choose an authority-issued spawn identity and transform rather than assuming the same child will appear at the same time/position on every client. Static Tektites remain identity-derived from scene actor-list metadata.
 
 **Static scene actors**
 
@@ -111,7 +146,7 @@ An adapter must declare which mode it supports. Unclassified dynamic spawns rema
 - If the current authority is no longer an area member or is offline, begin a bounded deterministic election among remaining area participants. All remaining clients must derive the same winner; one remaining participant must be able to claim authority without a quorum.
 - Do not use a short absence of state updates alone as proof that the authority is gone: the current authority only sends state updates when state changes. Prefer authoritative client-roster departure information; add a heartbeat/lease only if source verification shows that roster updates are insufficient.
 - The winner takes over the existing registry and latest mirrored checkpoint. It must preserve entity IDs, current actor state, sequence high-water marks, and tombstones, then publish a takeover checkpoint to area members.
-- Introduce an authority generation/term or equivalent fencing rule so updates from the former authority are rejected even if it later reconnects. A returning former authority becomes a follower and applies the current authority's snapshot; it must not reclaim the encounter or resurrect stale state.
+- Introduce an authority generation/term or equivalent fencing rule so updates from the former authority are rejected even if it later reconnects. A returning former authority becomes a follower and applies the current authority's snapshot; it must not reclaim the encounter or resurrect stale state. Explicit disconnect is observable through the existing server-driven `ALL_CLIENT_STATE` refresh; area/room changes are observable through `PLAYER_UPDATE`/`UPDATE_CLIENT_STATE`. Keep pause as a separate status, not a fake departure.
 - If every participant leaves the area, the current session-only encounter ends. A future visit follows the normal game spawn path; no persistence is added.
 
 ### 3.4 Pause-aware authority and combat eligibility
@@ -193,9 +228,9 @@ The candidate's two-direction H1 result does not close the remaining runtime ver
 
 ## 6. Decisions required before source implementation
 
-- **Authority election:** confirm the deterministic candidate ordering (the current initial tie helper favors lower client ID) and whether the Anchor roster is sufficiently prompt for disconnect detection or needs an explicit lease.
-- **Dynamic/child spawn support:** confirm which spawn mode is required for the first automatic-registration milestone. The design must specify both deterministic mirrored and authority-issued behavior, but the first implementation can remain limited to the explicitly selected supported case if the other is deliberately documented as local-only until enabled.
+- **Authority election:** retain deterministic candidate ordering (the current initial tie helper favors lower client ID) and use the server-driven `ALL_CLIENT_STATE` list for explicit disconnect, plus fresh scene/room updates for area membership. Determine whether a lease is needed only for silent connection stalls not represented by a server roster event.
+- **Dynamic/child spawn support:** use the existing `EnEncount1` red-Tektite child spawn as the first dynamic case. Its spawn is randomized and player-relative, so the leading design is authority-issued ID + transform. Decide the narrow follower-side suppression/reconciliation path and stable spawner identity before implementation.
 - **Room-independent actors:** define whether `room == -1` enemies are synchronized as scene-wide encounters or assigned to a room-specific encounter based on player/actor location.
-- **Protocol change:** if a new claim, heartbeat, takeover-checkpoint, or pause-status message is necessary, present its exact fields, ordering, and rejection rules before editing the packet contract.\n- **Pause-status transport:** confirm whether the existing routed `PLAYER_UPDATE` or client-state path can carry pause/resume cleanly, or whether a dedicated small status message is needed. Avoid sending a full pose update repeatedly just to announce a pause.
+- **Protocol change:** if a new claim, heartbeat, takeover-checkpoint, or pause-status message is necessary, present its exact fields, ordering, and rejection rules before editing the packet contract.\n- **Pause-status transport:** the leading design is an optional pause-only variant of the existing routed `PLAYER_UPDATE`, sent from a newly registered `OnKaleidoUpdate` hook and cleared by the first ordinary update after resume. Verify existing server relay forwarding and receiver ordering; avoid a new message type or full pose payload spam.
 
 No new enemy type, persistent enemy save state, broad Anchor redesign, PR, or merge is included in this plan.
