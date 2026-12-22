@@ -137,6 +137,8 @@ This supersedes the earlier acceptance of no authority handoff as an initial-sli
 
 ## 13. Runtime validation update — 2026-12-22
 
+The coordinated next-step source audit and implementation outline is [TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md](TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md).
+
 The exact candidate `task-005-tektite-corrections` / `b68a18c8e6a0c74c68015afdd70e62429480912a` built successfully on both the desktop and Chromebook (Jasper Lake). The owner tested the remote-player damage and knockback correction in both directions:
 
 - Desktop authority, Chromebook target: actual remote health decreased and knockback/slide reaction occurred.
