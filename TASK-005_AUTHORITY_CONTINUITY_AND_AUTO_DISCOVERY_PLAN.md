@@ -1,6 +1,6 @@
 # TASK-005 — Authority continuity and automatic enemy discovery plan
 
-**Status:** Coordinated source-design plan; no Shipwright source files changed by this document.  
+**Status:** Coordinated source-design plan; no Shipwright source files changed by this document. D-084 pause observations are integrated; pause-only `PLAYER_UPDATE` extension is the leading transport candidate pending relay-path verification.  
 **Date:** 2026-12-22  
 **Shipwright candidate:** `task-005-tektite-corrections` at `b68a18c8e6a0c74c68015afdd70e62429480912a`  
 **Runtime evidence:** [TASK-005_RUNTIME_TEST_REPORT_2026-12-22.md](TASK-005_RUNTIME_TEST_REPORT_2026-12-22.md)
@@ -114,21 +114,21 @@ An adapter must declare which mode it supports. Unclassified dynamic spawns rema
 - Introduce an authority generation/term or equivalent fencing rule so updates from the former authority are rejected even if it later reconnects. A returning former authority becomes a follower and applies the current authority's snapshot; it must not reclaim the encounter or resurrect stale state.
 - If every participant leaves the area, the current session-only encounter ends. A future visit follows the normal game spawn path; no persistence is added.
 
-#### 3.4 Pause-aware authority and combat eligibility
+### 3.4 Pause-aware authority and combat eligibility
 
 Treat pause as a third availability dimension, separate from area membership and alive/connected state.
 
 - The current pause gate in `z_play.c` stops gameplay-frame advancement, collision processing, and `Actor_UpdateAll()` on that client. A paused area authority therefore cannot continue running the enemy adapter even if Anchor networking remains connected.
 - A remote follower's ordinary `PLAYER_UPDATE` is emitted from `OnPlayerUpdate`, which is called at the end of `Player_Update()`. That actor path does not run during local pause. Its last pose, `stateFlags1`, and `invincibilityTimer` therefore remain stale on other clients; there is currently no pause field in `PLAYER_UPDATE`.
-- Add an explicit pause-status signal using a confirmed existing relay path or a minimal reviewed packet. `OnKaleidoUpdate` runs during the pause-menu update and is a candidate to announce paused status; the first ordinary player update after resume can clear it. Verify the hook and relay ordering before implementation.
-- A paused follower remains an area member but is excluded from enemy target selection and enemy-contact collision eligibility. Resume restores eligibility from fresh player state.
-- If the current authority pauses and another area member remains unpaused, perform the same fenced handoff as D-083, using the most recent mirrored enemy checkpoint. The paused old authority remains a member and later rejoins as a follower.
+- Add an explicit pause-status signal. `OnKaleidoUpdate` is invoked from `KaleidoScopeCall_Update()` while the pause UI is updating; Anchor does not currently register an `OnKaleidoUpdate` hook. A promising minimal design is to extend the existing routed `PLAYER_UPDATE` type with a pause-only payload variant: send `paused=true` from the pause-menu hook without overwriting the last valid pose/state, and let the first ordinary `PLAYER_UPDATE` after resume send `paused=false`. This avoids inventing a new relay message type and avoids sending the full pose/skeleton payload every paused frame. Verify Anchor server forwarding of this optional payload and hook order before implementation.
+- A paused follower remains an area member but is excluded from enemy target selection and enemy-contact collision eligibility. Resume restores eligibility from fresh player state. The current `PrepareTektiteAITarget()` checks dead/area/live-dummy eligibility but has no pause check; `ShouldDummyAcceptEnemyCollision()` likewise has no pause-state field.
+- If the current authority pauses and another area member remains unpaused, perform the same fenced handoff as D-083, using the most recent mirrored enemy checkpoint. The paused old authority remains a member and later rejoins as a follower. The current `Update()` has no way to distinguish pause from a connected authority that is still eligible, and its sticky authority ID is never replaced; the pause status must participate in the same deterministic election/lease logic as room departure.
 - If all participants are paused, retain the shared state without requiring any client to simulate until one resumes. Do not destroy the encounter or treat pause as area exit.
-- The authority's state heartbeat/lease must distinguish paused status from network failure; do not infer disconnect from a paused actor that is intentionally not updating.
+- The authority's state heartbeat/lease must distinguish paused status from network failure; do not infer disconnect from a paused actor that is intentionally not updating. If all participants are paused, suspend simulation ownership without ending the encounter, then elect/activate one unpaused participant on resume.
 
 Runtime observation details: [TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md](TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md).
 
-## 3.5 Promotion state requirements for Tektite
+### 3.5 Promotion state requirements for Tektite
 
 Before the follower is allowed to run Tektite AI as the new authority, the adapter must restore enough data to continue the current phase correctly. Audit and test at least:
 
@@ -143,7 +143,7 @@ A cleanly defined phase-boundary resume may be acceptable only if it demonstrabl
 
 ## 4. Acceptance tests
 
-### Authority continuity
+### 4.1 Authority continuity
 
 1. Authority changes room while the Tektite is active; the remaining player takes over and the enemy continues moving/attacking.
 2. Authority disconnects while the Tektite is active; same expected result.
@@ -154,17 +154,28 @@ A cleanly defined phase-boundary resume may be acceptable only if it demonstrabl
 7. With only one participant remaining, the encounter continues as a normal one-player encounter.
 8. Delayed/stale updates from the old authority cannot overwrite the new authority's state.
 
-4. A follower pauses while not blinking red; it is excluded from target/collision eligibility until resume.\n5. A follower pauses while blinking red after a previous hit; it is likewise excluded, with no phantom collision difference.\n6. Reverse the authority/follower roles and test both pause cases; pause both clients and confirm state is retained until resume.\n\n### Automatic discovery and identity
+### 4.2 Pause-aware simulation and combat eligibility
+
+1. Authority pauses while another area participant remains active; the active client takes over and the Tektite continues without reset.
+2. The former authority resumes, reconciles to the current snapshot, and remains a follower without overwriting newer state.
+3. Player 2 pauses while not blinking red; the authority stops treating the paused dummy as an active target and does not apply a new enemy-contact hit.
+4. Player 2 pauses while blinking red after a previous hit; the same exclusion applies, without the previous inconsistent lunge/collision result.
+5. Player 2 resumes; a fresh player update restores current pose and combat-target eligibility.
+6. Reverse authority/follower roles and repeat both follower-pause variants.
+7. Both clients pause, then resume; the same enemy state is retained and exactly one active simulation authority continues it.
+8. Pause during an enemy lunge/hit window and during authority handoff; no duplicate damage, stale collider hit, or lost encounter state.
+
+### 4.3 Automatic discovery and identity
 
 1. Red Tektite discovery works in scene 96 without either test CVar.
 2. Every supported static Tektite in a room is discovered, not only one configured index.
 3. Matching clients derive the same identity for each static actor.
-4. A supported runtime/child spawn follows its declared identity/spawn mode and produces exactly one shared instance.
+4. The first explicitly supported runtime/child-spawn mode follows its identity policy and produces exactly one shared logical instance.
 5. Spawn, destroy, defeat, room transition, late join, and re-entry preserve correct live state/tombstones.
 6. Repeated spawn/registration and actor pointer reuse do not duplicate or inherit stale metadata.
 7. A room-independent actor (`room == -1`) has a stable identity and correct participant scope.
 
-### Existing corrective-pass checks still open
+### 4.4 Existing corrective-pass checks still open
 
 The candidate's two-direction H1 result does not close the remaining runtime verification:
 - H2: unrelated enemy collision isolation and PvP-on/off behavior.
@@ -173,7 +184,7 @@ The candidate's two-direction H1 result does not close the remaining runtime ver
 
 ## 5. Proposed work sequence
 
-1. **Record and design for the confirmed pause failures** alongside D-083; include pause state in the simulation/target eligibility model. Pause runtime checks are now required acceptance tests.\n2. Finish the current candidate's remaining H2–H4 focused runtime checks or explicitly record any case that cannot yet be tested. Keep the tested candidate SHA frozen.
+1. Finish the current candidate's remaining H2–H4 focused runtime checks or explicitly record any case that cannot yet be tested. Keep the tested candidate SHA frozen.\n2. Complete the pause-path transport audit and add pause-state propagation to the coordinated source design. The current best candidate is a pause-only variant of the already-routed `PLAYER_UPDATE`, published from `OnKaleidoUpdate` and cleared by the first normal update after resume; verify relay behavior before implementation.
 3. **Complete the coordinated design/source audit** for authority terms, roster liveness, full Tektite promotion state, static identity, dynamic/child spawn modes, and room-independent actors. Do not start a second enemy adapter.
 4. **Implement the automatic registry foundation using Tektite only.** Remove the scene/room/index CVar dependency; discover all supported static Tektites and establish the selected dynamic/child spawn policy. Keep actor-specific behavior in the adapter.
 5. **Implement bounded authority continuity and pause-aware ownership on that stable registry.** Add deterministic replacement, state takeover/promotion, fencing of old-owner packets, and return/rejoin handling.
