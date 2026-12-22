@@ -1,6 +1,6 @@
 # TASK-005 — Phase B bounded implementation scope
 
-**Status:** Baseline `d904f0c3fa23ce0e89430d22331d9728d8db08c6` passed full `soh` builds on both CachyOS systems, standalone protocol tests, and the initial two-client runtime test. H1–H4 corrective changes are now drafted on separate branch `task-005-tektite-corrections` at `b68a18c8e6a0c74c68015afdd70e62429480912a`; 63-assertion protocol host tests pass. Independent Claude review, full candidate game builds, and focused corrective runtime tests remain pending. The baseline branch is unchanged.  
+**Status:** Candidate `task-005-tektite-corrections` at `b68a18c8e6a0c74c68015afdd70e62429480912a` built successfully on both CachyOS systems. Remote Tektite health damage and knockback passed runtime testing in both authority directions. H2–H4 focused runtime checks remain open. Authority continuity (D-083) and automatic discovery/identity/registration (D-082) are the next required system work. The baseline branch remains unchanged.
 **Date:** 2026-12-20  
 **Design authority:** G1 approved by the owner on 2026-12-20.  
 **Source base:** `ba543490519985e9929ac0e6e6f8bb104ea96de8`  
