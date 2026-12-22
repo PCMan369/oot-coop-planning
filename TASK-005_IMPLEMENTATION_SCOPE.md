@@ -1,6 +1,6 @@
 # TASK-005 — Phase B bounded implementation scope
 
-**Status:** The previous `task-005-tektite-corrections` candidate at `b68a18c` passed both CachyOS builds and two-direction remote damage/knockback runtime checks. The new approved-design implementation candidate is `task-005-auto-discovery-handoff` at `50bd464f2bded2b8ce79358d6f8426724b649839`; it has passed static source-consistency inspection but has NOT been built or runtime-tested. See the December 22 implementation report for the exact state and required gates. The baseline and previous candidate branches remain unchanged.
+**Status:** The previous `task-005-tektite-corrections` candidate at `b68a18c` passed both CachyOS builds and two-direction remote damage/knockback runtime checks. The new approved-design implementation candidate is `task-005-auto-discovery-handoff` at `a0d80689a128a56cecef766b01969944a965ecfa`; it has passed static source-consistency inspection but has NOT been built or runtime-tested. See the December 22 implementation report for the exact state and required gates. The baseline and previous candidate branches remain unchanged.
 **Date:** 2026-12-20  
 **Design authority:** G1 approved by the owner on 2026-12-20.  
 **Source base:** `ba543490519985e9929ac0e6e6f8bb104ea96de8`  
@@ -177,7 +177,7 @@ Add runtime coverage for authority pause/resume, follower pause both while blink
 
 ## 8. December 22 implementation candidate — pause, handoff, and automatic discovery
 
-The owner approved `TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md` and authorized implementation on 2026-12-22. The source candidate is [`task-005-auto-discovery-handoff`](https://github.com/PCMan369/Shipwright/tree/task-005-auto-discovery-handoff), exact HEAD `50bd464f2bded2b8ce79358d6f8426724b649839`, based on the previously tested corrective SHA `b68a18c8e6a0c74c68015afdd70e62429480912a`.
+The owner approved `TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md` and authorized implementation on 2026-12-22. The source candidate is [`task-005-auto-discovery-handoff`](https://github.com/PCMan369/Shipwright/tree/task-005-auto-discovery-handoff), exact HEAD `a0d80689a128a56cecef766b01969944a965ecfa`, based on the previously tested corrective SHA `b68a18c8e6a0c74c68015afdd70e62429480912a`.
 
 The candidate implements pause-state signaling and persistence, paused-player target/collision exclusion, portable Tektite action/animation state for authority promotion, authority terms and same-area takeover, static red-Tektite registration, authority-issued dynamic IDs for red Tektites created by supported `EnEncount1` Tektite spawners, follower-side spawn suppression/reconciliation, and teardown-safe live-state retention. The existing four enemy packet types are retained. The manual scene/room/actor-index CVar pin is removed from the manager. Scope remains intentionally limited to red Tektites and the native EnEncount1 Tektite-spawner path; it is not a generic adapter for all enemy types.
 

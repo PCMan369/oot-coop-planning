@@ -4,7 +4,7 @@
 
 ## Active task — TASK-005: Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: New implementation candidate `task-005-auto-discovery-handoff` at `50bd464f2bded2b8ce79358d6f8426724b649839` implements the approved pause, authority-continuity, and automatic red-Tektite discovery design. Static source-consistency checks passed. This candidate has NOT been built or runtime-tested. The earlier `task-005-tektite-corrections` candidate at `b68a18c` remains the latest build/runtime-verified source.**
+**Status: New implementation candidate `task-005-auto-discovery-handoff` at `a0d80689a128a56cecef766b01969944a965ecfa` implements the approved pause, authority-continuity, and automatic red-Tektite discovery design. Static source-consistency checks passed. This candidate has NOT been built or runtime-tested. The earlier `task-005-tektite-corrections` candidate at `b68a18c` remains the latest build/runtime-verified source.**
 
 ### Objective
 
@@ -33,7 +33,7 @@ The owner authorized Phase B under D-079. The baseline prototype at `d904f0c3fa2
 
 ### Immediate next action
 
-The owner approved [TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md](TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md) on 2026-12-22 and authorized implementation. The resulting source candidate is on [`task-005-auto-discovery-handoff`](https://github.com/PCMan369/Shipwright/tree/task-005-auto-discovery-handoff) at exact HEAD `50bd464f2bded2b8ce79358d6f8426724b649839`. Detailed implementation and verification status: [TASK-005_IMPLEMENTATION_CANDIDATE_2026-12-22.md](TASK-005_IMPLEMENTATION_CANDIDATE_2026-12-22.md).
+The owner approved [TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md](TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md) on 2026-12-22 and authorized implementation. The resulting source candidate is on [`task-005-auto-discovery-handoff`](https://github.com/PCMan369/Shipwright/tree/task-005-auto-discovery-handoff) at exact HEAD `a0d80689a128a56cecef766b01969944a965ecfa`. Detailed implementation and verification status: [TASK-005_IMPLEMENTATION_CANDIDATE_2026-12-22.md](TASK-005_IMPLEMENTATION_CANDIDATE_2026-12-22.md).
 
 Implemented in the candidate:
 - Pause-only `PLAYER_UPDATE` signaling from the existing pause-menu hook, plus pause persistence through `UPDATE_CLIENT_STATE` / `ALL_CLIENT_STATE` so late joiners receive paused status.

@@ -3,7 +3,7 @@
 **Date:** 2026-12-22  
 **Repository:** `PCMan369/Shipwright`  
 **Branch:** `task-005-auto-discovery-handoff`  
-**Candidate HEAD:** `50bd464f2bded2b8ce79358d6f8426724b649839`  
+**Candidate HEAD:** `a0d80689a128a56cecef766b01969944a965ecfa`  
 **Base:** `b68a18c8e6a0c74c68015afdd70e62429480912a`  
 **Status:** Source candidate created; static inspection only. Not yet built or runtime-tested.
 
@@ -40,7 +40,7 @@ This candidate implements the owner-approved coordinated design for pause awaren
 13. `soh/src/overlays/actors/ovl_En_Encount1/z_en_encount1.c`
 14. `enemy_sync_tests/tests/EnemySyncProtocolTest.cpp`
 
-The branch is 8 commits ahead of the base and changes these 14 files. The previously tested `task-005-tektite-corrections` branch was not modified.
+The branch is 9 commits ahead of the base and changes these 14 files. The previously tested `task-005-tektite-corrections` branch was not modified.
 
 ## Static checks performed
 
@@ -52,7 +52,7 @@ The source review checked that:
 - authority term fields/checks exist in snapshot/update/damage paths;
 - static and dynamic registration paths and the EnEncount1 spawner guard are wired;
 - portable Tektite action/animation identifiers are serialized and restored;
-- live actor teardown does not create a false tombstone; and
+- live actor teardown does not create a false tombstone; the old authority captures and publishes the last live state before dropping its actor reference; and
 - host-test assertions cover the new protocol helpers.
 
 All of these textual consistency checks passed. **They are not a substitute for compilation or execution.**
