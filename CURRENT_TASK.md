@@ -33,7 +33,7 @@ The owner authorized Phase B under D-079. After the original authority-only targ
 
 ### Immediate next action
 
-ChatGPT independently verifies the H1–H4 findings against the tested source and prepares a narrow Tektite-only corrective change set. Do not broaden to other enemy types or alter the approved message/authority architecture without a separate owner decision. The correction pass must preserve the already-tested shared targeting and enemy state/death behavior, native single-player fallback, D-080 independent encounters, and D-081 native target rules. Re-run host tests and full builds on the exact corrected SHA, then repeat focused two-client tests for remote health loss, collision isolation from unrelated enemies, hammer reaction, and authority-camera culling. H5 authority handoff and H6 target-switching polish remain deferred. The low-priority remote Tektite shadow-height issue is recorded in the scope document and is not part of this functional pass.
+ChatGPT independently verifies the H1–H4 findings against the tested source and prepares a narrow Tektite-only corrective change set. Do not broaden to other enemy types or alter the approved message/authority architecture without a separate owner decision. The correction pass must preserve the already-tested shared targeting and enemy state/death behavior, native single-player fallback, D-080 independent encounters, and D-081 native target rules. Re-run host tests and full builds on the exact corrected SHA, then repeat focused two-client tests for remote health loss, collision isolation from unrelated enemies, hammer reaction, and authority-camera culling. H5 authority handoff and H6 target-switching polish remain deferred. The low-priority remote Tektite shadow-height issue is recorded in the scope document and is not part of this functional pass. A newly confirmed runtime issue is also recorded: when the authority leaves the area, the remaining follower's Tektite freezes. This now requires a bounded authority re-election/continuity fix after H1–H4, superseding the earlier no-handoff limitation.
 
 After the Tektite corrections are validated, design and implement automatic enemy discovery/identity/registration using Tektites as the test case. Do not add support for another enemy type until this system works without manual scene/room/actor-list CVar pinning. The six-type behavior catalog remains a future reference, not authorization to expand current support. Before local branch checkout/build, inspect the owner's C5 working tree and submodule pins; do not overwrite local work.
 
@@ -41,11 +41,11 @@ After the Tektite corrections are validated, design and implement automatic enem
 
 - Keep the first slice limited to ordinary enemies; bosses/minibosses remain later work.
 - Prefer existing SoH debug/warp tools and a lightweight two-client setup; do not build a large test framework.
-- Do not assume every client should simulate authoritative AI. Use the approved area authority model.
+- Do not assume every client should simulate authoritative AI. Use one area authority, but it must be safely re-elected when the current authority leaves/disconnects; a remaining area member must not be left with a frozen enemy.
 - Do not enable normal split-format runtime writes or migration. C5 is accepted, but the C6 gate remains in force.
 - C6 is deferred until after the core multiplayer and Enemy AI feature milestones are built; it is not canceled.
 - Keep player-owned inventory and reward state separate from shared enemy/world state.
-- Keep current corrections limited to the approved Tektite prototype. Any new packet contract, authority change, broad collision redesign, or additional enemy adapter requires separate review/authorization. Builds and runtime tests must be tied to an exact frozen SHA; inspect the owner's working tree before any local checkout or build.
+- Keep current H1–H4 corrections limited to the approved Tektite prototype. The owner has separately confirmed that authority departure must not freeze the remaining player's encounter; implement bounded authority continuity after H1–H4. Any new packet contract or broader network redesign must be separately reviewed. Builds and runtime tests must be tied to an exact frozen SHA; inspect the owner's working tree before any local checkout or build.
 
 ## Completed task — TASK-004 Checkpoint 5: SaveManager split-save integration
 
