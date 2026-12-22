@@ -104,3 +104,12 @@ Source: [AllClientState.cpp](https://github.com/PCMan369/Shipwright/blob/task-00
 
 Explicit disconnect has an existing roster path, so no new heartbeat is required solely to detect a client removed by the server. A lease may still be needed for a silent but connected network stall; verify that separately. A room transition is distinct from pause: it updates through current scene/room state, whereas pause must not remove the player from area membership.
 
+
+
+## 8. Relay-path verification — Anchor server
+
+The Anchor server implementation in `garrettjoecox/anchor/client.go` was inspected on 2026-12-22. Its generic packet handler checks whether `targetClientId` exists; if so, it looks up that client in the room, forwards the packet directly with `sendPacket()`, and returns before team or room broadcast handling. The routing path does not branch on `type` and does not require a full normal `PLAYER_UPDATE` field set.
+
+Therefore the proposed pause-only `PLAYER_UPDATE` with `targetClientId` can use the existing server relay without a server modification. This closes the relay-source-audit question, but not end-to-end runtime verification: the client must branch on `pauseStatusOnly` before attempting to parse ordinary pose fields, and both pause entry and resume ordering still need testing.
+
+Source: [garrettjoecox/anchor/client.go, targeted packet routing](https://github.com/garrettjoecox/anchor/blob/main/client.go#L65-L100).
