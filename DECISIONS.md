@@ -1163,3 +1163,19 @@ Before supporting additional enemy types, the project must design and build an a
 5. This requirement does not change the current one-authority model, approved Tektite message contract, or other existing TASK-005 boundaries. It is a prerequisite to expanding enemy coverage, not authorization for a broad actor-engine or network rewrite.
 
 The low-priority visual issue with the remote red Tektite's shadow height is tracked separately in [TASK-005_IMPLEMENTATION_SCOPE.md](TASK-005_IMPLEMENTATION_SCOPE.md) and does not block functional work.
+
+
+## D-083 — Authority departure must not freeze a shared enemy encounter
+
+**Status: Owner requirement confirmed by runtime observation**  
+**Date: 2026-12-22**
+
+During a two-client Tektite test, the area authority left the shared area and the remaining player's Tektite froze completely. The owner requires this behavior to be fixed; it is not an acceptable authority-handoff limitation.
+
+1. If the current area authority leaves the exact shared area or disconnects while another eligible participant remains, the remaining participant(s) must safely elect/assume a new authority and continue the same logical enemy encounter.
+2. The new authority must continue from the latest valid mirrored enemy state. It must not create a duplicate, independently reset the enemy, or resurrect an enemy already defeated/removed.
+3. The behavior must be covered for authority room/area departure and disconnect, including the case where the former authority later returns.
+4. Keep the initial continuity change bounded to the active shared-enemy area/session. This decision does not authorize a broad Anchor relay/network redesign.
+5. This supersedes the earlier initial-slice exclusion of seamless authority handoff in D-078/TASK-005 scope. The immediate source task remains H1–H4 correction; authority continuity is the required next functional task and must be completed before declaring the Tektite slice complete or adding other enemy types.
+
+See the runtime evidence and follow-up requirements in [TASK-005_IMPLEMENTATION_SCOPE.md](TASK-005_IMPLEMENTATION_SCOPE.md).
