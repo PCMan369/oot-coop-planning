@@ -87,3 +87,20 @@ Treat pause as a per-client gameplay-availability state, not a global team pause
 ## 6. Scope and evidence boundary
 
 No Shipwright source changes or runtime fixes are included in this report. The two pause behaviors are confirmed runtime observations. The local simulation pause gate and the stopped normal player-update path are source-confirmed. The exact red/non-red hit divergence and paused-client damage-packet processing order still need focused instrumentation/runtime verification.
+
+
+## 7. Additional source audit — member liveness and proposed pause status transport
+
+The existing Anchor roster already provides explicit disconnect and area-state inputs:
+
+- The server sends `ALL_CLIENT_STATE` to all connected clients when a client connects or disconnects. The handler updates the client map and removes IDs missing from the latest list.
+- `PLAYER_UPDATE` normally refreshes `sceneNum` and `curRoomNum` every player-update frame; `UPDATE_CLIENT_STATE` also carries these fields on scene-state events.
+- The existing `AnchorClient` JSON conversion uses defaulted `value()` reads, so an optional pause bool can be added compatibly without requiring it to exist in older cached client-state snapshots.
+- Anchor does not currently register `OnKaleidoUpdate`, but `KaleidoScopeCall_Update()` executes that hook while the pause menu is updating.
+
+The leading implementation design is an optional pause-only variant of the already routed `PLAYER_UPDATE` packet. On pause entry, `OnKaleidoUpdate` publishes a small message with the sender's scene/target client and `paused=true`, marked as pause-only so the receiving handler updates only `AnchorClient.isPaused` and does not overwrite the last valid position, state flags, or animation. The first normal `PLAYER_UPDATE` after resume carries `paused=false`. This reuses the existing packet type/target routing and avoids a new relay type; confirm server forwarding and queue ordering before implementation.
+
+Source: [AllClientState.cpp](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/Network/Anchor/Packets/AllClientState.cpp), [UpdateClientState.cpp](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/Network/Anchor/Packets/UpdateClientState.cpp), [JsonConversions.hpp](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/Network/Anchor/JsonConversions.hpp), [KaleidoScopeCall_Update](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/src/code/z_kaleido_scope_call.c#L56-L64), [GameInteractor hook table](https://github.com/PCMan369/Shipwright/blob/task-005-tektite-corrections/soh/soh/Enhancements/game-interactor/GameInteractor_HookTable.h#L84-L90).
+
+Explicit disconnect has an existing roster path, so no new heartbeat is required solely to detect a client removed by the server. A lease may still be needed for a silent but connected network stall; verify that separately. A room transition is distinct from pause: it updates through current scene/room state, whereas pause must not remove the player from area membership.
+
