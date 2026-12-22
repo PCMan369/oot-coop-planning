@@ -4,7 +4,7 @@
 
 ## Active task — TASK-005: Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: Candidate `task-005-tektite-corrections` at `b68a18c8e6a0c74c68015afdd70e62429480912a` built successfully on both CachyOS systems. Remote Tektite health damage and knockback passed in both authority directions. H2–H4 focused runtime checks remain open. Bounded authority continuity (D-083) and automatic enemy discovery/identity/registration (D-082) are the next required system work.**
+**Status: Candidate `task-005-tektite-corrections` at `b68a18c8e6a0c74c68015afdd70e62429480912a` built successfully on both CachyOS systems. Remote Tektite health damage and knockback passed in both authority directions. H2–H4 focused runtime checks remain open. Authority departure and local pause both freeze shared simulation; follower pause produces stale combat-target state. D-083/D-084 continuity and pause handling, coordinated with D-082 automatic discovery/identity/registration, are the next required system work.**
 
 ### Objective
 
@@ -33,11 +33,11 @@ The owner authorized Phase B under D-079. The baseline prototype at `d904f0c3fa2
 
 ### Immediate next action
 
-Use [TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md](TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md) as the coordinated source-design plan for D-083 and D-082. The candidate build and two-direction H1 damage/knockback runtime check are complete; H2 unrelated-collision isolation, H3 hammer-distance behavior, and H4 off-camera/culling remain unverified.
+Use [TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md](TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md) as the coordinated source-design plan for D-082, D-083 and D-084. The pause observations and source findings are in [TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md](TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md). The candidate build and two-direction H1 damage/knockback runtime check are complete; H2 unrelated-collision isolation, H3 hammer-distance behavior, and H4 off-camera/culling remain unverified.
 
 Before source implementation, finish the focused audit of the Anchor area-member roster/liveness path and the Tektite state needed for a real promotion. The current follower mirrors an action label but not the executable `actionFunc`, and the existing local-resume helper resets to idle. The next implementation must restore the latest state rather than merely changing the authority ID.
 
-Design the automatic identity/registration model together with authority handoff so the latter does not become tied to the temporary one-actor CVar pin. Keep the red Tektite as the only test adapter; remove the manual scene/room/actor-index commands and validate the supported static and explicitly defined dynamic/child-spawn cases before adding another enemy type. Any material new packet contract or broad Anchor redesign returns for owner review.
+Design the automatic identity/registration model, authority handoff, and pause-status/eligibility path together so none becomes tied to the temporary one-actor CVar pin. Keep area membership separate from pause-aware simulation-authority and combat-target eligibility. Keep the red Tektite as the only test adapter; remove the manual scene/room/actor-index commands and validate the supported static and explicitly defined dynamic/child-spawn cases before adding another enemy type. Any material new packet contract or broad Anchor redesign returns for owner review.
 
 The tested baseline branch `task-005-shared-enemy-ai` at `d904f0c3fa23ce0e89430d22331d9728d8db08c6` remains unchanged. Before any local branch checkout/build, inspect the owner's working tree and submodule pins; do not overwrite local work.
 
@@ -49,7 +49,7 @@ The tested baseline branch `task-005-shared-enemy-ai` at `d904f0c3fa23ce0e89430d
 - Do not enable normal split-format runtime writes or migration. C5 is accepted, but the C6 gate remains in force.
 - C6 is deferred until after the core multiplayer and Enemy AI feature milestones are built; it is not canceled.
 - Keep player-owned inventory and reward state separate from shared enemy/world state.
-- Keep current corrective changes limited to the Tektite prototype. The owner has confirmed that authority departure must not freeze the remaining player's encounter, and that manual scene/room/actor-index CVar setup must be replaced by automatic discovery/identity/registration before adding enemy types. Coordinate those designs; any material new packet contract or broader network redesign must be separately reviewed. Builds and runtime tests must be tied to an exact frozen SHA; inspect the owner's working tree before any local checkout or build.
+- Keep current corrective changes limited to the Tektite prototype. The owner has confirmed that authority departure or local pause must not freeze an encounter for unpaused teammates, paused players must not remain active combat targets, and manual scene/room/actor-index CVar setup must be replaced by automatic discovery/identity/registration before adding enemy types. Coordinate those designs; any material new packet contract or broader network redesign must be separately reviewed. Builds and runtime tests must be tied to an exact frozen SHA; inspect the owner's working tree before any local checkout or build.
 
 ## Completed task — TASK-004 Checkpoint 5: SaveManager split-save integration
 
