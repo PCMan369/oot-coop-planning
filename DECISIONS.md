@@ -1179,3 +1179,27 @@ During a two-client Tektite test, the area authority left the shared area and th
 5. This supersedes the earlier initial-slice exclusion of seamless authority handoff in D-078/TASK-005 scope. The immediate source task remains H1–H4 correction; authority continuity is the required next functional task and must be completed before declaring the Tektite slice complete or adding other enemy types.
 
 See the runtime evidence and follow-up requirements in [TASK-005_IMPLEMENTATION_SCOPE.md](TASK-005_IMPLEMENTATION_SCOPE.md).
+
+
+## D-084 — Pause must not freeze or desynchronize shared enemy encounters
+
+**Status: Owner-reported runtime behavior and required co-op behavior confirmed**  
+**Date: 2026-12-22**
+
+The owner reports two pause-related failures in two-client Tektite runtime testing:
+
+1. When the current area authority pauses, the shared Tektite freezes for the other player, even though the authority remains connected and in the area.
+2. When the second player pauses, the authority continues simulating the Tektite against the remote Link dummy. The authority view can show Link blinking red as though hit, but Link does not move or lose actual health. The result varies with the follower's state at pause time: pausing while already blinking red makes a Tektite lunge appear not to connect; pausing while not blinking red makes it appear to connect.
+
+The owner requires pause handling to be integrated with shared enemy simulation:
+
+- Pause is local to a client; it must not globally freeze an encounter for another unpaused player.
+- If the current authority pauses and another eligible participant remains unpaused in the area, simulation authority must transfer safely so the encounter continues.
+- A paused player remains an area/session member, but must not be treated as an active combat target or receive new enemy-contact damage while their local gameplay simulation is paused. Other eligible unpaused teammates remain valid targets under D-080.
+- Pause status must be communicated even though the normal `PLAYER_UPDATE` path stops when `Actor_UpdateAll()` is skipped. Resume must restore active eligibility and reconcile the paused client to the latest shared enemy state.
+- If all participants pause, preserve the same encounter state until gameplay resumes. Do not reset, duplicate, or end the encounter.
+- A former authority that resumes after another client has taken over must reconcile as a follower, not overwrite the current authority with stale state.
+
+Pause must be modeled separately from area membership, disconnect, death, and encounter lifecycle. It affects simulation-authority eligibility and combat-target eligibility, not whether the player remains part of the area session.
+
+The source-supported findings and acceptance cases are recorded in [TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md](TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md) and integrated into [TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md](TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md). This extends D-083; it does not authorize a broad Anchor/relay redesign or an unreviewed packet-contract change.
