@@ -4,7 +4,7 @@
 
 ## Active task — TASK-005: Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: BASELINE TEKTITE PROTOTYPE BUILT/RUNTIME-TESTED at `d904f0c3fa23ce0e89430d22331d9728d8db08c6`; H1–H4 corrective patch drafted on `task-005-tektite-corrections` at `b68a18c8e6a0c74c68015afdd70e62429480912a`. 63-assertion host suite passes; independent review, candidate game builds and runtime tests remain pending. Authority departure must also be fixed before completing this slice.**
+**Status: Candidate `task-005-tektite-corrections` at `b68a18c8e6a0c74c68015afdd70e62429480912a` built successfully on both CachyOS systems. Remote Tektite health damage and knockback passed in both authority directions. H2–H4 focused runtime checks remain open. Bounded authority continuity (D-083) and automatic enemy discovery/identity/registration (D-082) are the next required system work.**
 
 ### Objective
 
@@ -33,9 +33,11 @@ The owner authorized Phase B under D-079. The baseline prototype at `d904f0c3fa2
 
 ### Immediate next action
 
-Have Claude perform the read-only independent review in [TASK-005_CLAUDE_REVIEW_4.md](TASK-005_CLAUDE_REVIEW_4.md) against exact candidate SHA `+candidate+` on `task-005-tektite-corrections`. The standalone EnemySyncProtocol host suite passes 63 assertions with GNU C++ 14.2.0 and warnings-as-errors, but the candidate `soh` game target has not been built and H1–H4 corrective runtime tests have not been run. Claude must not modify source. ChatGPT will independently check the review findings, then we will make justified fixes, rebuild on both CachyOS systems, and rerun the focused two-client acceptance matrix in the scope document.
+Use [TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md](TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md) as the coordinated source-design plan for D-083 and D-082. The candidate build and two-direction H1 damage/knockback runtime check are complete; H2 unrelated-collision isolation, H3 hammer-distance behavior, and H4 off-camera/culling remain unverified.
 
-The authority-departure freeze is now a confirmed required functional issue under D-083: the remaining player must be able to continue the same encounter after the authority leaves/disconnects. It is the next functional task after H1–H4 and must be fixed before the Tektite slice is declared complete. Keep authority handoff bounded to the active encounter; do not begin automatic discovery implementation or add another enemy type yet. Automatic discovery/identity/registration remains a prerequisite to expansion under D-082. The low-priority shadow-height cleanup remains deferred.
+Before source implementation, finish the focused audit of the Anchor area-member roster/liveness path and the Tektite state needed for a real promotion. The current follower mirrors an action label but not the executable `actionFunc`, and the existing local-resume helper resets to idle. The next implementation must restore the latest state rather than merely changing the authority ID.
+
+Design the automatic identity/registration model together with authority handoff so the latter does not become tied to the temporary one-actor CVar pin. Keep the red Tektite as the only test adapter; remove the manual scene/room/actor-index commands and validate the supported static and explicitly defined dynamic/child-spawn cases before adding another enemy type. Any material new packet contract or broad Anchor redesign returns for owner review.
 
 The tested baseline branch `task-005-shared-enemy-ai` at `d904f0c3fa23ce0e89430d22331d9728d8db08c6` remains unchanged. Before any local branch checkout/build, inspect the owner's working tree and submodule pins; do not overwrite local work.
 
