@@ -1,6 +1,6 @@
 # TASK-005 — Authority continuity and automatic enemy discovery plan
 
-**Status:** Coordinated source-design plan; no Shipwright source files changed by this document. D-084 pause observations are integrated; pause-only `PLAYER_UPDATE` extension is the leading transport candidate pending relay-path verification.  
+**Status:** Coordinated source-design plan; no Shipwright source files changed by this document. D-084 pause observations, roster liveness, action-state gaps, and dynamic EnEncount1 child spawns are audited. The detailed protocol/identity proposal is [TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md](TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md).  
 **Date:** 2026-12-22  
 **Shipwright candidate:** `task-005-tektite-corrections` at `b68a18c8e6a0c74c68015afdd70e62429480912a`  
 **Runtime evidence:** [TASK-005_RUNTIME_TEST_REPORT_2026-12-22.md](TASK-005_RUNTIME_TEST_REPORT_2026-12-22.md)
@@ -228,6 +228,8 @@ The candidate's two-direction H1 result does not close the remaining runtime ver
 7. Follow the owner's workflow: ChatGPT implementation/build/runtime validation first; then one read-only Claude review of the frozen tested SHA; ChatGPT independently checks the findings and fixes only justified issues before another exact-SHA build/test.
 
 ## 6. Decisions required before source implementation
+
+Detailed proposed fields, ordering, election, identity, spawn reconciliation, and acceptance gates are in [TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md](TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md).
 
 - **Authority election:** retain deterministic candidate ordering (the current initial tie helper favors lower client ID) and use the server-driven `ALL_CLIENT_STATE` list for explicit disconnect, plus fresh scene/room updates for area membership. Determine whether a lease is needed only for silent connection stalls not represented by a server roster event.
 - **Dynamic/child spawn support:** use the existing `EnEncount1` red-Tektite child spawn as the first dynamic case. Its spawn is randomized and player-relative, so the leading design is authority-issued ID + transform. Decide the narrow follower-side suppression/reconciliation path and stable spawner identity before implementation.
