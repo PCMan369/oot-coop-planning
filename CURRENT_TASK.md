@@ -33,11 +33,17 @@ The owner authorized Phase B under D-079. The baseline prototype at `d904f0c3fa2
 
 ### Immediate next action
 
-Use [TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md](TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md) as the coordinated source-design plan for D-082, D-083 and D-084. The pause observations and source findings are in [TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md](TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md). The candidate build and two-direction H1 damage/knockback runtime check are complete; H2 unrelated-collision isolation, H3 hammer-distance behavior, and H4 off-camera/culling remain unverified. The authority-pause and follower-pause failures are recorded under D-084. Source inspection confirms that pause stops Actor_UpdateAll and therefore stops normal PLAYER_UPDATE emission; the pause-menu OnKaleidoUpdate hook is the leading place to publish pause status.
+The coordinated source/design audit is recorded in [TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md](TASK-005_AUTHORITY_CONTINUITY_AND_AUTO_DISCOVERY_PLAN.md). Pause runtime evidence and source findings are in [TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md](TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md).
 
-Before source implementation, finish the focused audit of the Anchor area-member roster/liveness path, pause-status transport/relay ordering, and the Tektite state needed for a real promotion. The current follower mirrors an action label but not the executable `actionFunc`, and the existing local-resume helper resets to idle. The next implementation must restore the latest state rather than merely changing the authority ID.
+Source audit conclusions:
+- Explicit disconnect is already reflected through the server-driven `ALL_CLIENT_STATE` roster; the handler removes clients no longer present. Normal `PLAYER_UPDATE` refreshes scene/room membership.
+- Local pause stops gameplay actor updates and normal `PLAYER_UPDATE`; `OnKaleidoUpdate` runs during pause and is the best existing hook to publish pause status.
+- The existing follower snapshot omits the executable Tektite `actionFunc` and continuation-critical `SkelAnime` state. A new authority needs an adapter-level promotion path, not `EnTite_ResumeLocalBehavior()`, which resets to idle.
+- Static enemies can be discovered after actor-list indexing. Dynamic red Tektites are spawned as children by `EnEncount1` using randomized/player-relative spawn logic, so they need authority-issued IDs/transforms and a narrowly scoped follower-side suppression/reconciliation path.
 
-Design the automatic identity/registration model, authority handoff, and pause-status/eligibility path together so none becomes tied to the temporary one-actor CVar pin. Keep area membership separate from pause-aware simulation-authority and combat-target eligibility. Keep the red Tektite as the only test adapter; remove the manual scene/room/actor-index commands and validate the supported static and explicitly defined dynamic/child-spawn cases before adding another enemy type. Any material new packet contract or broad Anchor redesign returns for owner review.
+Before implementation, settle the remaining design choices in the plan: stable scope for `room == -1` actors, the first dynamic-spawn suppression/counter path, the exact portable Tektite action/animation checkpoint, pause-only `PLAYER_UPDATE` relay/queue ordering, and whether a lease is needed for silent network stalls beyond server-reported disconnects.
+
+Keep H2 unrelated-collision isolation, H3 hammer-distance, and H4 off-camera/culling runtime tests open and tied to exact SHA `b68a18c8e6a0c74c68015afdd70e62429480912a`. Do not send the review packet to Claude until the remaining runtime checks and coordinated system design are ready.
 
 The tested baseline branch `task-005-shared-enemy-ai` at `d904f0c3fa23ce0e89430d22331d9728d8db08c6` remains unchanged. Before any local branch checkout/build, inspect the owner's working tree and submodule pins; do not overwrite local work.
 
