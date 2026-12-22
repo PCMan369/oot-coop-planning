@@ -4,7 +4,7 @@
 
 ## Active task — TASK-005: Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: REVISED TEKTITE TARGETING IMPLEMENTED; FROZEN FOR THIRD CLAUDE REVIEW — D-080. Previous host test passed 1/1 (45 assertions); latest two solo-target assertions remain unrun. No Shipwright game build/runtime test has been run.**
+**Status: TEKTITE PROTOTYPE BUILT AND TWO-CLIENT RUNTIME-TESTED at `d904f0c3fa23ce0e89430d22331d9728d8db08c6`. Focused H1–H4 corrections are next; automatic enemy discovery/registration is required before adding enemy types. No source changes since the tested commit.**
 
 ### Objective
 
@@ -29,11 +29,13 @@ The owner approved the five G1 design items under D-078. Remote Shipwright branc
 
 ### Phase B implementation status
 
-The owner authorized Phase B under D-079. After the original authority-only target limitation was rejected, the Tektite implementation was revised under the single-player/independent-encounter requirement recorded in D-080. The current implementation is committed on [task-005-shared-enemy-ai](https://github.com/PCMan369/Shipwright/tree/task-005-shared-enemy-ai) at `d904f0c3fa23ce0e89430d22331d9728d8db08c6`, frozen for third independent Claude review. The latest correction applies the selected target to both Tektite damage reactions and the normal AI action, then restores local-player metrics. The latest packet is [TASK-005_CLAUDE_REVIEW_3.md](TASK-005_CLAUDE_REVIEW_3.md). The previous pure-protocol host test passed 1/1 (45 assertions); the two newly added solo-target assertions have not yet been rerun. No Shipwright game build or runtime test has been run.
+The owner authorized Phase B under D-079. After the original authority-only target limitation was rejected, the Tektite implementation was revised under the single-player/independent-encounter requirement recorded in D-080. The current implementation is committed on [task-005-shared-enemy-ai](https://github.com/PCMan369/Shipwright/tree/task-005-shared-enemy-ai) at `d904f0c3fa23ce0e89430d22331d9728d8db08c6`. Both CachyOS systems completed full `soh` builds; standalone EnemySyncProtocol host tests passed; and a two-client runtime test confirmed shared Tektite targeting, movement/state, and enemy damage/death synchronization. A focused follow-up reproduced H1: the remote player receives the hit reaction but loses no health. Engine-source review confirmed H1, H3 and H4 mechanics for the tested revision; H2's broad collision acceptance is also a confirmed scope issue. The authority-camera and hammer runtime cases remain untested. No source changes have been made since the tested commit. See [TASK-005_CLAUDE_REVIEW_3.md](TASK-005_CLAUDE_REVIEW_3.md) and the corrective-pass section in [TASK-005_IMPLEMENTATION_SCOPE.md](TASK-005_IMPLEMENTATION_SCOPE.md).
 
 ### Immediate next action
 
-Have Claude perform the read-only review at the exact frozen SHA in [TASK-005_CLAUDE_REVIEW_3.md](TASK-005_CLAUDE_REVIEW_3.md). ChatGPT will independently check each finding and make justified fixes. After review/fixes stabilize, rerun the host suite and proceed to the focused game-target compile under the existing gates. Required behavior: native single-player fallback when no remote teammate is in the area; one player can fight an enemy alone during a multiplayer session; if multiple eligible players are in the area, select the nearest living target without requiring a party-wide encounter. Preserve each enemy's native target eligibility, distance/angle thresholds, and behavior as closely as possible; primarily change which player supplies the target metrics. Remote enemy attacks must reach the selected remote player's damage collider even when PvP is disabled, while teammate weapon damage remains disabled in that mode. The six-type behavior catalog is tracked in [ENEMY_BEHAVIOR_CATALOG.md](ENEMY_BEHAVIOR_CATALOG.md). Before local branch checkout/build, inspect the owner's C5 working tree and submodule pins; do not overwrite local work.
+ChatGPT independently verifies the H1–H4 findings against the tested source and prepares a narrow Tektite-only corrective change set. Do not broaden to other enemy types or alter the approved message/authority architecture without a separate owner decision. The correction pass must preserve the already-tested shared targeting and enemy state/death behavior, native single-player fallback, D-080 independent encounters, and D-081 native target rules. Re-run host tests and full builds on the exact corrected SHA, then repeat focused two-client tests for remote health loss, collision isolation from unrelated enemies, hammer reaction, and authority-camera culling. H5 authority handoff and H6 target-switching polish remain deferred. The low-priority remote Tektite shadow-height issue is recorded in the scope document and is not part of this functional pass.
+
+After the Tektite corrections are validated, design and implement automatic enemy discovery/identity/registration using Tektites as the test case. Do not add support for another enemy type until this system works without manual scene/room/actor-list CVar pinning. The six-type behavior catalog remains a future reference, not authorization to expand current support. Before local branch checkout/build, inspect the owner's C5 working tree and submodule pins; do not overwrite local work.
 
 ### Active boundaries
 
@@ -43,7 +45,7 @@ Have Claude perform the read-only review at the exact frozen SHA in [TASK-005_CL
 - Do not enable normal split-format runtime writes or migration. C5 is accepted, but the C6 gate remains in force.
 - C6 is deferred until after the core multiplayer and Enemy AI feature milestones are built; it is not canceled.
 - Keep player-owned inventory and reward state separate from shared enemy/world state.
-- No source edits, protocol changes, or broad network redesign until G1/G2 authorization; formal build and runtime tests remain separately gated by exact SHA.
+- Keep current corrections limited to the approved Tektite prototype. Any new packet contract, authority change, broad collision redesign, or additional enemy adapter requires separate review/authorization. Builds and runtime tests must be tied to an exact frozen SHA; inspect the owner's working tree before any local checkout or build.
 
 ## Completed task — TASK-004 Checkpoint 5: SaveManager split-save integration
 
