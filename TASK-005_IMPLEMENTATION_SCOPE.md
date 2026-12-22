@@ -1,6 +1,6 @@
 # TASK-005 — Phase B bounded implementation scope
 
-**Status:** Candidate `task-005-tektite-corrections` at `b68a18c8e6a0c74c68015afdd70e62429480912a` built successfully on both CachyOS systems. Remote Tektite health damage and knockback passed runtime testing in both authority directions. H2–H4 focused runtime checks remain open. Authority continuity (D-083) and automatic discovery/identity/registration (D-082) are the next required system work. The baseline branch remains unchanged.
+**Status:** Candidate `task-005-tektite-corrections` at `b68a18c8e6a0c74c68015afdd70e62429480912a` built successfully on both CachyOS systems. Remote Tektite health damage and knockback passed runtime testing in both authority directions. H2–H4 focused runtime checks remain open. Authority continuity (D-083), pause-aware simulation/target eligibility (D-084), and automatic discovery/identity/registration (D-082) are the next required system work. The baseline branch remains unchanged.
 **Date:** 2026-12-20  
 **Design authority:** G1 approved by the owner on 2026-12-20.  
 **Source base:** `ba543490519985e9929ac0e6e6f8bb104ea96de8`  
@@ -155,3 +155,21 @@ The owner also confirms that the remote shadow-height defect consistently affect
 3. Coordinate both designs before source implementation so authority transfer, enemy identity, snapshots, registration, and lifecycle ownership do not require competing temporary systems. Keep the implementation bounded; any material new packet contract or broad Anchor redesign returns for owner review.
 
 H2 collision-isolation, H3 hammer-distance, and H4 off-camera/culling runtime checks are still explicitly unverified. Do not imply they passed from the H1 two-direction result.
+
+
+## 14. Pause synchronization — runtime issue and required behavior
+
+The owner reports two reproducible pause-related failures: (1) pausing the current authority freezes the shared Tektite for the other player; (2) pausing Player 2 leaves the authority simulating attacks against stale remote Link state, with inconsistent apparent hit behavior depending on whether Player 2 was already blinking red. Full observations and source links are in [TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md](TASK-005_PAUSE_RUNTIME_OBSERVATIONS_2026-12-22.md).
+
+Source inspection confirms that the local pause gate in `z_play.c` skips the gameplay-frame increment and normal collision/actor update path, so the authority's enemy actor cannot advance. The normal `PLAYER_UPDATE` originates from `OnPlayerUpdate` at the end of `Player_Update()`; that path stops while paused. The packet carries pose, player state flags, and invincibility timer but no pause bit. The remote dummy and target-selection paths therefore retain stale eligibility/state while the follower pauses. The precise red/non-red hit variation and incoming damage-packet processing during pause remain to be verified.
+
+Required behavior under D-084:
+
+- Pause remains local; it does not globally pause co-op world simulation for an unpaused teammate.
+- If the current authority pauses and another participant remains active, simulation transfers to an unpaused participant using the same continuity/fencing model as D-083.
+- A paused follower remains in the area session but is excluded from enemy target selection and enemy-contact collision until resume.
+- Pause/resume state must be transmitted outside the ordinary Player_Update-only path; the `OnKaleidoUpdate` hook is a candidate for announcing pause state. Confirm the relay/path before changing the packet contract.
+- When all clients pause, retain the encounter state until one resumes.
+- A paused authority that resumes after a takeover reconciles as a follower; it must not overwrite the new authority's state.
+
+Add runtime coverage for authority pause/resume, follower pause both while blinking red and while not blinking red, reverse roles, and both clients paused/resumed. D-084 extends D-083 and is part of the same coordinated implementation; it is not a separate pause-only authority system.
