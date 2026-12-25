@@ -23,7 +23,7 @@
 
 ## 2. Intermittent area re-entry observation
 
-The owner reported that leaving and returning generally synchronizes correctly, but it failed intermittently on a small number of attempts. Another leave/return fixed those cases. The owner then tried both quick and delayed re-entry with both players; all follow-up attempts worked. The intermittent issue is therefore documented as non-reproduced during the focused retest, not considered proven fixed.
+The owner initially described a few occasional failures, then clarified the observed failure may have happened only once. Another leave/return fixed it. The owner then tried both quick and delayed re-entry with both players; all follow-up attempts worked. The intermittent issue is therefore documented as non-reproduced during the focused retest, not considered proven fixed.
 
 ## 3. Likely initial-snapshot/self-election race
 
