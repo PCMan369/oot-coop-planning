@@ -4,7 +4,7 @@
 
 ## Active task — TASK-005: Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: New implementation candidate `task-005-auto-discovery-handoff` at `a0d80689a128a56cecef766b01969944a965ecfa` implements the approved pause, authority-continuity, and automatic red-Tektite discovery design. Static source-consistency checks passed. This candidate has NOT been built or runtime-tested. The earlier `task-005-tektite-corrections` candidate at `b68a18c` remains the latest build/runtime-verified source.**
+**Status: The approved pause, authority-continuity, and automatic red-Tektite discovery implementation has been built and exercised in two-client runtime tests. The respawn-teardown correction at `c080498eacfd201b0d4d0595dd9a1b12705dcdfa` passed both CachyOS game builds and the focused respawn test matrix. An intermittent re-entry synchronization issue was not reproduced in follow-up tests. A narrowly scoped snapshot-retry candidate is now on `task-005-reentry-handshake` at `adb53a4c8695de10fe37fd25a39bbc8715a7d33f`; that newest SHA has NOT yet been built, host-tested, or runtime-tested. See [the December 24 regression and re-entry report](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md).**
 
 ### Objective
 
@@ -29,27 +29,19 @@ The owner approved the five G1 design items under D-078. Remote Shipwright branc
 
 ### Phase B implementation status
 
-The owner authorized Phase B under D-079. The baseline prototype at `d904f0c3fa23ce0e89430d22331d9728d8db08c6` remains the original two-client proof. The corrective candidate is on [task-005-tektite-corrections](https://github.com/PCMan369/Shipwright/tree/task-005-tektite-corrections) at `b68a18c8e6a0c74c68015afdd70e62429480912a`; both CachyOS systems completed full `soh` builds successfully. Two-client runtime testing passed remote health damage and knockback in both authority directions. The report is [TASK-005_RUNTIME_TEST_REPORT_2026-12-22.md](TASK-005_RUNTIME_TEST_REPORT_2026-12-22.md). H2 collision isolation, H3 hammer-distance, and H4 off-camera/culling runtime checks remain open. The baseline branch remains untouched.
+The owner authorized Phase B under D-079. The baseline prototype at `d904f0c3fa23ce0e89430d22331d9728d8db08c6` remains the original two-client proof. The current approved-design line descends from `task-005-auto-discovery-handoff` at `a0d80689a128a56cecef766b01969944a965ecfa`. The live-actor teardown correction at `c080498eacfd201b0d4d0595dd9a1b12705dcdfa` was built and launched on both CachyOS clients; the owner-reported two-client respawn checks passed in both player directions. Full details and the intermittent re-entry observation are in [the December 24 regression report](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md). The new follow-up candidate at `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` retries one area snapshot before initial self-election; it still needs host tests, both game builds, and focused runtime validation. H2 collision isolation, H3 hammer-distance, and H4 off-camera/culling runtime checks remain open.
 
 ### Immediate next action
 
-The owner approved [TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md](TASK-005_PROTOCOL_AND_DISCOVERY_DESIGN_PROPOSAL.md) on 2026-12-22 and authorized implementation. The resulting source candidate is on [`task-005-auto-discovery-handoff`](https://github.com/PCMan369/Shipwright/tree/task-005-auto-discovery-handoff) at exact HEAD `a0d80689a128a56cecef766b01969944a965ecfa`. Detailed implementation and verification status: [TASK-005_IMPLEMENTATION_CANDIDATE_2026-12-22.md](TASK-005_IMPLEMENTATION_CANDIDATE_2026-12-22.md).
+The latest candidate is on [`task-005-reentry-handshake`](https://github.com/PCMan369/Shipwright/tree/task-005-reentry-handshake) at exact HEAD `adb53a4c8695de10fe37fd25a39bbc8715a7d33f`, based on the passing respawn candidate `c080498eacfd201b0d4d0595dd9a1b12705dcdfa`.
 
-Implemented in the candidate:
-- Pause-only `PLAYER_UPDATE` signaling from the existing pause-menu hook, plus pause persistence through `UPDATE_CLIENT_STATE` / `ALL_CLIENT_STATE` so late joiners receive paused status.
-- Paused players are excluded from shared AI target selection and remote enemy-contact collision/damage. Resume publishes the active state again.
-- Same-area authority takeover uses a monotonically increasing authority term, the existing area epoch, and a portable red-Tektite action/animation checkpoint. Receivers reject lower/equal-term authority state.
-- Static red Tektites are automatically registered by scene/room/actor-list identity. Red Tektites spawned by supported `EnEncount1` Tektite spawners receive authority-issued dynamic IDs; followers suppress independent spawns and reconcile the authoritative child/counters.
-- Live enemy state is retained when actors are destroyed as part of an area teardown, avoiding a false removal tombstone during authority departure.
+The owner reported that both game builds at `c080498` succeeded and the two-client respawn matrix passed: Player 1 respawn, Player 2 respawn, other-player visibility, normal Tektite attacks, and damage from both players. Re-entry was intermittently out of sync once, but the quick/delayed retests were successful in both player directions and did not reproduce the failure.
 
-**Verification status:** static source-consistency checks passed, including removal of the prototype scene/room/actor-index CVar pin from the manager. No full game build, standalone host-test run, or runtime test has been performed on this new SHA. Do not treat it as build-verified. The prior `b68a18c` candidate's two-direction health-damage/knockback test remains valid only for that prior SHA.
+The new source candidate changes only the initial area snapshot retry/election timing and adds protocol host assertions. It retries one time after the first 90-frame discovery window; if no peer responds in the second window, the existing solo authority fallback still self-elects. No enemy state packet fields, pause behavior, combat eligibility, AI, or handoff-term rules changed.
 
-Next gates:
-1. Inspect the local working tree before switching branches; preserve any local work. Build the new exact SHA on both CachyOS systems and run `enemy_sync_tests`.
-2. After builds pass, run the focused two-client matrix: authority pause/resume; authority room departure and disconnect; former-authority return; follower pause while hit-flashing and while not hit-flashing; automatic static Tektite discovery in different rooms/scenes without CVars; dynamic EnEncount1 child spawn/no-duplicate/counter behavior; late join; death/removal across handoff; single-player/no-peer fallback; and the still-open H2–H4 collision, hammer-range, and off-camera cases.
-3. Fix failures and retest on a frozen SHA. Only then send one read-only Claude review packet. Do not spend Claude review budget on this unbuilt candidate.
+**Next gates:** inspect the local tree before switching branches; preserve local work. Build exact SHA `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` on both CachyOS clients, run the standalone `enemy_sync_tests` suite, then repeat the two-player re-entry test. Do not send this SHA to Claude until those checks pass. The prior `c080498` respawn evidence remains tied to that exact SHA only.
 
-The tested baseline and previous corrective branches remain unchanged. The follower-only red-Tektite shadow defect remains low-priority and deferred.
+The baseline branch remains untouched. The follower-only red-Tektite shadow defect remains low-priority and deferred.
 
 ### Active boundaries
 

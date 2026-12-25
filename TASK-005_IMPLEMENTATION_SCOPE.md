@@ -1,6 +1,6 @@
 # TASK-005 — Phase B bounded implementation scope
 
-**Status:** The previous `task-005-tektite-corrections` candidate at `b68a18c` passed both CachyOS builds and two-direction remote damage/knockback runtime checks. The new approved-design implementation candidate is `task-005-auto-discovery-handoff` at `a0d80689a128a56cecef766b01969944a965ecfa`; it has passed static source-consistency inspection but has NOT been built or runtime-tested. See the December 22 implementation report for the exact state and required gates. The baseline and previous candidate branches remain unchanged.
+**Status (updated 2026-12-24):** The respawn actor-teardown correction at `c080498eacfd201b0d4d0595dd9a1b12705dcdfa` was built/launched on both CachyOS clients and passed the focused two-client respawn checks in both player directions. A separate initial-snapshot retry candidate is on `task-005-reentry-handshake` at `adb53a4c8695de10fe37fd25a39bbc8715a7d33f`; it is source-only so far and still requires the host suite, both game builds, and runtime validation. See [the December 24 regression and re-entry report](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md). Older candidate statuses below are historical checkpoints.
 **Date:** 2026-12-20  
 **Design authority:** G1 approved by the owner on 2026-12-20.  
 **Source base:** `ba543490519985e9929ac0e6e6f8bb104ea96de8`  
@@ -186,3 +186,15 @@ Static source-consistency inspection checked the key declarations and call paths
 The previous runtime evidence at `b68a18c` is not automatically transferable to this candidate. The candidate must first build on both CachyOS systems and pass the standalone host suite. Then run pause/resume and both authority departure/disconnect/return tests; verify follower pause behavior in both hit-flashing states; verify automatic static and dynamic discovery without test CVars, late join, spawn counters/no duplicates, and death/removal across handoff; re-run single-player/no-peer behavior and the open H2–H4 checks. Only after those gates pass should the exact frozen SHA be sent to Claude for read-only review. The follower-only shadow defect remains deferred.
 
 See [TASK-005_IMPLEMENTATION_CANDIDATE_2026-12-22.md](TASK-005_IMPLEMENTATION_CANDIDATE_2026-12-22.md) for changed files, limitations, and the complete runtime matrix.
+
+
+## 15. December 24 respawn regression and re-entry handshake update
+
+See [TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md) for exact owner-reported observations, SHAs, and verification boundaries.
+
+- The owner built and launched both clients at `c080498eacfd201b0d4d0595dd9a1b12705dcdfa`. Player 1 respawn, Player 2 respawn, remote visibility, normal attacks, and damage from both players all passed.
+- Intermittent area re-entry synchronization was observed once or a few times. The owner retested quick and delayed leave/return with both players; those retests worked. The intermittent issue remains a reported but currently non-reproducible defect, not a closed acceptance case.
+- A likely race was found in initial discovery: a returning client can self-elect after its first 90-frame discovery window while its first snapshot request remains pending. If the request reached the server before the remote peer's cached area metadata was current, the current authority may not answer; self-election then fences that authority before the request gets its existing retry.
+- The new bounded correction on `task-005-reentry-handshake` at `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` adds exactly one 90-frame retry opportunity before self-election. If no snapshot is accepted after the second window, the same local authority fallback remains available. No packet schema, pause, combat, AI, or takeover-term semantics changed.
+- Protocol host assertions were added for the retry gates. The new candidate has not yet had its host suite, both full builds, or runtime test run. Treat it as unverified until those gates pass.
+- This correction is intentionally separate from the passing respawn change. Preserve `c080498` as the respawn-tested ancestor; do not rewrite it or fold in unrelated changes.

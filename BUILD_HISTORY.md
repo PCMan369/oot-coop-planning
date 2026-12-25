@@ -266,3 +266,21 @@ Update this matrix only when evidence exists for the exact compatible source/pro
 - **Scope:** this verifies the legacy copy path and destination sidecar cleanup in this Linux runtime. It does not prove atomic split-copy replacement, erase concurrency, queued-save invalidation, crash recovery, or platform durability.
 - **Stage classification:** final D-075 Stage 4 focused runtime evidence. No source changes, build, migration, or normal split-format runtime write occurred.
 - **Disposition:** the owner accepted C5 with documented limitations under D-076. C6 testing is deferred until after core multiplayer and Enemy AI milestones.
+
+## BH-012 — Owner-reported TASK-005 respawn-correction builds and runtime validation — 2026-12-24
+
+| Field | Evidence |
+|---|---|
+| Repository | `PCMan369/Shipwright` |
+| Branch | `task-005-respawn-reconciliation` |
+| Commit SHA | `c080498eacfd201b0d4d0595dd9a1b12705dcdfa` |
+| Base | `a0d80689a128a56cecef766b01969944a965ecfa` |
+| Target OS / systems | Both CachyOS clients (owner-reported) |
+| Build target | Both game builds; owner reported both games built and running |
+| Toolchain / dependency pins | Not supplied in the owner report; do not infer |
+| Build command / logs | Not supplied; owner-reported successful builds |
+| Runtime result | Passed the focused two-client respawn matrix: Player 1 respawn, Player 2 respawn, other player retains Tektite visibility, Tektites continue attacking, and both players can damage Tektites |
+| Host protocol suite | Not confirmed as run |
+| Scope | Evidence applies to this exact SHA only. It does not verify descendant `adb53a4`. |
+| Related report | [TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md) |
+
