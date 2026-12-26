@@ -1,6 +1,6 @@
 # TASK-005 — Phase B bounded implementation scope
 
-**Status (updated 2026-12-24):** The respawn actor-teardown correction at `c080498eacfd201b0d4d0595dd9a1b12705dcdfa` was built/launched on both CachyOS clients and passed the focused two-client respawn checks in both player directions. A separate initial-snapshot retry candidate is on `task-005-reentry-handshake` at `adb53a4c8695de10fe37fd25a39bbc8715a7d33f`; it is source-only so far and still requires the host suite, both game builds, and runtime validation. See [the December 24 regression and re-entry report](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md). Older candidate statuses below are historical checkpoints.
+**Status (updated 2026-12-26):** The respawn actor-teardown correction at `c080498eacfd201b0d4d0595dd9a1b12705dcdfa` was built/launched on both CachyOS clients and passed the focused two-client respawn checks in both player directions. The initial-snapshot retry candidate is on `task-005-reentry-handshake` at `adb53a4c8695de10fe37fd25a39bbc8715a7d33f`; its standalone `enemy_sync_tests` host suite passed 1/1 on the owner's machine. Full game builds on both clients and runtime validation remain pending. See [the regression and re-entry report](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md). Older candidate statuses below are historical checkpoints.
 **Date:** 2026-12-20  
 **Design authority:** G1 approved by the owner on 2026-12-20.  
 **Source base:** `ba543490519985e9929ac0e6e6f8bb104ea96de8`  
@@ -198,3 +198,8 @@ See [TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md](TASK-005_R
 - The new bounded correction on `task-005-reentry-handshake` at `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` adds exactly one 90-frame retry opportunity before self-election. If no snapshot is accepted after the second window, the same local authority fallback remains available. No packet schema, pause, combat, AI, or takeover-term semantics changed.
 - Protocol host assertions were added for the retry gates. The new candidate has not yet had its host suite, both full builds, or runtime test run. Treat it as unverified until those gates pass.
 - This correction is intentionally separate from the passing respawn change. Preserve `c080498` as the respawn-tested ancestor; do not rewrite it or fold in unrelated changes.
+
+
+## 16. December 26 host-test update
+
+The owner ran the standalone protocol test suite on exact source SHA `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` after correcting the working directory. Result: `100% tests passed, 0 tests failed out of 1`. This is one host test executable containing the protocol assertions; it is not a full-game build or runtime test. The candidate still needs full `soh` builds on both CachyOS clients and the focused area re-entry/solo-fallback runtime checks.

@@ -284,3 +284,23 @@ Update this matrix only when evidence exists for the exact compatible source/pro
 | Scope | Evidence applies to this exact SHA only. It does not verify descendant `adb53a4`. |
 | Related report | [TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md) |
 
+
+
+## BH-013 — Owner-run TASK-005 re-entry protocol host tests — 2026-12-26
+
+| Field | Evidence |
+|---|---|
+| Repository | `PCMan369/Shipwright` |
+| Branch | `task-005-reentry-handshake` |
+| Commit SHA | `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` |
+| Parent | `c080498eacfd201b0d4d0595dd9a1b12705dcdfa` |
+| Target OS / machine | Owner's CachyOS environment; exact device/architecture not separately restated |
+| Configure command | `cmake -S "$PWD/enemy_sync_tests" -B /tmp/oot-enemy-sync-tests` from repository root |
+| Build command | `cmake --build /tmp/oot-enemy-sync-tests` |
+| Test command | `ctest --test-dir /tmp/oot-enemy-sync-tests --output-on-failure` |
+| Result | **Passed:** 100% tests passed, 0 tests failed out of 1 |
+| Scope | One CTest executable runs the pure EnemySyncProtocol assertions, including snapshot retry conditions and retry budget. Does not verify full game compile/link or runtime networking. |
+| Full game builds | Pending on both clients for this exact SHA |
+| Runtime re-entry test | Pending on this exact SHA |
+| Related report | [TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md) |
+

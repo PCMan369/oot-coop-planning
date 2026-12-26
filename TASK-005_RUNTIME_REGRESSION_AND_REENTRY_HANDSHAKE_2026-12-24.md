@@ -3,7 +3,7 @@
 **Date:** 2026-12-24  
 **Source repository:** `PCMan369/Shipwright`  
 **Planning repository:** `PCMan369/oot-coop-planning`  
-**Status:** Respawn correction passed owner-run focused runtime tests. Re-entry retry correction committed but unverified.
+**Status:** Respawn correction passed owner-run focused runtime tests. The re-entry retry candidate's standalone host suite passed 1/1 on 2026-12-26; full game builds and runtime validation remain pending.
 
 ## 1. Respawn actor-teardown correction — passed
 
@@ -58,15 +58,15 @@ Pure protocol assertions now cover:
 
 The new branch was inspected after commit. The expected helper, manager counter, reset behavior, retry-before-promotion ordering, and all test cases are present. The repository comparison confirms one commit ahead of the respawn-tested parent with only the four files listed above changed.
 
-**Not yet performed on `adb53a4`:** standalone host tests, full `soh` build on either client, two-client launch, repeated re-entry runtime checks, or Claude review. The owner’s earlier build/runtime results apply only to ancestor `c080498`.
+**Not yet performed on `adb53a4`:** full `soh` build on either client, two-client launch, repeated re-entry runtime checks, or Claude review. The owner ran the standalone host suite after using the repository-root command; result was `100% tests passed, 0 tests failed out of 1`. This host-test result applies to `adb53a4` only and does not substitute for the full game builds. The owner’s earlier build/runtime results apply only to ancestor `c080498`.
 
 ## 6. Next verification gate
 
 1. Inspect the existing local working tree before switching branches; preserve any uncommitted work.
-2. Check out exact SHA `adb53a4c8695de10fe37fd25a39bbc8715a7d33f`.
-3. Run the standalone `enemy_sync_tests` suite.
+2. Keep testing exact SHA `adb53a4c8695de10fe37fd25a39bbc8715a7d33f`.
+3. The standalone `enemy_sync_tests` suite has passed 1/1 on the owner's machine.
 4. Build the full game on both CachyOS clients.
-5. Repeat area exit/re-entry in both directions. Include at least one run where the returning player enters while the other player is already in the encounter. Confirm both clients converge without a second leave/return.
+5. Repeat area exit/re-entry in both directions. Include at least one run where the returning player enters while the other player is already in the encounter. Confirm both clients converge without a second leave/return; also confirm solo fallback.
 6. After all build/runtime checks pass, freeze the SHA and only then send it for the planned read-only Claude review.
 
 Do not create a PR or merge this work. Keep the baseline and prior tested branches intact.

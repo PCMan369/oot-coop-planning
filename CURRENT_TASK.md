@@ -4,7 +4,7 @@
 
 ## Active task — TASK-005: Shared Ordinary Enemy Behavior (Enemy AI)
 
-**Status: The approved pause, authority-continuity, and automatic red-Tektite discovery implementation has been built and exercised in two-client runtime tests. The respawn-teardown correction at `c080498eacfd201b0d4d0595dd9a1b12705dcdfa` passed both CachyOS game builds and the focused respawn test matrix. An intermittent re-entry synchronization issue was not reproduced in follow-up tests. A narrowly scoped snapshot-retry candidate is now on `task-005-reentry-handshake` at `adb53a4c8695de10fe37fd25a39bbc8715a7d33f`; that newest SHA has NOT yet been built, host-tested, or runtime-tested. See [the December 24 regression and re-entry report](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md).**
+**Status: The approved pause, authority-continuity, and automatic red-Tektite discovery implementation has been exercised in two-client runtime tests. The respawn-teardown correction at `c080498eacfd201b0d4d0595dd9a1b12705dcdfa` passed both CachyOS game builds and the focused respawn matrix. The re-entry handshake candidate at `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` now passes the standalone `enemy_sync_tests` host suite (1/1). Its full game builds on both clients and focused runtime validation are still pending. See [the regression and re-entry report](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md).**
 
 ### Objective
 
@@ -39,7 +39,7 @@ The owner reported that both game builds at `c080498` succeeded and the two-clie
 
 The new source candidate changes only the initial area snapshot retry/election timing and adds protocol host assertions. It retries one time after the first 90-frame discovery window; if no peer responds in the second window, the existing solo authority fallback still self-elects. No enemy state packet fields, pause behavior, combat eligibility, AI, or handoff-term rules changed.
 
-**Next gates:** inspect the local tree before switching branches; preserve local work. Build exact SHA `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` on both CachyOS clients, run the standalone `enemy_sync_tests` suite, then repeat the two-player re-entry test. Do not send this SHA to Claude until those checks pass. The prior `c080498` respawn evidence remains tied to that exact SHA only.
+**Next gates:** inspect the local tree before switching branches; preserve local work. Build exact SHA `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` on both CachyOS clients, then repeat the two-player re-entry test and a solo-fallback check. The standalone `enemy_sync_tests` suite has passed 1/1 on the owner's current machine. Do not send this SHA to Claude until both builds and runtime checks pass. The prior `c080498` respawn evidence remains tied to that exact SHA only.
 
 The baseline branch remains untouched. The follower-only red-Tektite shadow defect remains low-priority and deferred.
 
