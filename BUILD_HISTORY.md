@@ -304,3 +304,23 @@ Update this matrix only when evidence exists for the exact compatible source/pro
 | Runtime re-entry test | Pending on this exact SHA |
 | Related report | [TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md) |
 
+
+
+## BH-014 — Owner-reported TASK-005 two-client build and smoke test — 2026-12-26
+
+| Field | Evidence |
+|---|---|
+| Repository | `PCMan369/Shipwright` |
+| Branch / candidate | `task-005-reentry-handshake` |
+| Candidate SHA | `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` (active task SHA; owner did not separately echo local HEAD after the smoke test) |
+| Target OS / clients | Two CachyOS clients (owner-reported) |
+| Build / launch | Owner reported both clients were built and launched successfully; exact commands, toolchain versions, and logs were not supplied |
+| Shared enemy sync | Passed smoke check: both clients saw the same enemy and both players could attack it |
+| Player departure | Passed quick check: synchronization remained functional when one player left |
+| Death / respawn | Passed quick check: both clients saw the enemy after respawn |
+| Overall result | **Owner-reported focused smoke-test pass**; not an exhaustive regression or production-readiness certification |
+| Still unverified | Repeated/bidirectional area re-entry, solo-fallback runtime behavior, extended session stability |
+| Prior host suite | BH-013: `enemy_sync_tests` passed 1/1 on this SHA |
+| Review gate | Ready for the planned read-only Claude review after confirming local HEAD is the exact candidate SHA |
+| Related report | [TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md) |
+

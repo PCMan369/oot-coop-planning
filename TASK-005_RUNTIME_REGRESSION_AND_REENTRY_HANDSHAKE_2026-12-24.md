@@ -3,7 +3,7 @@
 **Date:** 2026-12-24  
 **Source repository:** `PCMan369/Shipwright`  
 **Planning repository:** `PCMan369/oot-coop-planning`  
-**Status:** Respawn correction passed owner-run focused runtime tests. The re-entry retry candidate's standalone host suite passed 1/1 on 2026-12-26; full game builds and runtime validation remain pending.
+**Status:** Respawn correction passed owner-run focused runtime tests. The re-entry retry candidate's standalone host suite passed 1/1 on 2026-12-26. The owner then reported two-client build/launch and a focused gameplay smoke-test pass on the active candidate; solo fallback and exhaustive re-entry regression coverage remain unverified.
 
 ## 1. Respawn actor-teardown correction — passed
 
@@ -58,15 +58,18 @@ Pure protocol assertions now cover:
 
 The new branch was inspected after commit. The expected helper, manager counter, reset behavior, retry-before-promotion ordering, and all test cases are present. The repository comparison confirms one commit ahead of the respawn-tested parent with only the four files listed above changed.
 
-**Not yet performed on `adb53a4`:** full `soh` build on either client, two-client launch, repeated re-entry runtime checks, or Claude review. The owner ran the standalone host suite after using the repository-root command; result was `100% tests passed, 0 tests failed out of 1`. This host-test result applies to `adb53a4` only and does not substitute for the full game builds. The owner’s earlier build/runtime results apply only to ancestor `c080498`.
+**Owner-reported follow-up on 2026-12-26:** two-client build and launch completed; both clients saw and attacked the same enemy, synchronization remained functional when one player left, and both clients saw the enemy after death/respawn. The owner did not restate the local HEAD SHA in that report; the active task candidate `adb53a4` is treated as the target based on the requested verification sequence. Exact build commands, toolchain versions, and logs were not supplied. This is focused smoke-test evidence only. Repeated/bidirectional re-entry and solo-fallback runtime checks remain unverified. The earlier 1/1 host-suite result applies to `adb53a4` and is separately recorded.
 
 ## 6. Next verification gate
 
-1. Inspect the existing local working tree before switching branches; preserve any uncommitted work.
-2. Keep testing exact SHA `adb53a4c8695de10fe37fd25a39bbc8715a7d33f`.
-3. The standalone `enemy_sync_tests` suite has passed 1/1 on the owner's machine.
-4. Build the full game on both CachyOS clients.
-5. Repeat area exit/re-entry in both directions. Include at least one run where the returning player enters while the other player is already in the encounter. Confirm both clients converge without a second leave/return; also confirm solo fallback.
-6. After all build/runtime checks pass, freeze the SHA and only then send it for the planned read-only Claude review.
+1. Preserve/freeze exact source SHA `adb53a4c8695de10fe37fd25a39bbc8715a7d33f`; the owner did not separately echo local HEAD after the smoke test, so confirm it before review.
+2. Send that exact SHA for the planned read-only Claude review. Scope the review to the initial area snapshot retry/election timing, reset behavior, edge cases, and whether the bounded retry can interfere with valid authority election. Claude should not edit files or propose unrelated refactors.
+3. Carry forward the verification limits: no toolchain/build logs were supplied; solo fallback and repeated/bidirectional re-entry remain unverified. The smoke test is not an exhaustive regression.
+4. After Claude's review, ChatGPT checks each finding against source and tests before any change. No PR or merge is authorized.
 
 Do not create a PR or merge this work. Keep the baseline and prior tested branches intact.
+
+
+## 7. December 26 gameplay smoke-test update
+
+The owner reported that both clients were built and launched, followed by a short gameplay synchronization test on the active re-entry-handshake candidate. Both clients saw and could attack the same enemy; synchronization remained functional when one player left; both clients saw the enemy after death/respawn. The active task SHA `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` is treated as the target based on the current verification sequence, but the owner did not separately restate the local HEAD SHA. Commands, toolchain versions, and logs were not supplied. Record this as a focused owner-reported smoke-test pass, not comprehensive regression proof. Repeated/bidirectional area re-entry and solo-fallback runtime behavior remain unverified.

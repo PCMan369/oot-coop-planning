@@ -1,6 +1,6 @@
 # TASK-005 — Phase B bounded implementation scope
 
-**Status (updated 2026-12-26):** The respawn actor-teardown correction at `c080498eacfd201b0d4d0595dd9a1b12705dcdfa` was built/launched on both CachyOS clients and passed the focused two-client respawn checks in both player directions. The initial-snapshot retry candidate is on `task-005-reentry-handshake` at `adb53a4c8695de10fe37fd25a39bbc8715a7d33f`; its standalone `enemy_sync_tests` host suite passed 1/1 on the owner's machine. Full game builds on both clients and runtime validation remain pending. See [the regression and re-entry report](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md). Older candidate statuses below are historical checkpoints.
+**Status (updated 2026-12-26):** The respawn actor-teardown correction at `c080498eacfd201b0d4d0595dd9a1b12705dcdfa` passed owner-reported two-client builds and focused respawn checks in both directions. The initial-snapshot retry candidate is on `task-005-reentry-handshake` at `adb53a4c8695de10fe37fd25a39bbc8715a7d33f`; its standalone `enemy_sync_tests` host suite passed 1/1. The owner subsequently reported both-client build/launch and a focused gameplay smoke test passed: shared enemy visibility and damage, synchronization through one player's leave, and enemy visibility after death/respawn. The target SHA is inferred from the active task instructions rather than separately echoed by the owner in that test report; exact commands/toolchains/logs were not supplied. This is smoke-test evidence, not exhaustive re-entry or solo-fallback validation. The candidate is ready for the planned read-only Claude review. See [the regression and re-entry report](TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md). Older candidate statuses below are historical checkpoints.
 **Date:** 2026-12-20  
 **Design authority:** G1 approved by the owner on 2026-12-20.  
 **Source base:** `ba543490519985e9929ac0e6e6f8bb104ea96de8`  
@@ -196,10 +196,21 @@ See [TASK-005_RUNTIME_REGRESSION_AND_REENTRY_HANDSHAKE_2026-12-24.md](TASK-005_R
 - Intermittent area re-entry synchronization was observed once or a few times. The owner retested quick and delayed leave/return with both players; those retests worked. The intermittent issue remains a reported but currently non-reproducible defect, not a closed acceptance case.
 - A likely race was found in initial discovery: a returning client can self-elect after its first 90-frame discovery window while its first snapshot request remains pending. If the request reached the server before the remote peer's cached area metadata was current, the current authority may not answer; self-election then fences that authority before the request gets its existing retry.
 - The new bounded correction on `task-005-reentry-handshake` at `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` adds exactly one 90-frame retry opportunity before self-election. If no snapshot is accepted after the second window, the same local authority fallback remains available. No packet schema, pause, combat, AI, or takeover-term semantics changed.
-- Protocol host assertions were added for the retry gates. The new candidate has not yet had its host suite, both full builds, or runtime test run. Treat it as unverified until those gates pass.
+- Protocol host assertions were added for the retry gates. At the time this section was first written, the candidate was still unverified. Follow-up owner reports on 2026-12-26 record a 1/1 standalone host-suite pass plus two-client build/launch and focused smoke-test pass; see the dated verification entries below. Solo fallback and repeated/bidirectional re-entry regression coverage remain unverified.
 - This correction is intentionally separate from the passing respawn change. Preserve `c080498` as the respawn-tested ancestor; do not rewrite it or fold in unrelated changes.
 
 
 ## 16. December 26 host-test update
 
 The owner ran the standalone protocol test suite on exact source SHA `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` after correcting the working directory. Result: `100% tests passed, 0 tests failed out of 1`. This is one host test executable containing the protocol assertions; it is not a full-game build or runtime test. The candidate still needs full `soh` builds on both CachyOS clients and the focused area re-entry/solo-fallback runtime checks.
+
+
+## 17. December 26 build and gameplay smoke-test update
+
+The owner subsequently reported building and launching the two clients and completing a short synchronization smoke test on the active re-entry-handshake candidate. Reported checks:
+- Both clients saw the same enemy.
+- Both players could attack that shared enemy.
+- Synchronization continued to work when one player left.
+- Both clients saw the enemy after death/respawn.
+
+The active source SHA is recorded as `adb53a4c8695de10fe37fd25a39bbc8715a7d33f` based on the task context; the owner did not separately restate `git rev-parse HEAD` in this report. Build commands, toolchain versions, and logs were not supplied. Treat this as owner-reported smoke-test evidence, not as a complete re-entry regression, solo-fallback test, or comprehensive gameplay certification. This is sufficient for the planned read-only Claude review, not for claiming exhaustive validation.
